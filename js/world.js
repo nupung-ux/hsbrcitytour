@@ -121,6 +121,19 @@ function build(scene,ani,onStep){
   const add=(m,o,far)=>{if(!m)return;m.renderOrder=o;scene.add(m);if(far)chunks.push({m,far,c:m.geometry.boundingSphere});return m;};
   {const g=new Geo(),r=7500;g.flat([[-r,-r,r,-r,r,r,-r,r]],0,C('#a3b97e'),.25);add(g.mesh(fNoise),-50);}
   {const g=new Geo();for(const a of areas)g.flat(a.g,0,C(GC[a.k]),.25);add(g.mesh(fNoise),-49);}
+  /* 물: 잔물결이 움직이고 햇빛이 반짝인다 */
+  const wU={value:0},wMat=new T.MeshBasicMaterial({depthTest:false,depthWrite:false});scene.userData.waterU=wU;
+  wMat.onBeforeCompile=h=>{h.uniforms.uT=wU;h.vertexShader=h.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xz;');
+    h.fragmentShader=h.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vWp;uniform float uT;').replace('#include <color_fragment>',`#include <color_fragment>
+      vec2 p=vWp*.32;float t=uT;
+      float w=sin(p.x*1.3+t*1.1)+sin(p.y*1.7-t*.9)+sin((p.x+p.y)*.9+t*.7)+sin((p.x*.6-p.y*1.1)*2.3+t*1.6)+sin((p.x*2.9+p.y*2.1)+t*2.2)*.6;
+      w=clamp(w*.11+.5,0.,1.);
+      diffuseColor.rgb=mix(vec3(.035,.2,.3),vec3(.13,.47,.58),w);
+      float sp=sin(p.x*5.3+t*2.1)*sin(p.y*4.7-t*1.7)*sin((p.x-p.y)*3.1+t*1.3);
+      sp=smoothstep(.55,.95,sp)+smoothstep(.8,1.,w)*.25;
+      diffuseColor.rgb+=vec3(1.,.96,.82)*sp*.8;`);};
+  {const g=new Geo();for(const a of areas)if(a.k==='water')g.flat(a.g,0,[255,255,255],.25);add(g.mesh(wMat),-48.96);}
+  {const g=new Geo();for(const a of areas)if(a.k==='marsh'||a.k==='isle')g.flat(a.g,0,C(GC[a.k]),.25);add(g.mesh(fNoise),-48.93);}
   const ck=(x,z)=>Math.floor((x+6000)/CH)*100+Math.floor((z+6000)/CH),sets={};
   const G=(n,x,z)=>{const s=sets[n]||(sets[n]=new Map()),k=ck(x,z);let g=s.get(k);if(!g)s.set(k,g=new Geo());return g;};
   /* 길 */
@@ -153,7 +166,7 @@ function build(scene,ani,onStep){
   for(const b of blds)building(b,G);
   /* 덩어리로 묶기 */
   const put=(n,m,o,far)=>{const s=sets[n];if(s)for(const g of s.values())add(g.mesh(m),o,far);};
-  put('bank',fNoise,-48.6,1500);put('wline',fNoise,-48.4,0);put('rim',fBlock,-48.2,900);
+  put('bank',fNoise,-48.6,1500);put('wline',wMat,-48.4,0);put('rim',fBlock,-48.2,900);
   put('curb',fPlain,-41,1300);put('side',fBlock,-40,4200);put('foot',fBlock,-39,1500);put('road',fNoise,-38,0);put('mark',fPlain,-37,650);put('shade',fShade,-36,2200);
   for(const k in mats)put(k,mats[k],k==='digit'?5:0,k==='digit'?500:0);
   /* 산 */
@@ -373,7 +386,8 @@ function scenery(scene,X){
   const btg=(()=>{const P=[],U=[],N=[],I=[];const quad=(a,b,c,d,u0,v0,u1,v1)=>{const n=P.length/3;P.push(...a,...b,...c,...d);U.push(u0,v0,u1,v0,u1,v1,u0,v1);for(let i=0;i<4;i++)N.push(0,1,0);I.push(n,n+1,n+2,n,n+2,n+3);};
     for(const a of[0,1.571]){const c=Math.cos(a)*.17,s2=Math.sin(a)*.17;quad([-c,0,-s2],[c,0,s2],[c,2.6,s2],[-c,2.6,-s2],.97,.01,.99,.03);}
     for(const[a,w,y0,y1,o]of[[0,2.7,1.5,6.3,0],[1.05,2.6,1.6,6.1,.2],[2.09,2.7,1.5,6.2,-.2],[.52,2.0,2.3,6.6,.5],[1.83,2.1,2.2,5.6,-.5]]){const c=Math.cos(a),s2=Math.sin(a),ox=-s2*o,oz=c*o;quad([ox-c*w,y0,oz-s2*w],[ox+c*w,y0,oz+s2*w],[ox+c*w,y1,oz+s2*w],[ox-c*w,y1,oz-s2*w],0,0,1,1);}
-    for(const[y,w]of[[3.5,2.7],[4.6,2.3],[5.6,1.6]])quad([-w,y,w],[w,y,w],[w,y,-w],[-w,y,-w],0,0,1,1);
+    /* 위에서 볼 때를 위한 판은 비스듬히 세운다(눕혀 두면 멀리서 옆으로 볼 때 검은 가로줄로 보인다) */
+    for(let k=0;k<4;k++){const a=k*1.571+.4,c=Math.cos(a),s2=Math.sin(a),w=2.4;quad([c*2.3+s2*w,3.3,s2*2.3-c*w],[c*2.3-s2*w,3.3,s2*2.3+c*w],[-c*.7-s2*w,6.2,-s2*.7+c*w],[-c*.7+s2*w,6.2,-s2*.7-c*w],0,0,1,1);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);return g;})();
   nm.map=leafTex;nm.alphaTest=.4;nm.side=T.DoubleSide;nm.vertexColors=false;
   const near=new T.InstancedMesh(btg,nm,1000);
@@ -420,11 +434,16 @@ for(const r of roads){if(!isCar(r))continue;for(let i=0;i+3<r.p.length;i+=2){con
   for(let x=Math.floor((Math.min(a,c)-h)/RC);x<=Math.floor((Math.max(a,c)+h)/RC);x++)for(let z=Math.floor((Math.min(b,d)-h)/RC);z<=Math.floor((Math.max(b,d)+h)/RC);z++){const k=x+','+z;(rSeg.get(k)||rSeg.set(k,[]).get(k)).push([a,b,c,d,h]);}}}
 function rawRoad(x,z){const l=rSeg.get(rkey(x,z));if(!l)return false;for(const s of l)if(segD(x,z,s[0],s[1],s[2],s[3])[0]<s[4]-.15)return true;return false;}
 const okAdd=(x,z,ux,uz,al,la)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=(Math.floor(x/RC)+i)+','+(Math.floor(z/RC)+j);(okPt.get(k)||okPt.set(k,[]).get(k)).push([x,z,ux,uz,al,la]);}};
+/* 산책로가 큰 찻길을 가로지르는 곳에도 횡단보도를 그려 넣는다(지도 자료에 횡단보도 표시가 빠진 곳) */
+{const has=(x,z)=>D.cross.some(c=>Math.hypot(c[0]/10-x,c[1]/10-z)<9);
+  for(const r of roads){if(r.k<5||r.br)continue;let run=null;const flush=()=>{if(run&&run.n>=2){const x=(run.a[0]+run.b[0])/2,z=(run.a[1]+run.b[1])/2,L=Math.hypot(run.b[0]-run.a[0],run.b[1]-run.a[1]);if(L>4&&L<40&&!has(x,z)){const ang=Math.atan2(-(run.b[0]-run.a[0]),run.b[1]-run.a[1])*180/Math.PI;D.cross.push([Math.round(x*10),Math.round(z*10),Math.round(ang),Math.round((L+1)*10)]);}}run=null;};
+    for(let i=0;i+3<r.p.length;i+=2){const a=r.p[i],b=r.p[i+1],c=r.p[i+2],d=r.p[i+3],l=Math.hypot(c-a,d-b);for(let t=0;t<=l;t+=1.2){const x=a+(c-a)*t/l,z=b+(d-b)*t/l;if(rawRoad(x,z)){if(!run)run={a:[x,z],n:0};run.b=[x,z];run.n++;}else flush();}}flush();}}
+const nearCross=(x,z)=>{let best=null;for(const c of D.cross){const d=Math.hypot(c[0]/10-x,c[1]/10-z);if(!best||d<best.d)best={x:c[0]/10,z:c[1]/10,d};}return best;};
 for(const c of D.cross){const a=c[2]*Math.PI/180;okAdd(c[0]/10,c[1]/10,Math.cos(a),Math.sin(a),3.4,c[3]/20+2);}
 for(const r of roads){if(r.k<5||r.br)continue;let was=false;for(let i=0;i+3<r.p.length;i+=2){const a=r.p[i],b=r.p[i+1],c=r.p[i+2],d=r.p[i+3],l=Math.hypot(c-a,d-b);for(let t=0;t<=l;t+=1.2){const x=a+(c-a)*t/l,z=b+(d-b)*t/l;if(rawRoad(x,z))okAdd(x,z,1,0,2.2,2.2);}}}
 function crossing(x,z){const l=okPt.get(rkey(x,z));if(!l)return false;for(const q of l){const dx=x-q[0],dz=z-q[1];if(Math.abs(dx*q[2]+dz*q[3])<=q[4]&&Math.abs(dz*q[2]-dx*q[3])<=q[5])return true;}return false;}
 /* 찻길 한가운데(건널 수 없는 곳)인가 */
 function onRoad(x,z){return rawRoad(x,z)&&!crossing(x,z);}
 
-window.World={onRoad,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,hillAt,gB,rand};
+window.World={onRoad,nearCross,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,hillAt,gB,rand};
 })();

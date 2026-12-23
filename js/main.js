@@ -88,7 +88,7 @@ function free(x,z){if(!W.blocked(x,z))return[x,z];const r=W.nearRoad(x,z,250,o=>
 function curb(q){if(!W.onRoad(q[0],q[1]))return q;for(let d=1.5;d<40;d+=1.5)for(let a=0;a<16;a++){const u=q[0]+Math.cos(a*.3927)*d,v=q[1]+Math.sin(a*.3927)*d;if(!W.blocked(u,v)&&!W.onRoad(u,v))return[u,v];}return q;}
 function go(x,z){const q=curb(free(x,z));P.x=q[0];P.z=q[1];P.y=W.hillAt(P.x,P.z);snap=true;tick=0;}
 let snap=true,tick=0,edge=0;
-const cp=new T.Vector3(),look=new T.Vector3();let roadT=0;
+const cp=new T.Vector3(),look=new T.Vector3();let roadT=0,beaconT=0;const beacon=new T.Mesh(new T.CylinderGeometry(1.1,1.1,26,16,1,true),new T.MeshBasicMaterial({color:0x35d06a,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,fog:false}));beacon.geometry.translate(0,13,0);beacon.visible=false;beacon.renderOrder=5;scene.add(beacon);
 function step(dt){
   let mx=jx,mz=jz;if(!typing()){if(keys.KeyW||keys.ArrowUp)mz-=1;if(keys.KeyS||keys.ArrowDown)mz+=1;if(keys.KeyA)mx-=1;if(keys.KeyD)mx+=1;if(keys.ArrowLeft)C.yaw+=dt*1.9;if(keys.ArrowRight)C.yaw-=dt*1.9;}
   const l=Math.hypot(mx,mz),moving=l>.05;
@@ -97,7 +97,7 @@ function step(dt){
     /* 찻길에는 들어가지 못한다(이미 찻길 위라면 빠져나올 수 있게 둔다) */
     const in0=W.onRoad(P.x,P.z),B=(x,z)=>W.blocked(x,z)||(!in0&&W.onRoad(x,z));
     let left=sp*dt;while(left>0){const d=Math.min(.45,left);left-=d;const nx=P.x+vx*d,nz=P.z+vz*d;
-      if(!in0&&W.onRoad(nx,nz)&&!W.blocked(nx,nz)&&performance.now()-roadT>5000){roadT=performance.now();toast('찻길이에요. 횡단보도로 건너요!');}
+      if(!in0&&W.onRoad(nx,nz)&&!W.blocked(nx,nz)&&performance.now()-roadT>5000){roadT=performance.now();const nc=W.nearCross(P.x,P.z);if(nc){beacon.position.set(nc.x,0,nc.z);beacon.visible=true;beaconT=roadT+9000;toast('찻길이에요. 초록 기둥이 선 횡단보도로 건너요! (약 '+Math.round(nc.d/5)*5+'m)');}else toast('찻길이에요. 횡단보도로 건너요!');}
       if(!B(nx,nz)){P.x=nx;P.z=nz;}else if(!B(nx,P.z))P.x=nx;else if(!B(P.x,nz))P.z=nz;
       else{const e=.8;let ok=false;for(const a of[e,-e]){const q=P.x+(vx*Math.cos(a)-vz*Math.sin(a))*d*.6,w=P.z+(vx*Math.sin(a)+vz*Math.cos(a))*d*.6;if(!B(q,w)){P.x=q;P.z=w;ok=true;break;}}if(!ok)break;}}
     if(Math.hypot(P.x,P.z)>D.r-3&&performance.now()-edge>6000){edge=performance.now();toast('여기까지가 탐험할 수 있는 곳이에요');}
@@ -154,6 +154,7 @@ let last=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden)return;
   if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,42,P.z+c*75-30);cam.lookAt(P.x-8,8,P.z-30);hero.position.set(P.x,0,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}
   else{step(dt);if(raw<.5)tune(raw);}
+  if(scene.userData.waterU)scene.userData.waterU.value=t/1000;if(beacon.visible){if(performance.now()>beaconT)beacon.visible=false;else beacon.scale.y=.85+.15*Math.sin(t*.006);}
   Cars.update(dt,P);Life.update(dt,P,t);
   R.render(scene,cam);}
 setTimeout(()=>{try{const t0=performance.now();town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={P,C,R,scene,cam,go,M,setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}Cars.init(scene,W);Life.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
