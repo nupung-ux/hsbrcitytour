@@ -39,7 +39,7 @@ window.Life={
     paths=W.roads.filter(r=>r.k>=5&&r.k<=7&&!r.br&&r.p.length>=4);for(const r of paths){prep(r);const n=r.p.length;for(const[i,end]of[[0,0],[n-2,1]]){const k=ek(r.p[i],r.p[i+1]);(ends.get(k)||ends.set(k,[]).get(k)).push({r,end});}}
     paths=paths.filter(r=>r.len>25);
     const shirts=['#e4574d','#3f7fc8','#f2c744','#4aa66a','#f2f2ee','#8e63c2','#ef8d3c','#39424e','#e88fb0','#5fb8c9'],pants=['#2f3a4f','#4a4f57','#6b5b4a','#27303a','#8a8f96'];
-    for(let i=0;i<NP;i++){const kid=i%3===0;people.push({r:null,first:true,wait:Math.random()*3,v:(kid?1.5:1.15)+Math.random()*.35,h:kid?.62+Math.random()*.12:.92+Math.random()*.12,ph:Math.random()*6,lane:.5+Math.random()*.7});
+    for(let i=0;i<NP;i++){const kid=i%3===0;people.push({r:null,first:true,wait:Math.random()*3,v:(kid?1.5:1.15)+Math.random()*.35,h:kid?.78+Math.random()*.09:.98+Math.random()*.08,ph:Math.random()*6,lane:.5+Math.random()*.7});
       mBody.setColorAt(i,col.set(shirts[(i*7)%shirts.length]));mLegL.setColorAt(i,col.set(pants[i%pants.length]));mLegR.setColorAt(i,col.set(pants[i%pants.length]));}
     this.kindAt=kindAt;},
   update(dt,P,now){
@@ -54,8 +54,8 @@ window.Life={
       if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=.5+Math.random()*2;spawn(c,P);}}
       if(c.r){at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(x-P.x,z-P.z);
         if(d>210)c.r=null;else{c.s+=c.v*dt*c.dir;c.ph+=dt*c.v*4.2;vis=true;const y=W.hillAt(x,z),sw=Math.sin(c.ph)*.55,H=c.h;
-          q.setFromAxisAngle(up,Math.atan2(-hx,-hz));sc.set(H,H,H);ps.set(x,y+Math.abs(Math.cos(c.ph))*.03*H,z);mt.compose(ps,q,sc);mBody.setMatrixAt(i,mt);mHead.setMatrixAt(i,mt);
-          for(const[m,sx,sg]of[[mLegL,-.11,1],[mLegR,.11,-1]]){q2.setFromAxisAngle(xa,sw*sg);off.set(sx*H,.75*H,0).applyQuaternion(q);ps.set(x+off.x,y+off.y,z+off.z);q2.premultiply(q);mt.compose(ps,q2,sc);m.setMatrixAt(i,mt);}
+          q.setFromAxisAngle(up,Math.atan2(-hx,-hz));sc.set(H*1.22,H,H*1.22);ps.set(x,y+Math.abs(Math.cos(c.ph))*.03*H,z);mt.compose(ps,q,sc);mBody.setMatrixAt(i,mt);mHead.setMatrixAt(i,mt);
+          for(const[m,sx,sg]of[[mLegL,-.11,1],[mLegR,.11,-1]]){q2.setFromAxisAngle(xa,sw*sg);off.set(sx*H*1.22,.75*H,0).applyQuaternion(q);ps.set(x+off.x,y+off.y,z+off.z);q2.premultiply(q);mt.compose(ps,q2,sc);m.setMatrixAt(i,mt);}
           if(c.s>c.r.len||c.s<0)next(c);}}
       if(!vis){mt.makeScale(0,0,0);for(const m of[mBody,mHead,mLegL,mLegR])m.setMatrixAt(i,mt);}}
     for(const m of[mBody,mHead,mLegL,mLegR])m.instanceMatrix.needsUpdate=true;},

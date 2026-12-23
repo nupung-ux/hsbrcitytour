@@ -106,7 +106,7 @@ function step(dt){
     if(Math.hypot(P.x,P.z)>D.r-3&&performance.now()-edge>6000){edge=performance.now();toast('여기까지가 탐험할 수 있는 곳이에요');}
     const t=Math.atan2(-vx,-vz);let q=t-P.face;q=Math.atan2(Math.sin(q),Math.cos(q));P.face+=q*Math.min(1,dt*12);}
   const y=W.hillAt(P.x,P.z);P.y+=(y-P.y)*(snap?1:Math.min(1,dt*14));
-  hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.face;hero.visible=view!==1;hero.scale.setScalar(view===2?Math.max(1.05,sky.h/28):1.05);if(avatar&&hero.visible)avatar.update(dt*(speed>8?1.6:1),moving);
+  hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.face;hero.visible=view!==1;hero.scale.setScalar(view===2?Math.max(.82,sky.h/28):.82);if(avatar&&hero.visible)avatar.update(dt*(speed>8?1.6:1),moving);
   camera(dt);
   if(--tick<0){tick=14;labels();town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);drawMini();}
   sizeLabels();scene.userData.sky.position.copy(cam.position);}
@@ -158,6 +158,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000|
   if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,P.y+42,P.z+c*75-30);cam.lookAt(P.x-8,P.y+8,P.z-30);hero.position.set(P.x,P.y,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}
   else{step(dt);if(raw<.5)tune(raw);}
   sunAt(P.x,P.y,P.z,view===2?Math.min(420,110+sky.h*.9):110);if((tick&15)===0)hero.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  shadow.visible=!scene.userData.realShadow;
   if(scene.userData.waterU)scene.userData.waterU.value=t/1000;if(beacon.visible){if(performance.now()>beaconT)beacon.visible=false;else beacon.scale.y=.85+.15*Math.sin(t*.006);}
   Cars.update(dt,P);Life.update(dt,P,t);
   R.render(scene,cam);}
