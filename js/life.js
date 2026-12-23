@@ -9,7 +9,7 @@ function kindAt(x,z){const l=grid.get(Math.floor(x/CELL)+','+Math.floor(z/CELL))
   for(const a of l){if(x<a.b[0]||x>a.b[2]||z<a.b[1]||z>a.b[3]||!inRing(a.g[0],x,z))continue;let hole=false;for(let i=1;i<a.g.length;i++)if(inRing(a.g[i],x,z)){hole=true;break;}if(!hole)k=a.k;}return k;}
 function card(tex,w,h,n){const P=[],U=[],N=[],I=[];for(const a of[0,1.05,2.09]){const c=Math.cos(a)*w/2,s=Math.sin(a)*w/2,k=P.length/3;P.push(-c,0,-s,c,0,s,c,h,s,-c,h,-s);U.push(0,0,1,0,1,1,0,1);for(let i=0;i<4;i++)N.push(0,1,0);I.push(k,k+1,k+2,k,k+2,k+3);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);
-  const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:tex,alphaTest:.45,side:T.DoubleSide,color:0xd8d8d8}),n);m.frustumCulled=false;m.count=0;return m;}
+  const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:tex,alphaTest:.45,side:T.DoubleSide,color:0xb9c4a4}),n);m.frustumCulled=false;m.count=0;return m;}
 function canvasTex(draw){const cv=document.createElement('canvas');cv.width=cv.height=128;draw(cv.getContext('2d'));const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return t;}
 /* ---- 사람 ---- */
 const NP=26,people=[];let mBody,mHead,mLegL,mLegR,paths=[],ends=new Map();

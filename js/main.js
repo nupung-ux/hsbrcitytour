@@ -8,11 +8,14 @@ let R;try{R=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference
 $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D 화면이 멈췄어요. 새로고침해 주세요.');});
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.25,7000),SKY='#dbe6ee';
 scene.background=new T.Color(SKY);scene.fog=new T.Fog(SKY,520,3200);
-R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
-scene.add(new T.HemisphereLight(0xcfe2ff,0x8f8a6c,2.3));const sun=new T.DirectionalLight(0xffe0b0,3.6);sun.position.set(.75,.85,.55);scene.add(sun);
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;
+scene.add(new T.HemisphereLight(0xbcd6ff,0x8a8468,1.45));const sun=new T.DirectionalLight(0xffe2b8,4.9),SUN=new T.Vector3(-.55,.62,.6).normalize();sun.position.copy(SUN);scene.add(sun);scene.add(sun.target);
+/* 진짜 그림자: 캐릭터 둘레만 그림자 지도로 그린다. 느린 기기에서는 끄고 바닥에 칠한 그림자로 돌아간다 */
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.5;scene.userData.realShadow=true;let shR=0;
+function sunAt(x,y,z,r){const st=r/256;x=Math.round(x/st)*st;z=Math.round(z/st)*st;sun.target.position.set(x,y,z);sun.position.set(x+SUN.x*420,y+SUN.y*420,z+SUN.z*420);if(r!==shR){shR=r;const c=sun.shadow.camera;c.left=c.bottom=-r;c.right=c.top=r;c.near=20;c.far=900;c.updateProjectionMatrix();}}
 /* 하늘: 위는 짙은 파랑, 지평선은 따뜻한 빛. 구름과 해는 그려 넣은 것 */
 {const cv=document.createElement('canvas');cv.width=2048;cv.height=1024;const g=cv.getContext('2d'),W2=cv.width,H2=cv.height,gr=g.createLinearGradient(0,0,0,H2*.5);
-  gr.addColorStop(0,'#2a66b8');gr.addColorStop(.45,'#5a9fe0');gr.addColorStop(.8,'#a9d0f0');gr.addColorStop(.92,'#f6e3cb');gr.addColorStop(1,SKY);g.fillStyle=gr;g.fillRect(0,0,W2,H2*.5);g.fillStyle=SKY;g.fillRect(0,H2*.5,W2,H2*.5);
+  gr.addColorStop(0,'#1f58ad');gr.addColorStop(.45,'#3f8ad8');gr.addColorStop(.8,'#8cc0ee');gr.addColorStop(.92,'#f6e3cb');gr.addColorStop(1,SKY);g.fillStyle=gr;g.fillRect(0,0,W2,H2*.5);g.fillStyle=SKY;g.fillRect(0,H2*.5,W2,H2*.5);
   const rnd=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v);};
   const sx=W2*.3,sy=H2*.36,sg=g.createRadialGradient(sx,sy,0,sx,sy,260);sg.addColorStop(0,'rgba(255,250,225,1)');sg.addColorStop(.06,'rgba(255,244,205,.95)');sg.addColorStop(.3,'rgba(255,225,170,.35)');sg.addColorStop(1,'rgba(255,220,170,0)');g.fillStyle=sg;g.fillRect(sx-260,sy-260,520,520);
   for(let i=0;i<13;i++){const cx=rnd(i,1)*W2,cy=H2*(.33+.11*rnd(i,2)),w=45+70*rnd(i,3),pink=rnd(i,4)<.18;for(let k=0;k<7;k++){const x=cx+(rnd(i,k+5)-.5)*w*1.9,y=cy+(rnd(i,k+20)-.5)*w*.28,r2=w*(.28+.3*rnd(i,k+40)),q=g.createRadialGradient(x,y,0,x,y,r2);
@@ -38,7 +41,7 @@ let ratio=Math.min(window.devicePixelRatio||1,1.6);
 function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(ratio);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?70:58;cam.updateProjectionMatrix();if(!$('mapPanel').hidden)drawBig();}
 addEventListener('resize',size);size();
 let ft=0,fn=0;
-function tune(dt){ft+=dt;if(++fn<75)return;const a=ft/fn;ft=fn=0;if(a>.03){if(ratio>.8){ratio=Math.max(.8,ratio-.25);size();}else quality=1;}}
+function tune(dt){ft+=dt;if(++fn<75)return;const a=ft/fn;ft=fn=0;if(a>.03){if(ratio>.8){ratio=Math.max(.8,ratio-.25);size();}else{quality=1;if(sun.castShadow){sun.castShadow=false;scene.userData.realShadow=false;}}}}
 
 /* 입력 */
 const keys={};let jx=0,jz=0;
@@ -97,7 +100,7 @@ function step(dt){
     /* 찻길에는 들어가지 못한다(이미 찻길 위라면 빠져나올 수 있게 둔다) */
     const in0=W.onRoad(P.x,P.z),B=(x,z)=>W.blocked(x,z)||(!in0&&W.onRoad(x,z));
     let left=sp*dt;while(left>0){const d=Math.min(.45,left);left-=d;const nx=P.x+vx*d,nz=P.z+vz*d;
-      if(!in0&&W.onRoad(nx,nz)&&!W.blocked(nx,nz)&&performance.now()-roadT>5000){roadT=performance.now();const nc=W.nearCross(P.x,P.z);if(nc){beacon.position.set(nc.x,0,nc.z);beacon.visible=true;beaconT=roadT+9000;toast('찻길이에요. 초록 기둥이 선 횡단보도로 건너요! (약 '+Math.round(nc.d/5)*5+'m)');}else toast('찻길이에요. 횡단보도로 건너요!');}
+      if(!in0&&W.onRoad(nx,nz)&&!W.blocked(nx,nz)&&performance.now()-roadT>5000){roadT=performance.now();const nc=W.nearCross(P.x,P.z);if(nc){beacon.position.set(nc.x,W.hillAt(nc.x,nc.z),nc.z);beacon.visible=true;beaconT=roadT+9000;toast('찻길이에요. 초록 기둥이 선 횡단보도로 건너요! (약 '+Math.round(nc.d/5)*5+'m)');}else toast('찻길이에요. 횡단보도로 건너요!');}
       if(!B(nx,nz)){P.x=nx;P.z=nz;}else if(!B(nx,P.z))P.x=nx;else if(!B(P.x,nz))P.z=nz;
       else{const e=.8;let ok=false;for(const a of[e,-e]){const q=P.x+(vx*Math.cos(a)-vz*Math.sin(a))*d*.6,w=P.z+(vx*Math.sin(a)+vz*Math.cos(a))*d*.6;if(!B(q,w)){P.x=q;P.z=w;ok=true;break;}}if(!ok)break;}}
     if(Math.hypot(P.x,P.z)>D.r-3&&performance.now()-edge>6000){edge=performance.now();toast('여기까지가 탐험할 수 있는 곳이에요');}
@@ -152,8 +155,9 @@ $('goBtn').onclick=()=>{if(!M.t)return;go(M.t.x,M.t.z);closeMap();toast($('goNam
 $('btnGo').onclick=()=>{on=true;$('start').hidden=true;document.body.classList.remove('wait');view=0;C.yaw=0;C.pitch=.2;snap=true;tick=0;$('btnGo').blur();};
 let last=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden)return;
-  if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,42,P.z+c*75-30);cam.lookAt(P.x-8,8,P.z-30);hero.position.set(P.x,0,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}
+  if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,P.y+42,P.z+c*75-30);cam.lookAt(P.x-8,P.y+8,P.z-30);hero.position.set(P.x,P.y,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}
   else{step(dt);if(raw<.5)tune(raw);}
+  sunAt(P.x,P.y,P.z,view===2?Math.min(420,110+sky.h*.9):110);if((tick&15)===0)hero.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   if(scene.userData.waterU)scene.userData.waterU.value=t/1000;if(beacon.visible){if(performance.now()>beaconT)beacon.visible=false;else beacon.scale.y=.85+.15*Math.sin(t*.006);}
   Cars.update(dt,P);Life.update(dt,P,t);
   R.render(scene,cam);}

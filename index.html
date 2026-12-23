@@ -22,7 +22,7 @@
 <div id="speed" role="group" aria-label="움직이는 속도"><button type="button" data-v="4.5">걷기</button><button type="button" data-v="11" aria-pressed="true">달리기</button><button type="button" data-v="30">쌩쌩</button></div>
 <div id="acts" role="group" aria-label="캐릭터 행동"><button type="button" data-a="jump" title="점프 (스페이스)">점프</button><button type="button" data-a="sit" aria-pressed="false" title="앉기 (C)">앉기</button><button type="button" data-a="bow" title="인사하기 (H)">인사</button><button type="button" data-a="wave" title="손 흔들기 (G)">손 흔들기</button></div>
 <div id="toast" role="status" hidden></div>
-<div id="credit">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+<div id="credit">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · 땅 높이 Mapzen/AWS Terrain Tiles</div>
 
 <div id="mapPanel" hidden>
   <header><b>동네 지도</b><span>가고 싶은 곳을 눌러 보세요</span><button type="button" id="mapClose">닫기</button></header>
@@ -49,6 +49,7 @@
 <div id="err" hidden></div>
 <script src="js/three.min.js"></script>
 <script src="data/town-data.js"></script>
+<script src="data/dem.js"></script>
 <script src="js/avatars.js"></script>
 <script src="js/styles.js"></script>
 <script src="js/trees.js"></script>

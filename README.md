@@ -5,6 +5,7 @@
 ## 파일
 - `index.html`, `style.css`: 화면 글자와 모양
 - `js/main.js`: 걷기, 카메라, 지도 / `js/world.js`: 건물, 길, 나무 만들기 / `js/avatars.js`: 캐릭터 / `js/trees.js`: 나무(학교 탐방과 같은 모형)
+- `data/dem.js`: 땅 높이(Mapzen/AWS Terrain Tiles 자료를 80m 격자로 줄인 것, `tools/build_dem.py`)
 - `js/cars.js`: 찻길을 오가는 차
 - `js/life.js`: 풀 포기와 꽃, 길을 걷는 사람들
 - `js/styles.js`: 단지 꾸미기 표(단지별 벽 색, 포인트 색)

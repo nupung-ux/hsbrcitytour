@@ -23,7 +23,7 @@ window.Cars={
       if(d>460){c.r=null;c.g.visible=false;continue;}
       /* 학교 둘레는 천천히, 앞에 사람이 있으면 멈춘다 */
       let v=Math.hypot(x,z)<260?Math.min(c.v,6.5):c.v;if(d<11&&px*hx+pz*hz>0&&Math.abs(pz*hx-px*hz)<3.2)v=0;
-      c.s+=v*dt*c.dir;c.g.position.set(x,0,z);c.g.rotation.y=Math.atan2(hx,hz);
+      c.s+=v*dt*c.dir;c.g.position.set(x,W.hillAt(x,z),z);c.g.rotation.y=Math.atan2(hx,hz);
       if(c.s>c.r.len||c.s<0){if(!next(c)){c.r=null;c.g.visible=false;c.wait=1+Math.random()*3;}}}},
   list:cars};
 })();
