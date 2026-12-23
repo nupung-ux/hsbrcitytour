@@ -12,7 +12,12 @@ R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;
 scene.add(new T.HemisphereLight(0xbcd6ff,0x8a8468,1.45));const sun=new T.DirectionalLight(0xffe2b8,4.9),SUN=new T.Vector3(-.55,.62,.6).normalize();sun.position.copy(SUN);scene.add(sun);scene.add(sun.target);
 /* 진짜 그림자: 캐릭터 둘레만 그림자 지도로 그린다. 느린 기기에서는 끄고 바닥에 칠한 그림자로 돌아간다 */
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.5;scene.userData.realShadow=true;let shR=0;
-function sunAt(x,y,z,r){const st=r/256;x=Math.round(x/st)*st;z=Math.round(z/st)*st;sun.target.position.set(x,y,z);sun.position.set(x+SUN.x*420,y+SUN.y*420,z+SUN.z*420);if(r!==shR){shR=r;const c=sun.shadow.camera;c.left=c.bottom=-r;c.right=c.top=r;c.near=20;c.far=900;c.updateProjectionMatrix();}}
+/* 그림자 상자는 보는 쪽으로 당겨 놓고, 빛의 눈금에 맞춰 움직여 일렁이지 않게 한다. 상자 가장자리에서는 그림자가 서서히 옅어진다 */
+T.ShaderChunk.shadowmap_pars_fragment=T.ShaderChunk.shadowmap_pars_fragment.replace('return shadow;','float sEd=max(abs(shadowCoord.x-.5),abs(shadowCoord.y-.5))*2.;shadow=mix(shadow,1.,smoothstep(.78,.98,sEd));return shadow;');
+const sF=new T.Vector3(),sR=new T.Vector3(),sU=new T.Vector3(),sD=new T.Vector3();
+function sunAt(x,y,z,r,fx=0,fz=0){sD.set(SUN.x,SUN.y,SUN.z).normalize();sR.set(sD.z,0,-sD.x).normalize();sU.crossVectors(sD,sR);x+=fx*r*.55;z+=fz*r*.55;
+  const st=r/512,a=Math.round((x*sR.x+z*sR.z)/st)*st,b=Math.round((x*sU.x+y*sU.y+z*sU.z)/st)*st,d=x*sD.x+y*sD.y+z*sD.z;x=sR.x*a+sU.x*b+sD.x*d;y=sU.y*b+sD.y*d;z=sR.z*a+sU.z*b+sD.z*d;
+  sun.target.position.set(x,y,z);sun.position.set(x+sD.x*420,y+sD.y*420,z+sD.z*420);if(r!==shR){shR=r;const c=sun.shadow.camera;c.left=c.bottom=-r;c.right=c.top=r;c.near=20;c.far=900;c.updateProjectionMatrix();}}
 /* 하늘: 위는 짙은 파랑, 지평선은 따뜻한 빛. 구름과 해는 그려 넣은 것 */
 {const cv=document.createElement('canvas');cv.width=2048;cv.height=1024;const g=cv.getContext('2d'),W2=cv.width,H2=cv.height,gr=g.createLinearGradient(0,0,0,H2*.5);
   gr.addColorStop(0,'#1f58ad');gr.addColorStop(.45,'#3f8ad8');gr.addColorStop(.8,'#8cc0ee');gr.addColorStop(.92,'#f6e3cb');gr.addColorStop(1,SKY);g.fillStyle=gr;g.fillRect(0,0,W2,H2*.5);g.fillStyle=SKY;g.fillRect(0,H2*.5,W2,H2*.5);
@@ -157,7 +162,7 @@ let last=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden)return;
   if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,P.y+42,P.z+c*75-30);cam.lookAt(P.x-8,P.y+8,P.z-30);hero.position.set(P.x,P.y,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}
   else{step(dt);if(raw<.5)tune(raw);}
-  sunAt(P.x,P.y,P.z,view===2?Math.min(420,110+sky.h*.9):110);if((tick&15)===0)hero.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  {const sky2=view===2;cam.getWorldDirection(sF);const fl=Math.hypot(sF.x,sF.z)||1;sunAt(P.x,P.y,P.z,sky2?Math.min(420,110+sky.h*.9):150,sky2?0:sF.x/fl,sky2?0:sF.z/fl);}if((tick&15)===0)hero.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   shadow.visible=!scene.userData.realShadow;
   if(scene.userData.waterU)scene.userData.waterU.value=t/1000;if(beacon.visible){if(performance.now()>beaconT)beacon.visible=false;else beacon.scale.y=.85+.15*Math.sin(t*.006);}
   Cars.update(dt,P);Life.update(dt,P,t);
