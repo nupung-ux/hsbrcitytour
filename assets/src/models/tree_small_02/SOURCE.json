@@ -1,0 +1,18 @@
+{
+ "id": "tree_small_02",
+ "name": "Tree Small 02",
+ "authors": {
+  "Rico Cilliers": "All"
+ },
+ "license": "CC0 1.0 (Poly Haven)",
+ "url": "https://polyhaven.com/a/tree_small_02",
+ "files": [
+  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02/tree_small_02_1k.gltf",
+  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_branch_diff_1k.jpg",
+  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_diff_1k.jpg",
+  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_diff_1k.jpg",
+  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tree_small_02/tree_small_02.bin",
+  "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/tree_small_02/tree_small_02_leaves_alpha_1k.png"
+ ],
+ "polycount": 4652585
+}

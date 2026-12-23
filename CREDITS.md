@@ -12,3 +12,28 @@
 - 원본 그림은 `assets/src/`에 있고, `tools/build_assets.py`가 작게 줄이고 잎 묶음 그림을 만들어 `js/assets.js` 한 파일에 담는다.
 - 하늘, 구름, 건물 벽과 창, 학교 무늬, 캐릭터는 모두 코드로 그린 것이다.
 - 돈을 내야 하는 자료나 서비스는 쓰지 않았다.
+
+## 나무와 관목 3D 모형(32판)
+
+Poly Haven의 3D 모형 9개를 받아 가볍게 줄여(한 그루 3,800~4,600 삼각형, 관목 860~1,470) `js/treemodels.js`에 담았습니다.
+Poly Haven은 모든 자료를 CC0 1.0(자유 이용, 출처 표시 의무 없음)으로 공개한다고 사이트에 밝히고 있습니다. 자료를 내려받는 API 응답에는 이용 조건 항목이 따로 없어, 사이트 전체 안내를 근거로 삼았습니다.
+줄기와 가지 모양, 수관 모양은 원본 모형 그대로이고, 잎은 원본 잎 그림을 무더기 판으로 다시 구워 붙였습니다(원본은 잎 한 장마다 면이 있어 너무 무겁습니다).
+원본 파일(약 320MB)은 사이트에 넣지 않았습니다. `tools/build_treemodels.py --fetch`로 다시 받을 수 있습니다.
+
+| 자료 | 만든 사람 | 주소 |
+|---|---|---|
+| fir_sapling_medium | {'Rob Tuytel': 'photography', 'Rico Cilliers': 'modeling'} | https://polyhaven.com/a/fir_sapling_medium |
+| island_tree_01 | {'Rob Tuytel': 'scanning, processing', 'Rico Cilliers': 'cleanup, processing'} | https://polyhaven.com/a/island_tree_01 |
+| island_tree_02 | {'Rob Tuytel': 'scanning, processing', 'Rico Cilliers': 'cleanup, processing'} | https://polyhaven.com/a/island_tree_02 |
+| pine_sapling_medium | {'Rob Tuytel': 'photography', 'Rico Cilliers': 'modeling'} | https://polyhaven.com/a/pine_sapling_medium |
+| pine_tree_01 | {'Rob Tuytel': 'photography', 'Rico Cilliers': 'modeling'} | https://polyhaven.com/a/pine_tree_01 |
+| searsia_burchellii | {'James Ray Cock': 'modeling', 'Jenelle van Heerden': 'photography'} | https://polyhaven.com/a/searsia_burchellii |
+| searsia_lucida | {'James Ray Cock': 'modeling', 'Jenelle van Heerden': 'Photography'} | https://polyhaven.com/a/searsia_lucida |
+| tree_small_02 | {'Rico Cilliers': 'All'} | https://polyhaven.com/a/tree_small_02 |
+| wild_rooibos_bush | {'James Ray Cock': 'modeling', 'Jenelle van Heerden': 'photography'} | https://polyhaven.com/a/wild_rooibos_bush |
+
+한국 나무(느티나무, 소나무 등)와 꼭 같은 종은 아닙니다. 모양이 비슷한 것을 골라 대신 쓴 것입니다. 단풍나무와 은행나무는 따로 된 모형이 없어 어린 활엽수 모형에 잎 색만 달리 입혔습니다.
+
+## 공원과 하천 이름(32판)
+
+`data/names.js`의 공원 테두리와 하천 줄기, 이름은 OpenStreetMap 자료입니다(© OpenStreetMap contributors, ODbL). Overpass API로 받았습니다.

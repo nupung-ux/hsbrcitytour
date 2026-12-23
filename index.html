@@ -7,24 +7,64 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- 아이콘 모음: 모두 같은 굵기의 선으로 그린다 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="2.5"/><path d="M15 11l6-3v8l-6-3"/></symbol>
+<symbol id="i-school" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></symbol>
+<symbol id="i-jump" viewBox="0 0 24 24"><path d="M12 20V6M6 12l6-6 6 6"/></symbol>
+<symbol id="i-act" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.3 14.2c1 1.3 2.3 2 3.7 2s2.7-.7 3.7-2M9 9.6v.4M15 9.6v.4"/></symbol>
+<symbol id="i-sp1" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+<symbol id="i-sp2" viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></symbol>
+<symbol id="i-sp3" viewBox="0 0 24 24"><path d="M3 6l5 6-5 6M9.5 6l5 6-5 6M16 6l5 6-5 6"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><path d="M4 8h3.2l1.8-3h6l1.8 3H20v11H4z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</defs></svg>
+
 <canvas id="view" aria-label="3D 동네 화면"></canvas>
 <div id="labels" aria-hidden="true"></div>
 
-<div id="hud"><div id="where"><small>지금 있는 곳</small><b id="place">화성바른초등학교 교문</b></div>
-<div id="top">
-  <button type="button" id="btnMap">지도</button>
-  <button type="button" id="btnView">보기: 뒤에서</button>
-  <button type="button" id="btnHome">교문으로</button>
-  <button type="button" id="btnTime" class="sm" title="시간대 바꾸기">시간: 오후</button>
-  <button type="button" id="btnQ" class="sm" title="화질 바꾸기">화질: 높음</button>
-</div></div>
-<button type="button" id="miniBtn" aria-label="전체 지도 열기"><canvas id="mini" width="300" height="300"></canvas><i>북</i></button>
+<div id="where" class="glass"><svg class="ic"><use href="#i-pin"/></svg><b id="place">화성바른초등학교 교문</b></div>
+<div id="tr">
+  <button type="button" id="miniBtn" aria-label="전체 지도 열기" title="지도 열기 (M)"><canvas id="mini" width="300" height="300"></canvas><i>N</i></button>
+  <div id="tools">
+    <button type="button" id="btnSet" class="ib glass" aria-label="설정" title="설정"><svg class="ic"><use href="#i-set"/></svg></button>
+    <button type="button" id="btnView" class="ib glass" aria-label="보는 방법 바꾸기" title="보는 방법 바꾸기 (V)"><svg class="ic"><use href="#i-cam"/></svg></button>
+    <button type="button" id="btnHome" class="ib glass" aria-label="학교로 돌아가기" title="학교로 돌아가기"><svg class="ic"><use href="#i-school"/></svg></button>
+  </div>
+</div>
 
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
-<div id="speed" role="group" aria-label="움직이는 속도"><button type="button" data-v="4.5">걷기</button><button type="button" data-v="11" aria-pressed="true">달리기</button><button type="button" data-v="30">쌩쌩</button></div>
-<div id="acts" role="group" aria-label="캐릭터 행동"><button type="button" data-a="jump" title="점프 (스페이스)">점프</button><button type="button" data-a="sit" aria-pressed="false" title="앉기 (C)">앉기</button><button type="button" data-a="bow" title="인사하기 (H)">인사</button><button type="button" data-a="wave" title="손 흔들기 (G)">손 흔들기</button></div>
-<div id="toast" role="status" hidden></div>
-<div id="credit">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · 땅 높이 Mapzen/AWS Terrain Tiles · 재질 사진 Poly Haven (CC0)</div>
+<div id="pad">
+  <div id="actMenu" role="group" aria-label="캐릭터 행동" hidden>
+    <button type="button" class="pill glass" data-a="sit" aria-pressed="false" title="앉기 (C)">앉기</button>
+    <button type="button" class="pill glass" data-a="bow" title="인사하기 (H)">인사</button>
+    <button type="button" class="pill glass" data-a="wave" title="손 흔들기 (G)">손 흔들기</button>
+  </div>
+  <button type="button" id="btnAct" class="rb glass" aria-expanded="false" title="행동"><svg class="ic"><use href="#i-act"/></svg><span>행동</span></button>
+  <button type="button" id="btnSpeed" class="rb glass" title="빠르기 바꾸기"><svg class="ic"><use id="spIc" href="#i-sp2"/></svg><span id="spTxt">달리기</span></button>
+  <button type="button" id="btnJump" class="rb glass big" title="점프 (스페이스)"><svg class="ic"><use href="#i-jump"/></svg><span>점프</span></button>
+</div>
+<div id="toast" class="glass" role="status" hidden></div>
+<button type="button" id="credit" title="자료 출처 보기">© OpenStreetMap · 출처</button>
+
+<div id="setPanel" hidden role="dialog" aria-label="설정">
+  <div class="sheet glass">
+    <header><b>설정</b><button type="button" id="setClose" class="ib" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="body">
+      <section><h3>시간대</h3><div class="seg" id="segTime"><button type="button" data-v="day">오후</button><button type="button" data-v="sunset">노을</button></div></section>
+      <section><h3>그래픽 품질</h3><div class="seg" id="segQ"><button type="button" data-v="auto">자동</button><button type="button" data-v="2">높음</button><button type="button" data-v="1">보통</button><button type="button" data-v="0">낮음</button></div><p class="hint" id="qHint"></p></section>
+      <section><h3>화면 표시</h3><div class="seg" id="segShow"><button type="button" data-v="label" aria-pressed="true">장소 이름표</button><button type="button" data-v="where" aria-pressed="true">지금 있는 곳</button><button type="button" data-v="decor" aria-pressed="true">꾸민 시설</button></div><p class="hint">꾸민 시설: 단지 안 산울타리, 화단, 벤치, 보안등, 자전거 거치대처럼 지도에 없어 어림으로 놓은 것이에요.</p>
+        <button type="button" id="btnPhoto" class="wide"><svg class="ic"><use href="#i-photo"/></svg>사진 찍기 모드 (단추 숨기기)</button></section>
+      <section><h3>조작 방법</h3><ul class="how">
+        <li class="touch"><b>왼쪽 동그라미</b> 움직이기</li><li class="touch"><b>화면 밀기</b> 둘러보기</li><li class="touch"><b>두 손가락 벌리기</b> 가까이·멀리</li>
+        <li class="pc"><b>W A S D</b> 움직이기</li><li class="pc"><b>마우스 끌기</b> 둘러보기</li><li class="pc"><b>마우스 휠</b> 가까이·멀리</li><li class="pc"><b>Shift</b> 더 빨리</li><li class="pc"><b>스페이스</b> 점프</li><li class="pc"><b>M</b> 지도 · <b>V</b> 보는 방법 · <b>P</b> 사진 모드</li>
+        <li><b>작은 지도</b>를 누르면 큰 지도가 열려요</li></ul></section>
+      <section id="secCredit"><h3>자료 출처</h3><p class="cr">지도 자료 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)<br>땅 높이: Mapzen / AWS Terrain Tiles<br>재질 사진과 나무 모형: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0)<br>3D 엔진: three.js (MIT)<br>건물 색과 창문, 나무, 벤치, 화단, 걷는 사람은 꾸민 것이라 실제와 달라요.</p></section>
+    </div>
+  </div>
+</div>
 
 <div id="mapPanel" hidden>
   <header><b>동네 지도</b><span>가고 싶은 곳을 눌러 보세요</span><button type="button" id="mapClose">닫기</button></header>
@@ -53,14 +93,17 @@
 <script src="data/town-data.js"></script>
 <script src="data/dem.js"></script>
 <script src="data/school.js"></script>
+<script src="data/names.js"></script>
 <script src="js/avatars.js"></script>
 <script src="js/assets.js"></script>
 <script src="js/gfx.js"></script>
 <script src="js/styles.js"></script>
 <script src="js/trees.js"></script>
+<script src="js/treemodels.js"></script>
 <script src="js/world.js"></script>
 <script src="js/cars.js"></script>
 <script src="js/life.js"></script>
+<script src="js/decor.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

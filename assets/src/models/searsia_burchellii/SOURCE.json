@@ -1,0 +1,17 @@
+{
+ "id": "searsia_burchellii",
+ "name": "Searsia Burchellii",
+ "authors": {
+  "James Ray Cock": "modeling",
+  "Jenelle van Heerden": "photography"
+ },
+ "license": "CC0 1.0 (Poly Haven)",
+ "url": "https://polyhaven.com/a/searsia_burchellii",
+ "polycount": 1427042,
+ "files": [
+  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_burchellii/searsia_burchellii_1k.gltf",
+  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/searsia_burchellii/searsia_burchellii_diff_1k.jpg",
+  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/searsia_burchellii/searsia_burchellii.bin",
+  "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/searsia_burchellii/searsia_burchellii_alpha_1k.png"
+ ]
+}

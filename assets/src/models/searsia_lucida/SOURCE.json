@@ -1,0 +1,17 @@
+{
+ "id": "searsia_lucida",
+ "name": "Searsia Lucida",
+ "authors": {
+  "James Ray Cock": "modeling",
+  "Jenelle van Heerden": "Photography"
+ },
+ "license": "CC0 1.0 (Poly Haven)",
+ "url": "https://polyhaven.com/a/searsia_lucida",
+ "files": [
+  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/searsia_lucida/searsia_lucida_1k.gltf",
+  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/searsia_lucida/searsia_lucida.bin",
+  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/searsia_lucida/searsia_lucida_diff_1k.jpg",
+  "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/searsia_lucida/searsia_lucida_alpha_1k.png"
+ ],
+ "polycount": 841648
+}

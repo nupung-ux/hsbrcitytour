@@ -87,7 +87,28 @@ for i in range(1500):
     px,py=int(x-s2.size[0]/2),int(y-s2.size[1]/2)
     if px>=0 and py>=0 and px+s2.size[0]<=S and py+s2.size[1]<=S:im.alpha_composite(s2,(px,py))
 im=bleed(im,[70,100,45]);ImageDraw.Draw(im).rectangle([492,492,511,511],fill=(92,70,50,255));put('crown',im,'WEBP',quality=80,method=6)
-# 풀 포기
-g=Image.open(f'{SRC}/grass_medium_01_diff_1k.jpg').convert('RGB');ga=Image.open(f'{SRC}/grass_medium_01_Alpha_1k.png').convert('L');box=(0,800,1024,1012);t=g.crop(box).convert('RGBA');t.putalpha(ga.crop(box));t=t.resize((512,106),Image.LANCZOS)
-put('tuft',bleed(tint(t,[1.25,1.45,1.0]),[96,128,52]),'WEBP',quality=82,method=6)
+# 풀 포기: 원본 그림에서 포기를 하나씩 잘라, 뿌리가 칸 바닥에 닿게 네 칸(128x128)에 나란히 놓는다
+g=Image.open(f'{SRC}/grass_medium_01_diff_1k.jpg').convert('RGB');ga=Image.open(f'{SRC}/grass_medium_01_Alpha_1k.png').convert('L')
+def cut(box,light=0):
+    t=g.crop(box).convert('RGBA');t.putalpha(ga.crop(box));q=np.asarray(t).copy()
+    if light:q[...,3][q[...,:3].max(-1)<light]=0   # 겹쳐 찍힌 어두운 잎 조각은 버린다
+    from scipy import ndimage
+    lab,n=ndimage.label(q[...,3]>60);sz=ndimage.sum(q[...,3]>60,lab,range(1,n+1));q[...,3][np.isin(lab,[i+1 for i,v in enumerate(sz) if v<60])]=0;q[...,3][lab==0]=0
+    t=Image.fromarray(q,'RGBA');bb=t.getchannel('A').point(lambda v:255 if v>60 else 0).getbbox();return t.crop(bb)
+def fit(t,w,h):
+    k=min(w/t.size[0],h/t.size[1]);return t.resize((max(1,round(t.size[0]*k)),max(1,round(t.size[1]*k))),Image.LANCZOS)
+im=Image.new('RGBA',(512,128),(0,0,0,0))
+for c,box in enumerate([(195,765,510,908),(20,893,205,1008),(250,905,505,1012),(588,885,805,1012)]):
+    t=fit(cut(box),124,124);im.alpha_composite(t,(c*128+(128-t.size[0])//2,128-t.size[1]))
+put('tuft',bleed(tint(im,[1.05,1.12,.9]),[84,104,52]),'WEBP',quality=84,method=6)
+# 갈대와 키 큰 풀: 이삭 달린 줄기를 몇 개씩 모아 한 포기로(네 칸, 128x256)
+stalks=[cut(b,96) for b in [(835,8,905,172),(940,15,1005,205),(955,228,1015,565),(505,318,592,602),(685,295,725,565)]]
+im=Image.new('RGBA',(512,256),(0,0,0,0));R=random.Random(5)
+for c in range(4):
+    for k in range(5):
+        t=R.choice(stalks);hh=R.uniform(150,250);t=fit(t,60,hh)
+        if R.random()<.5:t=t.transpose(Image.FLIP_LEFT_RIGHT)
+        t=t.rotate(R.uniform(-9,9),resample=Image.BICUBIC,expand=True);x=c*128+int(R.uniform(6,122-t.size[0]));im.alpha_composite(t,(x,256-t.size[1]))
+    t=fit(cut((20,893,205,1008)),120,70);im.alpha_composite(t,(c*128+4,256-t.size[1]))
+put('reed',bleed(tint(im,[1.12,1.08,.82]),[120,118,70]),'WEBP',quality=84,method=6)
 open(OUT,'w').write('/* 사진 재질: Poly Haven(polyhaven.com)의 CC0 자료로 tools/build_assets.py가 만든 파일. 손으로 고치지 않는다 */\nwindow.ASSETS={\n'+',\n'.join(f'{k}:"{v}"' for k,v in out.items())+'\n};\n')

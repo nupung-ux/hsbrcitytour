@@ -1,6 +1,6 @@
 /* 풀 포기와 꽃, 길을 걷는 사람들. 모두 꾸민 것이다(실제 사람이나 꽃밭 자리가 아니다) */
 (function(){
-const T=THREE;let W,grass,flower,GN=2600,FN=500,lx=1e9,lz=1e9;
+const T=THREE;let W,grass,reed,flower,GN=3000,RN=500,FN=420,lx=1e9,lz=1e9;
 const rnd=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
 /* ---- 땅 종류 찾기 ---- */
 const CELL=100,grid=new Map();
@@ -10,6 +10,12 @@ function kindAt(x,z){const l=grid.get(Math.floor(x/CELL)+','+Math.floor(z/CELL))
 function card(tex,w,h,n){const P=[],U=[],N=[],I=[];for(const a of[0,1.05,2.09]){const c=Math.cos(a)*w/2,s=Math.sin(a)*w/2,k=P.length/3;P.push(-c,0,-s,c,0,s,c,h,s,-c,h,-s);U.push(0,0,1,0,1,1,0,1);for(let i=0;i<4;i++)N.push(0,1,0);I.push(k,k+1,k+2,k,k+2,k+3);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);
   const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({map:tex,alphaTest:.45,side:T.DoubleSide,color:0xb9c4a4}),n);m.frustumCulled=false;m.count=0;return m;}
+/* 풀 포기: 판 세 장을 엇갈려 세우고 장마다 그림의 다른 칸(다른 포기)을 쓴다. 뿌리 쪽은 어둡게 해서 땅에 붙어 보이게 한다 */
+function tuftCard(tex,w,h,cols,n,color){const P=[],U=[],N=[],Cc=[],I=[];[0,1.05,2.09].forEach((a,q)=>{const c=Math.cos(a)*w/2,s=Math.sin(a)*w/2,k=P.length/3,u0=cols[q]/4+.004,u1=(cols[q]+1)/4-.004;P.push(-c,0,-s,c,0,s,c,h,s,-c,h,-s);U.push(u0,0,u1,0,u1,1,u0,1);for(let i=0;i<4;i++)N.push(0,1,0);Cc.push(.55,.55,.55,.55,.55,.55,1,1,1,1,1,1);I.push(k,k+1,k+2,k,k+2,k+3);});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(Cc,3));g.setIndex(I);
+  const m=new T.InstancedMesh(g,Gfx.foliage(new T.MeshLambertMaterial({map:tex,alphaTest:.4,side:T.DoubleSide,vertexColors:true,color}),false,40),n);m.frustumCulled=false;m.count=0;m.receiveShadow=true;return m;}
+/* 부드러운 잡음: 풀이 무리 지어 나게 한다 */
+const vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return(rnd(i,j)*(1-u)+rnd(i+1,j)*u)*(1-v)+(rnd(i,j+1)*(1-u)+rnd(i+1,j+1)*u)*v;};
 function canvasTex(draw){const cv=document.createElement('canvas');cv.width=cv.height=128;draw(cv.getContext('2d'));const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return t;}
 /* ---- 사람 ---- */
 const NP=26,people=[];let mBody,mHead,mLegL,mLegR,paths=[],ends=new Map();
@@ -22,15 +28,15 @@ const bx=(w,h,d,x,y,z)=>{const g=new T.BoxGeometry(w,h,d);g.translate(x,y,z);ret
 function spawn(c,P){const near=paths.filter(r=>P.x>r.b[0]-170&&P.x<r.b[2]+170&&P.z>r.b[1]-170&&P.z<r.b[3]+170);if(!near.length){c.r=null;return;}
   for(let k=0;k<10;k++){const r=near[Math.floor(Math.random()*near.length)],s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(c.first?12:55)||d>180)continue;c.r=r;c.s=s;c.dir=Math.random()<.5?1:-1;c.first=false;return;}c.r=null;}
 function next(c){const r=c.r,i=c.dir>0?r.p.length-2:0,l=(ends.get(ek(r.p[i],r.p[i+1]))||[]).filter(e=>e.r!==r);if(!l.length){c.dir=-c.dir;c.s=Math.max(0,Math.min(r.len,c.s));return;}const e=l[Math.floor(Math.random()*l.length)];c.r=e.r;c.dir=e.end?-1:1;c.s=e.end?e.r.len:0;}
-const mt=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),xa=new T.Vector3(1,0,0),col=new T.Color(),o={},off=new T.Vector3();
+const mt=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),xa=new T.Vector3(1,0,0),col=new T.Color(),o={},off=new T.Vector3(),nv=new T.Vector3();
 window.Life={
   init(scene,w){W=w;const keys=W.D.groundKeys;for(const a of W.areas){for(let x=Math.floor(a.b[0]/CELL);x<=Math.floor(a.b[2]/CELL);x++)for(let z=Math.floor(a.b[1]/CELL);z<=Math.floor(a.b[3]/CELL);z++){const k=x+','+z;(grid.get(k)||grid.set(k,[]).get(k)).push(a);}}
     for(const l of grid.values())l.sort((a,b)=>keys.indexOf(a.k)-keys.indexOf(b.k));
-    const GX=window.Gfx,tuft=GX&&GX.tex('tuft');
-    if(tuft){grass=card(tuft,1.5,.34,GN);grass.material=GX.foliage(new T.MeshLambertMaterial({map:tuft,alphaTest:.35,side:T.DoubleSide,color:new T.Color(1.15,1.45,.95)}),false);grass.receiveShadow=true;}else
+    const GX=window.Gfx,tuft=GX&&GX.tex('tuft'),rt=GX&&GX.tex('reed');
+    if(tuft){grass=tuftCard(tuft,.62,.62,[0,1,3],GN,new T.Color(2.1,2.25,1.55));if(rt)reed=tuftCard(rt,.75,1.5,[0,2,3],RN,new T.Color(1.5,1.5,1.15));}else
     grass=card(canvasTex(g=>{for(let i=0;i<70;i++){const x=10+rnd(i,1)*108,h=40+rnd(i,2)*80,b=rnd(i,3),l=.6+.4*rnd(i,4);g.strokeStyle=`rgb(${Math.round(120*l)},${Math.round(196*l)},${Math.round(78*l)})`;g.lineWidth=3+2*rnd(i,5);g.beginPath();g.moveTo(x,128);g.quadraticCurveTo(x+(b-.5)*10,128-h*.6,x+(b-.5)*46,128-h);g.stroke();}}),.7,.26,GN);
-    flower=card(canvasTex(g=>{const cs=['#ffffff','#ffd84a','#ff9fc0','#c9a2f2','#ff7a59'];for(let i=0;i<16;i++){const x=12+rnd(i,6)*104,y=14+rnd(i,7)*62;g.strokeStyle='#4f9a3a';g.lineWidth=3;g.beginPath();g.moveTo(x,128);g.lineTo(x+(rnd(i,8)-.5)*8,y);g.stroke();g.fillStyle=cs[i%5];for(let k=0;k<5;k++){g.beginPath();g.arc(x+Math.cos(k*1.257)*6,y+Math.sin(k*1.257)*6,5.2,0,6.283);g.fill();}g.fillStyle='#f2b31c';g.beginPath();g.arc(x,y,3.4,0,6.283);g.fill();}}),.7,.42,FN);
-    scene.add(grass);scene.add(flower);
+    flower=card(canvasTex(g=>{const cs=['#ffffff','#ffd84a','#ff9fc0','#c9a2f2','#ff7a59'];for(let i=0;i<16;i++){const x=12+rnd(i,6)*104,y=14+rnd(i,7)*62;g.strokeStyle='#4f9a3a';g.lineWidth=3;g.beginPath();g.moveTo(x,128);g.lineTo(x+(rnd(i,8)-.5)*8,y);g.stroke();g.fillStyle=cs[i%5];for(let k=0;k<5;k++){g.beginPath();g.arc(x+Math.cos(k*1.257)*6,y+Math.sin(k*1.257)*6,5.2,0,6.283);g.fill();}g.fillStyle='#f2b31c';g.beginPath();g.arc(x,y,3.4,0,6.283);g.fill();}}),.5,.34,FN);flower.material.color.set(0xa9b49a);
+    scene.add(grass);scene.add(flower);if(reed)scene.add(reed);
     /* 사람: 몸통(윗옷 색), 머리, 두 다리 */
     const WH=new T.Color(1,1,1),SK=new T.Color('#f0c8a4'),HAIR=new T.Color('#2e2622');
     const gB=merge([[bx(.4,.56,.24,0,1.03,0),WH],[bx(.11,.5,.13,-.26,1.03,0),WH],[bx(.11,.5,.13,.26,1.03,0),WH],[bx(.3,.22,.07,0,1.08,.155),new T.Color(.55,.55,.6)]]);
@@ -45,13 +51,21 @@ window.Life={
       mBody.setColorAt(i,col.set(shirts[(i*7)%shirts.length]));mLegL.setColorAt(i,col.set(pants[i%pants.length]));mLegR.setColorAt(i,col.set(pants[i%pants.length]));}
     this.kindAt=kindAt;},
   update(dt,P,now){
-    /* 풀과 꽃: 발밑 둘레에만 심는다 */
-    if(Math.hypot(P.x-lx,P.z-lz)>9){lx=P.x;lz=P.z;let a=0,b=0;const S=1.7,R=44,x0=Math.floor((P.x-R)/S),z0=Math.floor((P.z-R)/S),n=Math.ceil(2*R/S);
-      for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const gx=x0+i,gz=z0+j,h=rnd(gx,gz);if(h>.5)continue;const x=(gx+rnd(gx+.5,gz))*S,z=(gz+rnd(gx,gz+.5))*S,d=Math.hypot(x-P.x,z-P.z);if(d>R||(d>24&&h>.3))continue;
-        const k=kindAt(x,z);if(k!=='park'&&k!=='grass'&&k!=='wood')continue;if(W.blocked(x,z))continue;const nr=W.nearRoad(x,z,9);if(nr&&nr.d<nr.r.w/2+.5)continue;
-        const fl=k==='park'&&rnd(Math.floor(gx/5),Math.floor(gz/5))<.22&&h<.4,s=.75+.7*rnd(gz,gx);ps.set(x,W.hillAt(x,z),z);q.setFromAxisAngle(up,h*40);sc.set(s,s*(.8+.5*rnd(gx+2,gz)),s);mt.compose(ps,q,sc);
-        if(fl){if(b<FN)flower.setMatrixAt(b++,mt);}else if(a<GN){grass.setMatrixAt(a,mt);const l=.88+.2*rnd(gx,gz+9);grass.setColorAt(a++,col.setRGB(l,l,l*.9));}}
-      grass.count=a;flower.count=b;grass.instanceMatrix.needsUpdate=flower.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;}
+    /* 풀과 꽃: 발밑 둘레에만 심는다. 고르게 깔지 않고 무리 지어 나게 하며, 길과 찻길 가장자리는 비운다.
+       포기는 땅 기울기에 맞춰 눕히고 뿌리를 땅속으로 조금 묻는다. 물가에는 갈대를 세운다 */
+    if(Math.hypot(P.x-lx,P.z-lz)>8){lx=P.x;lz=P.z;let a=0,b=0,c=0;const S=1.1,R=38,x0=Math.floor((P.x-R)/S),z0=Math.floor((P.z-R)/S),n=Math.ceil(2*R/S),H=W.hillAt;
+      for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const gx=x0+i,gz=z0+j,h=rnd(gx,gz),x=(gx+rnd(gx+.5,gz))*S,z=(gz+rnd(gx,gz+.5))*S,d=Math.hypot(x-P.x,z-P.z);if(d>R||(d>24&&h>.55))continue;
+        const cl=vn(x*.09,z*.09)*.6+vn(x*.31+7,z*.31)*.4;if(h>(cl-.3)*3.2)continue;
+        if(W.blocked(x,z))continue;const wet=reed&&(W.blocked(x+3.5,z)||W.blocked(x-3.5,z)||W.blocked(x,z+3.5)||W.blocked(x,z-3.5))&&!W.inBuilding(x+3.5,z)&&!W.inBuilding(x-3.5,z)&&!W.inBuilding(x,z+3.5)&&!W.inBuilding(x,z-3.5)&&Math.hypot(x,z)<W.D.r-8;
+        const k=kindAt(x,z);if(k!=='park'&&k!=='grass'&&k!=='wood'&&!(wet&&(k===''||k==='resi'||k==='marsh')))continue;const nr=W.nearRoad(x,z,12);if(nr&&nr.d<nr.r.w/2+(nr.r.k<=4?3.6:1.1))continue;
+        const y=H(x,z),sx=(H(x+.5,z)-H(x-.5,z)),sz=(H(x,z+.5)-H(x,z-.5));if(Math.abs(sx)>.45||Math.abs(sz)>.45)continue;
+        nv.set(-sx,1,-sz).normalize();q.setFromUnitVectors(up,nv);q2.setFromAxisAngle(up,h*40);q.multiply(q2);
+        const fl=!wet&&k==='park'&&rnd(Math.floor(gx/6),Math.floor(gz/6))<.2&&h<.25,s=(.62+.5*rnd(gz,gx))*(.8+cl*.55);ps.set(x,y-.035*s,z);sc.set(s,s*(.85+.4*rnd(gx+2,gz)),s);mt.compose(ps,q,sc);
+        const l=.86+.22*rnd(gx,gz+9),dry=vn(x*.05+3,z*.05)>.62?.14:0;
+        if(wet){if(c<RN){reed.setMatrixAt(c,mt);reed.setColorAt(c++,col.setRGB(l,l,l*.9));}}
+        else if(fl){if(b<FN)flower.setMatrixAt(b++,mt);}else if(a<GN){grass.setMatrixAt(a,mt);grass.setColorAt(a++,col.setRGB(l*(1+dry),l,l*(.9-dry)));}}
+      grass.count=a;flower.count=b;grass.instanceMatrix.needsUpdate=flower.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
+      if(reed){reed.count=c;reed.instanceMatrix.needsUpdate=true;if(reed.instanceColor)reed.instanceColor.needsUpdate=true;}}
     for(let i=0;i<NP;i++){const c=people[i];let vis=false;
       if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=.5+Math.random()*2;spawn(c,P);}}
       if(c.r){at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(x-P.x,z-P.z);

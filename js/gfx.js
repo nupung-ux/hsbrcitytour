@@ -10,7 +10,7 @@ const TIMES={
   sunset:{name:'노을',sun:[-.8,.15,.58],sunCol:0xff9a52,sunI:3.7,skyCol:0x9fb0e2,gndCol:0xb58e72,hemiI:1.85,
     sky:['#2a3f86','#5a6fb6','#c08fa8','#f3a877','#ffc98a'],fog:'#e3b49c',near:220,far:3400,exp:1.0,glow:['255,236,190','255,150,80'],
     cloudA:[255,196,150],cloudB:[150,120,150],cover:.5,lift:[.02,.012,.02],gain:[1.06,.98,.92],sat:1.06}};
-const sun=new T.Vector3(),S={time:'day',q:2,post:false};
+const sun=new T.Vector3(),lit=new T.Color(1,1,1),S={time:'day',q:2,post:false};
 let R,scene,cam,sunL,hemi,skyM,skyT,envT,skyCv,envCv,cloudCv;
 const hx=h=>{const c=new T.Color(h);return[c.r,c.g,c.b];};
 
@@ -44,15 +44,52 @@ function drawSky(t){const W=2048,H=1024;if(!skyCv){skyCv=document.createElement(
   for(let i=0;i<70;i++){const x=rn(i)*1024,w=8+rn(i+100)*26,h=6+rn(i+200)*30;e.fillStyle=rn(i+300)<.5?'rgba(120,132,150,.85)':'rgba(96,108,126,.85)';e.fillRect(x,256-h,w,h+2);}
   for(let i=0;i<120;i++){const x=rn(i+500)*1024,r=5+rn(i+600)*9;e.fillStyle='rgba(52,78,48,.9)';e.beginPath();e.arc(x,257,r,0,7);e.fill();}
   if(!skyT){skyT=new T.CanvasTexture(skyCv);skyT.colorSpace=T.SRGBColorSpace;envT=new T.CanvasTexture(envCv);envT.colorSpace=T.SRGBColorSpace;envT.mapping=T.EquirectangularReflectionMapping;}
-  skyT.needsUpdate=true;envT.needsUpdate=true;}
+  /* three.js는 둥근 하늘 그림을 반사용으로 바꾼 것을 따로 간직한다. 그림을 고쳐도 그것은 그대로라서, 버리게 한 뒤 다시 올린다 */
+  else envT.dispose();
+  skyT.needsUpdate=true;envT.needsUpdate=true;PB.dirty=true;}
 
-/* 유리 반사: 벽 그림에서 푸르고 어두운 곳을 유리로 보고, 비스듬히 볼수록 하늘이 더 비친다 */
+/* 유리 반사: 벽 그림의 투명도에 적어 둔 유리 표시를 읽는다. 비스듬히 볼수록 더 비친다(Fresnel).
+   높은 화질에서는 둘레를 실제로 한 번 찍어 둔 그림(반사 탐침)을 비추고, 아니면 하늘 그림을 비춘다 */
 const glassU={value:1.5},glassMats=[];
-function glassy(m){if(!m||m.userData.glassy)return m;m.userData.glassy=true;m.envMap=envT;m.combine=T.MixOperation;m.reflectivity=0;glassMats.push(m);
+function glassy(m){if(!m||m.userData.glassy)return m;m.userData.glassy=true;m.envMap=curEnv();m.combine=T.MixOperation;m.reflectivity=0;glassMats.push(m);
   m.onBeforeCompile=sh=>{sh.uniforms.uEnvI=glassU;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uEnvI;')
-    .replace('#include <map_fragment>','#include <map_fragment>\nfloat gMask=0.;\n#ifdef USE_MAP\n{vec3 gc=sampledDiffuseColor.rgb;float gl=dot(gc,vec3(.3,.5,.2));gMask=smoothstep(.015,.07,gc.b-max(gc.r,gc.g)*.9)*smoothstep(.75,.45,gl);}\n#endif')
-    .replace('#include <envmap_fragment>','vec3 gO=outgoingLight;\n#include <envmap_fragment>\n#ifdef USE_ENVMAP\n{float gf=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);outgoingLight=mix(gO,envColor.rgb*uEnvI,gMask*(.34+.6*gf));}\n#endif');};
+    .replace('#include <map_fragment>','#include <map_fragment>\nfloat gMask=0.;\n#ifdef USE_MAP\ngMask=clamp((1.-sampledDiffuseColor.a)*2.1,0.,1.);\n#endif')
+    .replace('#include <envmap_fragment>','vec3 gO=outgoingLight;\n#include <envmap_fragment>\n#ifdef USE_ENVMAP\n{float gf=pow(1.-abs(dot(normalize(vViewPosition),normal)),4.);outgoingLight=mix(gO*(1.-.35*gMask),envColor.rgb*uEnvI,gMask*(.26+.74*gf));}\n#endif');};
   m.customProgramCacheKey=()=>'glassy';return m;}
+/* 반사 탐침: 카메라 둘레를 여섯 방향으로 작게 찍어 둔다. 한 프레임에 한 면씩만 찍고, 140m 넘게 움직였거나 시간대가 바뀌면 다시 찍는다 */
+const PB={rt:[null,null],cc:null,face:-1,cur:-1,pos:new T.Vector3(1e9,0,0),dirty:true,ok:false};
+function curEnv(){return S.q>=2&&PB.cur>=0?PB.rt[PB.cur].texture:envT;}
+function setEnv(){const e=curEnv();for(const m of glassMats)if(m.envMap!==e){const sw=!m.envMap||m.envMap.isCubeTexture!==e.isCubeTexture;m.envMap=e;if(sw)m.needsUpdate=true;}glassU.value=e.isCubeTexture?1.7:S.post?1.7:1.15;}
+function probe(){if(S.q<2||!PB.ok)return;
+  if(PB.face<0){if(!PB.dirty&&Math.hypot(cam.position.x-PB.pos.x,cam.position.z-PB.pos.z)<140)return;PB.dirty=false;PB.pos.copy(cam.position);PB.pos.y+=5;PB.face=0;}
+  const k=PB.cur===0?1:0,rt=PB.rt[k],cc=PB.cc;cc.renderTarget=rt;cc.position.copy(PB.pos);cc.updateMatrixWorld(true);
+  const hero=scene.userData.hero,hv=hero&&hero.visible,au=R.shadowMap.autoUpdate;if(hero)hero.visible=false;R.shadowMap.autoUpdate=false;
+  R.setRenderTarget(rt,PB.face);R.render(scene,cc.children[PB.face]);R.shadowMap.autoUpdate=au;if(hero)hero.visible=hv;
+  if(++PB.face>5){PB.face=-1;PB.cur=k;setEnv();}}
+function initProbe(){try{const o={type:T.HalfFloatType,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter};PB.rt=[new T.WebGLCubeRenderTarget(128,o),new T.WebGLCubeRenderTarget(128,o)];
+    PB.cc=new T.CubeCamera(.5,1800,PB.rt[0]);PB.cc.coordinateSystem=R.coordinateSystem;PB.cc.updateCoordinateSystem();PB.ok=true;}catch(e){PB.ok=false;}}
+
+/* 잔물결 무늬: 이어 붙여도 티가 나지 않는 잡음으로 수면의 기울기 그림을 만든다 */
+let wN=null;function waterN(){if(wN)return wN;const N=256,H=new Float32Array(N*N),hs=(i,j,p)=>{i=((i%p)+p)%p;j=((j%p)+p)%p;const v=Math.sin(i*127.1+j*311.7+p*13.7)*43758.5453;return v-Math.floor(v);};
+  const vn=(x,y,p)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return(hs(i,j,p)*(1-u)+hs(i+1,j,p)*u)*(1-v)+(hs(i,j+1,p)*(1-u)+hs(i+1,j+1,p)*u)*v;};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let h=0,a=.5,p=6;for(let o=0;o<4;o++){h+=a*vn(x/N*p,y/N*p,p);a*=.5;p*=2;}H[y*N+x]=h;}
+  const d=new Uint8Array(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(H[y*N+(x+1)%N]-H[y*N+(x+N-1)%N])*26,dy=(H[((y+1)%N)*N+x]-H[((y+N-1)%N)*N+x])*26,k=(y*N+x)*4;d[k]=Math.max(0,Math.min(255,128+dx*127));d[k+1]=Math.max(0,Math.min(255,128+dy*127));d[k+2]=255;d[k+3]=255;}
+  wN=new T.DataTexture(d,N,N,T.RGBAFormat);wN.wrapS=wN.wrapT=T.RepeatWrapping;wN.minFilter=T.LinearMipmapLinearFilter;wN.magFilter=T.LinearFilter;wN.generateMipmaps=true;wN.needsUpdate=true;return wN;}
+/* 수면 반사(시범): 가까운 물길의 물 높이를 거울 삼아 카메라를 뒤집어 놓고 작은 그림으로 한 번 더 찍는다.
+   높은 화질에서만, 물길이 150m 안에 있고 보는 쪽에 있을 때만, 두 프레임에 한 번 찍는다 */
+const PR={rt:null,vc:new T.PerspectiveCamera(),n:0,ok:false},refU={tRef:{value:null},uRefM:{value:new T.Matrix4()},uRefOn:{value:0},uPlaneY:{value:0}};
+const _t=new T.Vector3(),_u=new T.Vector3(),_d=new T.Vector3(),_rm=new T.Matrix4(),_pl=new T.Plane(),_cp=new T.Vector4(),_q=new T.Vector4();
+function planar(){refU.uRefOn.value=0;const W=window.World;if(S.q<2||!PR.rt||!W||!W.waterNear)return;const cp=cam.position,w=W.waterNear(cp.x,cp.z,150);if(!w||cp.y<w.y+.4)return;
+  cam.getWorldDirection(_d);const vx=w.x-cp.x,vz=w.z-cp.z,l=Math.hypot(vx,vz);if(l>30&&(vx*_d.x+vz*_d.z)/l<-.2)return;
+  refU.uRefOn.value=1;if(PR.ok&&(PR.n++&1)&&Math.abs(refU.uPlaneY.value-w.y)<.05)return;
+  const Y=w.y,vc=PR.vc;refU.uPlaneY.value=Y;cam.updateMatrixWorld();_rm.extractRotation(cam.matrixWorld);
+  _t.set(0,0,-1).applyMatrix4(_rm).add(cp);_t.y=2*Y-_t.y;_u.set(0,1,0).applyMatrix4(_rm);_u.y=-_u.y;
+  vc.position.set(cp.x,2*Y-cp.y,cp.z);vc.up.copy(_u);vc.lookAt(_t);vc.fov=cam.fov;vc.aspect=cam.aspect;vc.near=cam.near;vc.far=1500;vc.updateProjectionMatrix();vc.updateMatrixWorld();vc.matrixWorldInverse.copy(vc.matrixWorld).invert();
+  refU.uRefM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
+  /* 물 아래쪽은 찍히지 않게 가까운 면을 물 높이에 맞춰 기울인다 */
+  _pl.normal.set(0,1,0);_pl.constant=-(Y-.03);_pl.applyMatrix4(vc.matrixWorldInverse);_cp.set(_pl.normal.x,_pl.normal.y,_pl.normal.z,_pl.constant);const e=vc.projectionMatrix.elements;
+  _q.set((Math.sign(_cp.x)+e[8])/e[0],(Math.sign(_cp.y)+e[9])/e[5],-1,(1+e[10])/e[14]);_cp.multiplyScalar(2/_cp.dot(_q));e[2]=_cp.x;e[6]=_cp.y;e[10]=_cp.z+1-.003;e[14]=_cp.w;
+  const wm=scene.userData.waterMat,au=R.shadowMap.autoUpdate;if(wm)wm.visible=false;R.shadowMap.autoUpdate=false;R.setRenderTarget(PR.rt);R.render(scene,vc);R.shadowMap.autoUpdate=au;if(wm)wm.visible=true;refU.tRef.value=PR.rt.texture;PR.ok=true;}
 
 /* ---------- 사진 재질(assets.js) ---------- */
 const TL=new T.TextureLoader(),TC={},uTime={value:0};
@@ -76,14 +113,14 @@ function ground(m,multi){if(!m||!m.map)return m;if(multi)m.defines=Object.assign
 #endif`).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a=1.;');};
   m.customProgramCacheKey=()=>'ground'+(multi?1:0);return m;}
 /* 나뭇잎: 잎 판의 방향 대신 둥근 덩어리 방향으로 빛을 받고, 해를 등진 쪽도 빛이 비쳐 들며, 바람에 조금 흔들린다 */
-function foliage(m,fold){m.onBeforeCompile=sh=>{sh.uniforms.uT=uTime;
+function foliage(m,fold,grass){m.onBeforeCompile=sh=>{sh.uniforms.uT=uTime;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>',`#include <begin_vertex>
   #ifdef USE_INSTANCING
   vec3 wP=instanceMatrix[3].xyz;${fold?'if(distance(wP,vec3(cameraPosition.x,wP.y,cameraPosition.z))<4.2)transformed*=0.;':''}
   #else
   vec3 wP=vec3(0.);
   #endif
-  float wA=max(position.y-1.4,0.)*.014;transformed.x+=sin(uT*1.3+wP.x*.31+wP.z*.17+position.y*.7+position.z)*wA;transformed.z+=cos(uT*1.07+wP.z*.29+position.y*.6+position.x)*wA;`);
+  ${grass?`float dC=distance(wP,cameraPosition);transformed*=smoothstep(1.,2.6,dC)*(1.-smoothstep(${(grass-8).toFixed(1)},${grass.toFixed(1)},dC));float wA=position.y*.1;`:'float wA=max(position.y-1.4,0.)*.014;'}transformed.x+=sin(uT*1.3+wP.x*.31+wP.z*.17+position.y*.7+position.z)*wA;transformed.z+=cos(uT*1.07+wP.z*.29+position.y*.6+position.x)*wA;`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.split('normal *= faceDirection;').join(''))
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
@@ -92,7 +129,7 @@ function foliage(m,fold){m.onBeforeCompile=sh=>{sh.uniforms.uT=uTime;
   reflectedLight.indirectDiffuse*=1.45;
   #if 0
   #endif`);};
-  m.customProgramCacheKey=()=>'foliage'+(fold?1:0);return m;}
+  m.customProgramCacheKey=()=>'foliage'+(fold?1:0)+(grass||'');return m;}
 /* 나무껍질: 가지 모양에 껍질 사진을 세 방향에서 입힌다 */
 function barky(m,name){const t=tex(name||'bark');if(!t)return m;m.onBeforeCompile=sh=>{sh.uniforms.tBark={value:t};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBp=position;');
@@ -100,27 +137,39 @@ function barky(m,name){const t=tex(name||'bark');if(!t)return m;m.onBeforeCompil
   m.customProgramCacheKey=()=>'bark'+(name||'');return m;}
 
 /* ---------- 후처리: 장면을 넓은 밝기 범위로 그린 뒤 빛 번짐, 색 보정, 가장자리 어둡게 ---------- */
-let rt=null,rtA=null,rtB=null,quad,qScene,qCam,mBright,mBlur,mFinal,postOK=false;
+let rt=null,rtA=null,rtB=null,rtO=null,quad,qScene,qCam,mBright,mBlur,mFinal,mAO,postOK=false,aoOK=true;
 const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 function initPost(){if(!R.capabilities.isWebGL2)return;const gl=R.getContext();if(!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))return;
   qScene=new T.Scene();qCam=new T.OrthographicCamera(-1,1,1,-1,0,1);quad=new T.Mesh(new T.PlaneGeometry(2,2),null);quad.frustumCulled=false;qScene.add(quad);
   const sm=(fs,u)=>new T.ShaderMaterial({vertexShader:VS,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false,toneMapped:false});
   mBright=sm('varying vec2 vUv;uniform sampler2D t;uniform float thr;void main(){vec3 c=texture2D(t,vUv).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(thr,thr*1.9,l),1.);}',{t:{value:null},thr:{value:1.55}});
   mBlur=sm('varying vec2 vUv;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,vUv).rgb*.2270;c+=(texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.3162;c+=(texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}',{t:{value:null},d:{value:new T.Vector2()}});
-  mFinal=sm(`varying vec2 vUv;uniform sampler2D t,b;uniform float ex,bl,sat;uniform vec3 lift,gain;
+  /* 구석 그늘(AO): 깊이 그림만으로 둘레가 얼마나 막혀 있는지 어림한다. 절반 크기로 여덟 번만 살핀다 */
+  mAO=sm(`varying vec2 vUv;uniform sampler2D tD;uniform mat4 uPI;uniform vec2 px;uniform float pj,asp;
+vec3 vp(vec2 u){float d=texture2D(tD,u).x;vec4 c=uPI*vec4(u*2.-1.,d*2.-1.,1.);return c.xyz/c.w;}
+void main(){vec3 P=vp(vUv);float z=-P.z;if(z>170.){gl_FragColor=vec4(1.);return;}
+  vec3 a=vp(vUv+vec2(px.x,0.))-P,b=P-vp(vUv-vec2(px.x,0.)),c=vp(vUv+vec2(0.,px.y))-P,d=P-vp(vUv-vec2(0.,px.y));
+  vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
+  float rad=clamp(.35+z*.03,.5,1.6),sr=rad*pj/z*.5,an=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,o=0.;
+  for(int i=0;i<8;i++){float t=an+float(i)*2.39996,q=(float(i)+.6)/8.;vec3 v=vp(vUv+vec2(cos(t)/asp,sin(t))*q*sr)-P;float l=length(v)+1e-4;o+=max(dot(N,v)/l-.12,0.)/(1.+l*l/(rad*rad))*step(l,rad*2.5);}
+  gl_FragColor=vec4(vec3(1.-clamp(o/8.*2.6,0.,1.)*(1.-smoothstep(110.,170.,z))),1.);}`,{tD:{value:null},uPI:{value:new T.Matrix4()},px:{value:new T.Vector2()},pj:{value:1},asp:{value:1}});
+  mFinal=sm(`varying vec2 vUv;uniform sampler2D t,b,o;uniform vec2 opx;uniform float ex,bl,sat,ao;uniform vec3 lift,gain;
 vec3 rrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 c=v*(.983729*v+.4329510)+.238081;return a/c;}
 vec3 aces(vec3 c){c*=ex/.6;c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=rrt(c);c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c;return clamp(c,0.,1.);}
-void main(){vec3 c=texture2D(t,vUv).rgb+texture2D(b,vUv).rgb*bl;c=aces(c);
+void main(){vec3 c=texture2D(t,vUv).rgb;if(ao>0.){float k=(texture2D(o,vUv+opx).x+texture2D(o,vUv-opx).x+texture2D(o,vUv+vec2(opx.x,-opx.y)).x+texture2D(o,vUv+vec2(-opx.x,opx.y)).x)*.25;c*=mix(1.,k,ao);}c+=texture2D(b,vUv).rgb*bl;c=aces(c);
   float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);c=c*gain+lift*(1.-c);c=(c-.5)*1.06+.5;
   vec2 q=vUv-.5;c*=1.-dot(q,q)*.28;c=clamp(c,0.,1.);
-  c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c,1.);}`,{t:{value:null},b:{value:null},ex:{value:1},bl:{value:.3},sat:{value:1.1},lift:{value:new T.Vector3()},gain:{value:new T.Vector3(1,1,1)}});
+  c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c,1.);}`,{t:{value:null},b:{value:null},o:{value:null},opx:{value:new T.Vector2()},ao:{value:0},ex:{value:1},bl:{value:.3},sat:{value:1.1},lift:{value:new T.Vector3()},gain:{value:new T.Vector3(1,1,1)}});
   postOK=true;}
 function sizePost(){if(!postOK)return;const v=R.getDrawingBufferSize(new T.Vector2()),w=Math.max(8,v.x),h=Math.max(8,v.y),o={type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false};
-  for(const x of[rt,rtA,rtB])if(x)x.dispose();rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,samples:4});
+  for(const x of[rt,rtA,rtB,rtO])if(x)x.dispose();rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,samples:4});
+  if(aoOK){rt.depthTexture=new T.DepthTexture(w,h);rt.depthTexture.type=T.UnsignedIntType;rt.depthTexture.minFilter=rt.depthTexture.magFilter=T.NearestFilter;rtO=new T.WebGLRenderTarget(Math.max(4,w>>1),Math.max(4,h>>1),{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});}
+  if(PR.rt)PR.rt.dispose();{const k=Math.min(.5,640/w);PR.rt=new T.WebGLRenderTarget(Math.max(8,Math.round(w*k)),Math.max(8,Math.round(h*k)),{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter});PR.ok=false;}
   const bw=Math.max(4,w>>2),bh=Math.max(4,h>>2);rtA=new T.WebGLRenderTarget(bw,bh,o);rtB=new T.WebGLRenderTarget(bw,bh,o);}
 function pass(m,target){quad.material=m;R.setRenderTarget(target);R.render(qScene,qCam);}
-function render(){R.info.reset();uTime.value=performance.now()/1000;if(!S.post||!postOK||!rt){R.setRenderTarget(null);R.render(scene,cam);return;}
+function render(){R.info.reset();uTime.value=performance.now()/1000;probe();planar();if(!S.post||!postOK||!rt){R.setRenderTarget(null);R.render(scene,cam);return;}
   try{R.setRenderTarget(rt);R.render(scene,cam);
+    if(aoOK&&rtO){mAO.uniforms.tD.value=rt.depthTexture;mAO.uniforms.uPI.value.copy(cam.projectionMatrixInverse);mAO.uniforms.px.value.set(1/rtO.width,1/rtO.height);mAO.uniforms.pj.value=cam.projectionMatrix.elements[5];mAO.uniforms.asp.value=cam.aspect;pass(mAO,rtO);mFinal.uniforms.o.value=rtO.texture;mFinal.uniforms.opx.value.set(.75/rtO.width,.75/rtO.height);mFinal.uniforms.ao.value=.85;}else mFinal.uniforms.ao.value=0;
     mBright.uniforms.t.value=rt.texture;pass(mBright,rtA);
     for(let i=0;i<2;i++){const s=1+i*1.6;mBlur.uniforms.t.value=rtA.texture;mBlur.uniforms.d.value.set(s/rtA.width,0);pass(mBlur,rtB);mBlur.uniforms.t.value=rtB.texture;mBlur.uniforms.d.value.set(0,s/rtA.height);pass(mBlur,rtA);}
     mFinal.uniforms.t.value=rt.texture;mFinal.uniforms.b.value=rtA.texture;pass(mFinal,null);}
@@ -129,15 +178,15 @@ function render(){R.info.reset();uTime.value=performance.now()/1000;if(!S.post||
 function applyTime(){const t=TIMES[S.time];sun.set(t.sun[0],t.sun[1],t.sun[2]).normalize();sunL.color.set(t.sunCol);sunL.intensity=t.sunI;hemi.color.set(t.skyCol);hemi.groundColor.set(t.gndCol);hemi.intensity=t.hemiI;
   scene.fog.color.set(t.fog);scene.fog.near=t.near;scene.fog.far=t.far;scene.background.set(t.fog);drawSky(t);R.toneMappingExposure=t.exp;
   if(mFinal){mFinal.uniforms.ex.value=t.exp;mFinal.uniforms.sat.value=t.sat;mFinal.uniforms.lift.value.fromArray(t.lift);mFinal.uniforms.gain.value.fromArray(t.gain);}
-  scene.userData.sunDir=sun;scene.userData.sunCol=sunL.color;scene.userData.fogCol=scene.fog.color;if(scene.userData.onTime)scene.userData.onTime(t);}
-function applyQ(){S.post=S.q>=2&&postOK;skyM.material.color.setScalar(S.post?.95:1);glassU.value=S.post?1.7:1.15;const sh=S.q>=1;if(sunL.castShadow!==sh){sunL.castShadow=sh;}scene.userData.realShadow=sh;scene.userData.quality=S.q;}
+  scene.userData.sunDir=sun;scene.userData.sunCol=sunL.color;lit.copy(hemi.color).multiplyScalar(t.hemiI*.32);lit.r+=sunL.color.r*t.sunI*Math.max(sun.y,0)*.32;lit.g+=sunL.color.g*t.sunI*Math.max(sun.y,0)*.32;lit.b+=sunL.color.b*t.sunI*Math.max(sun.y,0)*.32;scene.userData.litCol=lit;scene.userData.fogCol=scene.fog.color;if(scene.userData.onTime)scene.userData.onTime(t);}
+function applyQ(){S.post=S.q>=2&&postOK;skyM.material.color.setScalar(S.post?.95:1);setEnv();const sh=S.q>=1;if(sunL.castShadow!==sh){sunL.castShadow=sh;}scene.userData.realShadow=sh;scene.userData.quality=S.q;}
 
 function init(r,sc,c,sl,hl){R=r;scene=sc;cam=c;sunL=sl;hemi=hl;try{const s=localStorage.getItem('gfxq');if(s!==null)S.q=Math.max(0,Math.min(2,+s));const tm=localStorage.getItem('gfxt');if(TIMES[tm])S.time=tm;}catch(e){}
   scene.background=new T.Color();scene.fog=new T.Fog(0xffffff,300,3600);R.toneMapping=T.ACESFilmicToneMapping;
   const t=TIMES[S.time];sun.set(t.sun[0],t.sun[1],t.sun[2]).normalize();drawSky(t);
   skyM=new T.Mesh(new T.SphereGeometry(6000,32,16),new T.MeshBasicMaterial({map:skyT,side:T.BackSide,fog:false,depthWrite:false,depthTest:false,toneMapped:false}));skyM.renderOrder=-100;skyM.frustumCulled=false;scene.add(skyM);scene.userData.sky=skyM;scene.userData.env=envT;
-  R.info.autoReset=false;try{initPost();}catch(e){postOK=false;}applyTime();applyQ();}
-return{init,render,size:sizePost,sun,glassy,tex,ground,foliage,barky,uTime,glassU,S,TIMES,
+  R.info.autoReset=false;try{initPost();}catch(e){postOK=false;}if(postOK)initProbe();applyTime();applyQ();}
+return{init,render,size:sizePost,sun,glassy,waterN,refU,tex,ground,foliage,barky,uTime,glassU,S,TIMES,
   setTime(n){if(!TIMES[n])return;S.time=n;try{localStorage.setItem('gfxt',n);}catch(e){}applyTime();},
   setQ(q,keep){S.q=Math.max(0,Math.min(2,q));if(keep!==false)try{localStorage.setItem('gfxq',S.q);}catch(e){}applyQ();},
   get env(){return envT;},get post(){return S.post;}};
