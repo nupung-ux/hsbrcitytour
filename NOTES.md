@@ -70,5 +70,14 @@
 ## 올리기 규칙
 - 선생님 지시: 앞으로는 묻지 말고 고칠 때마다 nupung-ux/hsbrcitytour main에 바로 올릴 것
 
+## 우리 학교 겉모습(28판)
+- 선생님 요청: 기존 학교 탐방(nupung-ux/hsbrmap)의 코드를 보고 겉모습을 비슷하게
+- hsbrmap index.html의 층별 방 배치(DATA)에서 층별 외곽을 뽑아 `tools/school_plan.json`에 저장
+- `tools/build_school.py`가 그 외곽을 지도 위 학교 자리에 맞추고(겹침 0.84), 탐방의 바깥벽 규칙(facadeMat)대로 면마다 무늬 종류를 정해 `data/school.js`를 만든다
+  실행: `python tools/build_school.py tools/school_plan.json data/town-data.js data/school.js`
+- `js/world.js`의 `schoolModel`이 벽 무늬(facadeTex), 노란 상자(유리벽과 학교 이름), 병설유치원, 정문 쪽 글자 탑, 옥상 난간을 그린다
+- 지도에 없던 병설유치원을 더했고, 부딪히는 자리도 새 모양에 맞춤
+- 옮기지 않은 것: 안뜰 쪽 따로 붙인 창, 출입문, 계단식 좌석, 화단, 교표 그림
+
 ## 다음 단계
 - 시내버스 타기(버스 번호 필요), 스쿨버스 타기, 가까이 가면 설명이 나오는 장소
