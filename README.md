@@ -1,0 +1,19 @@
+# 우리 동네 3D 탐험 (화성바른초등학교)
+
+학교 반경 2km를 걸어서 돌아보는 웹사이트입니다. `index.html`을 두 번 누르면 바로 열립니다. 설치할 것은 없습니다.
+
+## 파일
+- `index.html`, `style.css`: 화면 글자와 모양
+- `js/main.js`: 걷기, 카메라, 지도 / `js/world.js`: 건물, 길, 나무 만들기 / `js/avatars.js`: 캐릭터 / `js/trees.js`: 나무(학교 탐방과 같은 모형)
+- `js/cars.js`: 찻길을 오가는 차
+- `js/life.js`: 풀 포기와 꽃, 길을 걷는 사람들
+- `js/styles.js`: 단지 꾸미기 표(단지별 벽 색, 포인트 색)
+- `data/town-data.js`: 지도 데이터 / `tools/build_data.py`: 지도 데이터를 새로 만들 때 쓰는 도구
+
+## 출처와 이용 조건
+- 지도 데이터 © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). 화면의 출처 표시는 지우지 마세요. `data/town-data.js`에도 같은 조건이 적용됩니다.
+- three.js: MIT (`js/three-LICENSE.txt`)
+
+## 실제와 다른 점
+- 층수가 지도에 없는 건물은 어림잡았습니다. 건물 색, 창문, 간판, 나무 위치는 꾸민 것입니다.
+- 땅은 평평하고 산은 대략의 모양입니다. 고가도로와 다리는 땅 높이에 있고 지하차도는 그리지 않았습니다.

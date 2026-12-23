@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>우리 동네 3D 탐험 - 화성바른초등학교</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3D 동네 화면"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="hud"><div id="where"><small>지금 있는 곳</small><b id="place">화성바른초등학교 교문</b></div>
+<div id="top">
+  <button type="button" id="btnMap">지도</button>
+  <button type="button" id="btnView">보기: 뒤에서</button>
+  <button type="button" id="btnHome">교문으로</button>
+</div></div>
+<button type="button" id="miniBtn" aria-label="전체 지도 열기"><canvas id="mini" width="300" height="300"></canvas><i>북</i></button>
+
+<div id="joy" aria-hidden="true"><div id="knob"></div></div>
+<div id="speed" role="group" aria-label="움직이는 속도"><button type="button" data-v="4.5">걷기</button><button type="button" data-v="11" aria-pressed="true">달리기</button><button type="button" data-v="30">쌩쌩</button></div>
+<div id="acts" role="group" aria-label="캐릭터 행동"><button type="button" data-a="jump" title="점프 (스페이스)">점프</button><button type="button" data-a="sit" aria-pressed="false" title="앉기 (C)">앉기</button><button type="button" data-a="bow" title="인사하기 (H)">인사</button><button type="button" data-a="wave" title="손 흔들기 (G)">손 흔들기</button></div>
+<div id="toast" role="status" hidden></div>
+<div id="credit">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+
+<div id="mapPanel" hidden>
+  <header><b>동네 지도</b><span>가고 싶은 곳을 눌러 보세요</span><button type="button" id="mapClose">닫기</button></header>
+  <div id="keys" role="group" aria-label="주요 장소로 바로 가기"></div>
+  <div id="mapWrap"><canvas id="big"></canvas>
+    <div id="zoom"><button type="button" id="zIn" aria-label="크게">＋</button><button type="button" id="zOut" aria-label="작게">－</button><button type="button" id="zMe">내 위치</button></div>
+    <div id="mapCredit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+    <div id="goBox" hidden><b id="goName"></b><button type="button" id="goBtn">여기로 이동</button></div>
+  </div>
+</div>
+
+<div id="start">
+  <div class="card">
+    <p class="sch">화성바른초등학교</p>
+    <h1>우리 동네 3D 탐험</h1>
+    <p>교문에서 출발해 학교 둘레 2km를 돌아다녀 보세요.</p>
+    <h2>함께 다닐 친구</h2>
+    <div id="chars" role="group" aria-label="캐릭터 고르기"></div>
+    <button type="button" id="btnGo" disabled>동네를 짓는 중이에요…</button>
+    <ul class="how"><li class="touch"><b>왼쪽 동그라미</b> 움직이기</li><li class="touch"><b>화면 밀기</b> 둘러보기</li><li class="pc"><b>W A S D</b> 움직이기</li><li class="pc"><b>마우스 끌기</b> 둘러보기</li><li class="pc"><b>Shift</b> 더 빨리</li></ul>
+    <p class="note">지도에 있는 자리와 모양으로 만들었어요. 건물 색과 창문, 나무는 꾸민 것이라 실제와 달라요.</p>
+  </div>
+</div>
+<div id="err" hidden></div>
+<script src="js/three.min.js"></script>
+<script src="data/town-data.js"></script>
+<script src="js/avatars.js"></script>
+<script src="js/styles.js"></script>
+<script src="js/trees.js"></script>
+<script src="js/world.js"></script>
+<script src="js/cars.js"></script>
+<script src="js/life.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
