@@ -7,9 +7,9 @@ const fail=m=>{$('err').textContent=m;$('err').hidden=false;};
 let R;try{R=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'});}catch(e){fail('이 기기에서는 3D 화면을 열 수 없어요. 크롬이나 엣지 최신 버전으로 열어 주세요.');return;}
 $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('3D 화면이 멈췄어요. 새로고침해 주세요.');});
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.25,7000),SKY='#dbe6ee';
-scene.background=new T.Color(SKY);scene.fog=new T.Fog(SKY,520,3200);
-R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;
-scene.add(new T.HemisphereLight(0xbcd6ff,0x8a8468,1.45));const sun=new T.DirectionalLight(0xffe2b8,4.9),SUN=new T.Vector3(-.55,.62,.6).normalize();sun.position.copy(SUN);scene.add(sun);scene.add(sun.target);
+const hemi=new T.HemisphereLight(0xbcd6ff,0x8a8468,1.45),sun=new T.DirectionalLight(0xffe2b8,4.9),SUN=Gfx.sun;scene.add(hemi);scene.add(sun);scene.add(sun.target);
+/* 하늘, 빛, 안개, 반사, 후처리는 gfx.js가 맡는다 */
+Gfx.init(R,scene,cam,sun,hemi);sun.position.copy(SUN);
 /* 진짜 그림자: 캐릭터 둘레만 그림자 지도로 그린다. 느린 기기에서는 끄고 바닥에 칠한 그림자로 돌아간다 */
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.5;scene.userData.realShadow=true;let shR=0;
 /* 그림자 상자는 보는 쪽으로 당겨 놓고, 빛의 눈금에 맞춰 움직여 일렁이지 않게 한다. 상자 가장자리에서는 그림자가 서서히 옅어진다 */
@@ -18,17 +18,6 @@ const sF=new T.Vector3(),sR=new T.Vector3(),sU=new T.Vector3(),sD=new T.Vector3(
 function sunAt(x,y,z,r,fx=0,fz=0){sD.set(SUN.x,SUN.y,SUN.z).normalize();sR.set(sD.z,0,-sD.x).normalize();sU.crossVectors(sD,sR);x+=fx*r*.55;z+=fz*r*.55;
   const st=r/512,a=Math.round((x*sR.x+z*sR.z)/st)*st,b=Math.round((x*sU.x+y*sU.y+z*sU.z)/st)*st,d=x*sD.x+y*sD.y+z*sD.z;x=sR.x*a+sU.x*b+sD.x*d;y=sU.y*b+sD.y*d;z=sR.z*a+sU.z*b+sD.z*d;
   sun.target.position.set(x,y,z);sun.position.set(x+sD.x*420,y+sD.y*420,z+sD.z*420);if(r!==shR){shR=r;const c=sun.shadow.camera;c.left=c.bottom=-r;c.right=c.top=r;c.near=20;c.far=900;c.updateProjectionMatrix();}}
-/* 하늘: 위는 짙은 파랑, 지평선은 따뜻한 빛. 구름과 해는 그려 넣은 것 */
-{const cv=document.createElement('canvas');cv.width=2048;cv.height=1024;const g=cv.getContext('2d'),W2=cv.width,H2=cv.height,gr=g.createLinearGradient(0,0,0,H2*.5);
-  gr.addColorStop(0,'#1f58ad');gr.addColorStop(.45,'#3f8ad8');gr.addColorStop(.8,'#8cc0ee');gr.addColorStop(.92,'#f6e3cb');gr.addColorStop(1,SKY);g.fillStyle=gr;g.fillRect(0,0,W2,H2*.5);g.fillStyle=SKY;g.fillRect(0,H2*.5,W2,H2*.5);
-  const rnd=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v);};
-  const sx=W2*.3,sy=H2*.36,sg=g.createRadialGradient(sx,sy,0,sx,sy,260);sg.addColorStop(0,'rgba(255,250,225,1)');sg.addColorStop(.06,'rgba(255,244,205,.95)');sg.addColorStop(.3,'rgba(255,225,170,.35)');sg.addColorStop(1,'rgba(255,220,170,0)');g.fillStyle=sg;g.fillRect(sx-260,sy-260,520,520);
-  for(let i=0;i<13;i++){const cx=rnd(i,1)*W2,cy=H2*(.33+.11*rnd(i,2)),w=45+70*rnd(i,3),pink=rnd(i,4)<.18;for(let k=0;k<7;k++){const x=cx+(rnd(i,k+5)-.5)*w*1.9,y=cy+(rnd(i,k+20)-.5)*w*.28,r2=w*(.28+.3*rnd(i,k+40)),q=g.createRadialGradient(x,y,0,x,y,r2);
-    q.addColorStop(0,pink?'rgba(255,226,214,.85)':'rgba(255,255,255,.88)');q.addColorStop(.6,pink?'rgba(255,214,205,.4)':'rgba(255,255,255,.45)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.save();g.translate(x,y);g.scale(1,.45);g.translate(-x,-y);g.fillRect(x-r2,y-r2,r2*2,r2*2);g.restore();
-    for(const dx of[-W2,W2]){g.save();g.translate(x+dx,y);g.scale(1,.45);g.translate(-x-dx,-y);g.fillStyle=q;g.restore();}}}
-  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;
-  const m=new T.Mesh(new T.SphereGeometry(6000,32,16),new T.MeshBasicMaterial({map:t,side:T.BackSide,fog:false,depthWrite:false,depthTest:false,toneMapped:false}));m.renderOrder=-100;m.frustumCulled=false;scene.add(m);scene.userData.sky=m;}
-
 /* 상태 */
 const START={x:W.gate.x,z:W.gate.z-2.2,yaw:0};
 const P={x:START.x,z:START.z,y:0,yaw:0,face:0},C={yaw:0,pitch:.2,dist:6,d:6};
@@ -43,10 +32,10 @@ pick('girl');
 
 /* 크기와 화질: 느려지면 스스로 선명도를 낮춘다 */
 let ratio=Math.min(window.devicePixelRatio||1,1.6);
-function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(ratio);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?70:58;cam.updateProjectionMatrix();if(!$('mapPanel').hidden)drawBig();}
+function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(ratio);R.setSize(w,h,false);Gfx.size();cam.aspect=w/h;cam.fov=w<h?70:58;cam.updateProjectionMatrix();if(!$('mapPanel').hidden)drawBig();}
 addEventListener('resize',size);size();
 let ft=0,fn=0;
-function tune(dt){ft+=dt;if(++fn<75)return;const a=ft/fn;ft=fn=0;if(a>.03){if(ratio>.8){ratio=Math.max(.8,ratio-.25);size();}else{quality=1;if(sun.castShadow){sun.castShadow=false;scene.userData.realShadow=false;}}}}
+function tune(dt){ft+=dt;if(++fn<75)return;const a=ft/fn;ft=fn=0;scene.userData.fps=1/a;if(a>.03){if(Gfx.S.q>=2){Gfx.setQ(1,false);showQ();}else if(ratio>.8){ratio=Math.max(.8,ratio-.25);size();}else{quality=1;if(Gfx.S.q>0){Gfx.setQ(0,false);showQ();}}}}
 
 /* 입력 */
 const keys={};let jx=0,jz=0;
@@ -65,6 +54,10 @@ addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{
   v.addEventListener('wheel',e=>{e.preventDefault();zoomCam(Math.exp(e.deltaY*.001));},{passive:false});}
 function zoomCam(f){if(view===2)sky.h=Math.max(60,Math.min(650,sky.h*f));else C.dist=Math.max(3,Math.min(16,C.dist*f));}
 const sky={h:170};
+/* 화질과 시간대 단추 */
+const QN=['낮음','보통','높음'];function showQ(){$('btnQ').textContent='화질: '+QN[Gfx.S.q];$('btnTime').textContent='시간: '+Gfx.TIMES[Gfx.S.time].name;}
+$('btnQ').onclick=()=>{Gfx.setQ((Gfx.S.q+2)%3);quality=Gfx.S.q>0?2:1;ratio=Math.min(window.devicePixelRatio||1,Gfx.S.q>0?1.6:1);size();showQ();};
+$('btnTime').onclick=()=>{Gfx.setTime(Gfx.S.time==='day'?'sunset':'day');showQ();};showQ();
 $('btnView').onclick=()=>{view=(view+1)%3;C.pitch=view===2?.75:view?0:.2;$('btnView').textContent=VIEWS[view];};
 $('btnHome').onclick=()=>{go(START.x,START.z);C.yaw=0;toast('교문으로 돌아왔어요');};
 for(const b of $('speed').children)b.onclick=()=>{speed=+b.dataset.v;for(const o of $('speed').children)o.setAttribute('aria-pressed',o===b);};
@@ -166,6 +159,6 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000|
   shadow.visible=!scene.userData.realShadow;
   if(scene.userData.waterU)scene.userData.waterU.value=t/1000;if(beacon.visible){if(performance.now()>beaconT)beacon.visible=false;else beacon.scale.y=.85+.15*Math.sin(t*.006);}
   Cars.update(dt,P);Life.update(dt,P,t);
-  R.render(scene,cam);}
+  Gfx.render();}
 setTimeout(()=>{try{const t0=performance.now();town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={P,C,R,scene,cam,go,M,setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}Cars.init(scene,W);Life.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
 })();

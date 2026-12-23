@@ -15,6 +15,8 @@
   <button type="button" id="btnMap">지도</button>
   <button type="button" id="btnView">보기: 뒤에서</button>
   <button type="button" id="btnHome">교문으로</button>
+  <button type="button" id="btnTime" class="sm" title="시간대 바꾸기">시간: 오후</button>
+  <button type="button" id="btnQ" class="sm" title="화질 바꾸기">화질: 높음</button>
 </div></div>
 <button type="button" id="miniBtn" aria-label="전체 지도 열기"><canvas id="mini" width="300" height="300"></canvas><i>북</i></button>
 
@@ -22,7 +24,7 @@
 <div id="speed" role="group" aria-label="움직이는 속도"><button type="button" data-v="4.5">걷기</button><button type="button" data-v="11" aria-pressed="true">달리기</button><button type="button" data-v="30">쌩쌩</button></div>
 <div id="acts" role="group" aria-label="캐릭터 행동"><button type="button" data-a="jump" title="점프 (스페이스)">점프</button><button type="button" data-a="sit" aria-pressed="false" title="앉기 (C)">앉기</button><button type="button" data-a="bow" title="인사하기 (H)">인사</button><button type="button" data-a="wave" title="손 흔들기 (G)">손 흔들기</button></div>
 <div id="toast" role="status" hidden></div>
-<div id="credit">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · 땅 높이 Mapzen/AWS Terrain Tiles</div>
+<div id="credit">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · 땅 높이 Mapzen/AWS Terrain Tiles · 재질 사진 Poly Haven (CC0)</div>
 
 <div id="mapPanel" hidden>
   <header><b>동네 지도</b><span>가고 싶은 곳을 눌러 보세요</span><button type="button" id="mapClose">닫기</button></header>
@@ -52,6 +54,8 @@
 <script src="data/dem.js"></script>
 <script src="data/school.js"></script>
 <script src="js/avatars.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/gfx.js"></script>
 <script src="js/styles.js"></script>
 <script src="js/trees.js"></script>
 <script src="js/world.js"></script>
