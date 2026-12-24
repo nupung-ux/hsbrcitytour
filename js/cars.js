@@ -46,11 +46,12 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
     if(al>-2&&al<=4.4&&Math.hypot(dx,dz)<3.4&&q.i<c.i&&!(c.push>0)){v=0;why='cross';continue;}      /* 두 길에서 한 자리로 나란히 끼어들 때: 번호가 늦은 차가 양보 */
     if(al<=0||al>26)continue;const lat=Math.abs(dz*hx-dx*hz),same=q.hx*hx+q.hz*hz;
     if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<9.5&&lat<1.9&&q.v<=.8)stopAt(al-6,'car');      /* 바로 앞을 가로막고 서 있는 차 */
-    else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');}
+    else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');
+    else if(c.push>0&&al<7&&lat<2.2&&!(q.push>0&&q.i>c.i))stopAt(al-5,'car');}      /* 오래 기다리다 밀고 나갈 때도 바로 앞의 차와는 겹치지 않는다 */
   /* 같은 길목으로 모여드는 다른 길의 차: 길목에 더 가까운 차가 먼저 가고, 나는 길목 6m 앞에서 기다린다(같이 들어가 겹치지 않게) */
   if(c.rest<30&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.rest>30||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)continue;if(q.rest<c.rest-1||(Math.abs(q.rest-c.rest)<=1&&q.i<c.i)){stopAt(c.rest-7,'cross');break;}}
   /* 내 길이 끝나는 길목(큰길에 붙는 곳)으로 다른 길의 차가 지나가는 중이면 길목 앞에서 기다린다 */
-  if(c.rest<26&&c.rest>5&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.v<.5)continue;const dx=c.ex-q.x,dz=c.ez-q.z,dd=Math.hypot(dx,dz);if(dd<15&&Math.hypot(q.ex-c.ex,q.ez-c.ez)>3&&dx*q.hx+dz*q.hz>-4){stopAt(c.rest-7,'cross');break;}}
+  if(c.rest<26&&c.rest>5&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.v<.5)continue;const dx=c.ex-q.x,dz=c.ez-q.z,dd=Math.hypot(dx,dz);if(dd<9+q.v*2.4&&Math.hypot(q.ex-c.ex,q.ez-c.ez)>3&&dx*q.hx+dz*q.hz>-4&&Math.abs(dz*q.hx-dx*q.hz)<7){stopAt(c.rest-7,'cross');break;}}
   /* 건널목이 아닌 곳이라도 사람이 바로 앞에 있으면 선다 */
   {const px=P.x-c.x,pz=P.z-c.z,al=px*hx+pz*hz;if(al>0&&al<13&&Math.abs(pz*hx-px*hz)<2.6)stopAt(al-4.5,'ped');}
   c.why=why;return v;}
