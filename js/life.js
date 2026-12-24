@@ -74,6 +74,8 @@ window.Life={
              신호 없는 횡단보도 앞에서는 잠깐 서서 살핀 뒤 건넌다. 건너는 동안에는 차가 기다리도록 알린다 */
           let go=true;const TR=window.Traffic;if(TR&&W.rawRoad){const st=c.v*dt*c.dir+c.dir*.9;at(c.r,Math.max(0,Math.min(c.r.len,c.s+st)),o2);const ax=o2.x-o2.dz*c.dir*c.lane,az=o2.z+o2.dx*c.dir*c.lane,in0=W.rawRoad(x,z),in1=W.rawRoad(ax,az),w0=in0?W.cwAt(x,z):null;
             if(w0)TR.occupy(w0);
+            /* 36판: 길 끝이 축대 위로 이어지면(땅 높이가 갑자기 바뀌면) 돌아선다 */
+            if(Math.abs(W.hillAt(ax,az)-W.hillAt(x,z))>1){c.dir=-c.dir;go=false;}
             /* 길 가장자리를 따라 걷다가 옆으로 비킨 만큼 찻길에 걸치면 길 가운데로 붙는다 */
             if((in0&&!w0)||(in1&&!W.cwAt(ax,az)&&!W.rawRoad(o2.x,o2.z)))c.lane=0;
             /* 횡단보도가 아닌 찻길 위에 서 있게 되었으면 곧바로 돌아 나온다 */

@@ -15,7 +15,8 @@ function terrain(){const W=window.World,out=[],add=(type,name,x,z,v,sev)=>out.pu
         const g=(W.hillAt(x2,z2)-W.hillAt(x,z))/(l/n)*100;if(r.k<=3&&!r.br){if(Math.abs(g)>10)add('찻길이 가파름(%)',r.name||'길',x,z,g,Math.abs(g)>14?3:2);if(last!==null&&Math.abs(g-last)>7)add('찻길 경사가 갑자기 바뀜(%p)',r.name||'길',x,z,g-last,Math.abs(g-last)>11?3:2);}last=g;
         if(!r.br){const b=W.inBuilding(x,z,0);if(b&&b.t!=='park')add('길이 건물과 겹침',(r.name||'길')+' / '+(b.n||b.t),x,z,0,r.k<=3?3:1);}}}}
   /* 4) 횡단보도: 양 끝과 그 밖 인도 사이의 턱 */
-  for(const c of W.D.cross){const x=c[0]/10,z=c[1]/10,a=c[2]*Math.PI/180,w=c[3]/20,vx=-Math.sin(a),vz=Math.cos(a);for(const s of[-1,1]){const y0=W.hillAt(x+vx*w*s,z+vz*w*s),y1=W.hillAt(x+vx*(w+2.5)*s,z+vz*(w+2.5)*s);if(Math.abs(y1-y0)>.35)add('횡단보도 끝과 인도 사이 높이 차',c[6]||'',x+vx*w*s,z+vz*w*s,y1-y0,Math.abs(y1-y0)>.7?3:2);}}
+  for(const c of W.D.cross){const x=c[0]/10,z=c[1]/10,a=c[2]*Math.PI/180,w=c[3]/20,vx=-Math.sin(a),vz=Math.cos(a);for(const s of[-1,1]){const y0=W.hillAt(x+vx*w*s,z+vz*w*s),y1=W.hillAt(x+vx*(w+2.5)*s,z+vz*(w+2.5)*s);{let wall=false;for(let t=.4;t<=2.5;t+=.3)if(W.blocked(x+vx*(w+t)*s,z+vz*(w+t)*s)){wall=true;break;}if(wall)continue;}      /* 인도 바로 뒤가 축대나 담이면 턱이 아니다 */
+    if(Math.abs(y1-y0)>.35)add('횡단보도 끝과 인도 사이 높이 차',c[6]||'',x+vx*w*s,z+vz*w*s,y1-y0,Math.abs(y1-y0)>.7?3:2);}}
   out.sort((a,b)=>b.sev-a.sev||Math.abs(b.v)-Math.abs(a.v));return out;}
 function summary(list){const o={};for(const q of list){const k=q.type;o[k]=o[k]||[0,0,0,0];o[k][0]++;o[k][q.sev]++;}return o;}
 function show(scene){const list=terrain(),W=window.World,col=[0,0xf2d03b,0xf28c28,0xe23b3b],g=new THREE.CylinderGeometry(.35,.35,1,6);g.translate(0,.5,0);

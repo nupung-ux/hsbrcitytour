@@ -374,6 +374,11 @@ for o in list(OVI.get('add_crossings',[]))+list(OVX.get('add',[])):
     if c_:
         L,r=min(c_,key=lambda q:q[0].distance(P_));q=L.interpolate(L.project(P_));_xc.append((q.x,q.y,r,bool(o.get('signal')),None,L,o['id'],2))
 _xrm=OVX.get('remove',[]);_xset={o['id']:o for o in OVX.get('set',[])}
+# 36판: 과속방지턱(조사한 자리만). 가장 가까운 찻길 위에 놓고 길 방향을 적는다
+BUMPS=[]
+for o in OVX.get('speed_bumps',[]):
+    P_=Point(o['at']);L,r=min(_car,key=lambda q:q[0].distance(P_));e=L.project(P_);q=L.interpolate(e);q2=L.interpolate(min(L.length,e+1));q0=L.interpolate(max(0,e-1))
+    BUMPS.append([round(q.x*10),round(q.y*10),round(math.degrees(math.atan2(q2.y-q0.y,q2.x-q0.x))),round(r['w']*10),o['id']])
 def _removed(i,x,z):
     for o in _xrm:
         if o.get('id')==i or ('at' in o and math.hypot(x-o['at'][0],z-o['at'][1])<o.get('radius_m',4)): return True
@@ -397,7 +402,11 @@ for x,z,r,sig,n,L_,xid,src in sorted(_xc,key=lambda q:0 if q[7]==2 else 1):   # 
     yel=bool(OVZ.get('school_zone',{}).get('yellow_crosswalk')) and SZP.contains(Point(x,z))
     if 'yellow' in so: yel=bool(so['yellow'])
     # 건널목 하나: [x, z, 찻길 방향(도), 건너는 길이, 표시(1 신호, 2 노랑, 4 가운데 대기 자리), 줄무늬 깊이, 고유 이름, 근거(0 OSM 점, 1 OSM 인도 선, 2 조사)]
-    XW.append([round(x*10),round(z*10),round(math.degrees(math.atan2(uz,ux))),round(xw_w*10),(1 if sig else 0)|(2 if yel else 0)|(4 if so.get('island') else 0),round(dep*10),xid,src])
+    # 36판: 옆에 붙은 붉은 자전거 횡단도(조사해서 어느 쪽인지 본 곳만). 찻길 방향으로 +1 / -1
+    bk=0
+    if so.get('bike_side'):
+        cv={'north':(0,-1),'south':(0,1),'east':(1,0),'west':(-1,0)}[so['bike_side']];bk=1 if ux*cv[0]+uz*cv[1]>0 else -1
+    XW.append([round(x*10),round(z*10),round(math.degrees(math.atan2(uz,ux))),round(xw_w*10),(1 if sig else 0)|(2 if yel else 0)|(4 if so.get('island') else 0),round(dep*10),xid,src,bk])
     XWR.append(dict(n=n,id=xid,x=x,z=z,ux=ux,uz=uz,r=r,sig=sig,dep=dep,sz=SZP.contains(Point(x,z))))
     # 정지선: 건널목 앞 2.5m, 다가오는 쪽 차로만 가로지른다
     rx,rz=-uz,ux;c=r['c']
@@ -724,7 +733,7 @@ SG=[[round(N[n][0]*10),round(N[n][1]*10)] for n,t in NT.items() if t.get('highwa
 APT_OV=[dict(match=q['match'],**q['style']) for q in _ov('apartments.json').get('complexes',[]) if q.get('style')]
 D=dict(aptOv=APT_OV,r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,
  treeCell=CELL,treeN=M,trees=base64.b64encode(np.packbits(tm).tobytes()).decode(),street=STREET,treeK=TREEK,treeKN=M3,treeTypes=[dict(OVT['types'][k],key=k) for k in TTN] if OVT.get('types') else [],poi=PO,stops=BS,signals=SG,school=encpoly(sch),
- rlamps=RLAMP,fences=FEN,red=RED,medians=MED,sigV=SGV,sigP=SGP,crossCand=[[round(c['x']*10),round(c['z']*10),{'motorway':0,'big':1,'mid':2,'small':3}[c['road_kind']]] for c in XCAND],crossFree=[[o['at'][0],o['at'][1],o.get('radius_m',3)] for o in OVX.get('allow_unmarked',[])],landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
+ rlamps=RLAMP,bumps=BUMPS,fences=FEN,red=RED,medians=MED,sigV=SGV,sigP=SGP,crossCand=[[round(c['x']*10),round(c['z']*10),{'motorway':0,'big':1,'mid':2,'small':3}[c['road_kind']]] for c in XCAND],crossFree=[[o['at'][0],o['at'][1],o.get('radius_m',3)] for o in OVX.get('allow_unmarked',[])],landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
 json.dump(dict(note='정류장 자리 자료. tools/build_data.py가 OpenStreetMap에서 만든다. wait는 기다리는 자리, stop은 버스가 서는 차로 위의 점, heading_deg는 버스가 가는 방향(동쪽 0, 남쪽 90). 모양(지붕, 의자)은 거리뷰로 확인하지 못했다.',stops=sorted(BSJ,key=lambda b:b['id'])),open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','bus-stops.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
 KEY=[['화성바른초등학교 교문',None,None]]
 for k,n,x,z,h in sorted(PO,key=lambda p:math.hypot(p[2],p[3])):
@@ -748,7 +757,7 @@ for q in _bs:
     anc=D['gate'] if q.get('anchor')=='gate' else q.get('anchor')
     o={'id':q['id'],'name':q.get('name',''),'poly':poly}
     if anc: o['anchor']=anc
-    for k in('level','keep_road','margin_m','blend_m'):
+    for k in('level','keep_road','margin_m','blend_m','wall'):
         if k in q: o[k]=q[k]
     D['sites'].append(o)
 s='window.TOWN='+json.dumps(D,ensure_ascii=False,separators=(',',':'))+';'

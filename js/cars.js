@@ -41,6 +41,7 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
       if(TR.isBusy(cw)||(!cw.sig&&TR.isWanted(cw))){stopAt(line,'ped');return;}
       if(cw.sig&&toward){const st=TR.get(cw);if(st.v==='R')stopAt(line,'red');else if(st.v==='Y'&&line>c.v*c.v/7)stopAt(line,'yellow');}
       else if(!cw.sig&&d<22&&d>0)v=Math.min(v,5.5);});
+  for(const b of c.r.bp||[]){const d=(b-c.s)*c.dir;if(d>-3&&d<14)v=Math.min(v,3.6);}      /* 과속방지턱 앞에서는 천천히 */
   /* 앞차: 같은 쪽으로 가는 차와는 간격을 두고, 바로 앞을 가로지르는 차는 기다린다 */
   for(const q of cars){if(q===c||!q.r)continue;const dx=q.x-c.x,dz=q.z-c.z,al=dx*hx+dz*hz;
     if(al>-2&&al<=4.4&&Math.hypot(dx,dz)<3.4&&q.i<c.i&&!(c.push>0)){v=0;why='cross';continue;}      /* 두 길에서 한 자리로 나란히 끼어들 때: 번호가 늦은 차가 양보 */
@@ -59,6 +60,7 @@ window.Cars={
   init(scene,w){W=w;list=W.roads.filter(r=>r.k>=1&&r.k<=3&&r.p.length>=4);   /* 다리도 땅 높이로 놓여 있어 그대로 달린다 */
     for(const r of list){prep(r);const n=r.p.length;for(const[i,end]of[[0,0],[n-2,1]]){const k=ek(r.p[i],r.p[i+1]);(ends.get(k)||ends.set(k,[]).get(k)).push({r,end});}}
     /* 길마다 그 위에 놓인 건널목과 자리(길 따라 잰 거리) */
+    for(const b of W.D.bumps||[])for(const r of list){const x=b[0]/10,z=b[1]/10;if(x<r.b[0]-3||x>r.b[2]+3||z<r.b[1]-3||z>r.b[3]+3)continue;const q=proj(r,x,z);if(q[1]<2.5)(r.bp=r.bp||[]).push(q[0]);}
     for(const c of W.CW||[])for(const r of list){if(c.x<r.b[0]-3||c.x>r.b[2]+3||c.z<r.b[1]-3||c.z>r.b[3]+3)continue;const q=proj(r,c.x,c.z);if(q[1]>2.5)continue;at(r,q[0],o2);if(Math.abs(o2.dx*c.ux+o2.dz*c.uz)>.75)r.xw.push({c,s:q[0]});}
     list=list.filter(r=>r.len>40);const cols=[0xf2f2f0,0xf2f2f0,0x2b2e33,0x8a9096,0xc0c4c8,0xb8322c,0x2f5fa8,0x3c4a58];
     for(let i=0;i<N;i++){const g=make(cols[i%cols.length]);g.visible=false;scene.add(g);cars.push({i,g,r:null,wait:Math.random()*4,v:0,x:0,z:0,hx:0,hz:1,stuck:0});}},

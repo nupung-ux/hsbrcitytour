@@ -145,3 +145,10 @@
 - **상가**: 1층에 기둥·간판 판·출입문·차양을 입체로. 실제 가게 간판은 쓰지 않았다.
 - **아파트**: 층수·동 수만 공개 기사로 확인(3개 단지, 자료와 일치). 겉모습은 확인하지 못해 바꾸지 않았고, 확인되면 `data/overrides/apartments.json`에 적으면 된다.
 - **확인하지 못한 것**은 `docs/v34-survey-request.md`에 모았다(로드뷰를 열 수 없는 환경이었다).
+
+## 36판(조사 결과 반영, 작업 가지 feature/v36-survey-fixes, 아직 올리지 않음)
+- 축대: `data/overrides/building-sites.json`의 터에 `wall`을 적으면 `js/world.js`의 "36판: 축대" 부분이 벽·덮개·울타리·그물을 만든다. `hillAt`은 벽 안쪽에서 터 높이, `hillG`는 이어진 땅(바닥 그림용).
+- 과속방지턱: `data/overrides/crosswalks.json`의 `speed_bumps` → `D.bumps`. 차는 그 앞에서 느려진다(`js/cars.js`).
+- 자전거 횡단도: 횡단보도 보정의 `bike_side`. `D.cross`의 아홉째 값(+1/−1).
+- 아파트 겉모습: `data/overrides/apartments.json`의 `style`이 `js/styles.js`의 값을 덮는다.
+- 조사 기록: `docs/v34-survey.md`의 "36판" 절. 검사 결과: `docs/v34-verification.md`의 "36판" 절.

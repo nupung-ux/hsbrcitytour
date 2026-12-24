@@ -2,118 +2,6 @@
  "note": "건널목 후보(자동으로 찾은 것, 미확인). tools/build_data.py 가 다시 만들 때마다 새로 쓴다. 화면에는 그리지 않는다. 실제로 확인한 것만 data/overrides/crosswalks.json 의 add 에 옮긴다.",
  "candidates": [
   {
-   "x": 326.1,
-   "z": 805.5,
-   "road": "",
-   "road_kind": "small",
-   "road_w": 7,
-   "path_kind": "footway",
-   "osm_path": "1347888635",
-   "osm_road": "1093295615",
-   "dist_from_school": 869,
-   "lat": 37.174892,
-   "lon": 127.142907,
-   "status": "미확인",
-   "id": "cand-001",
-   "kakao_roadview": "https://map.kakao.com/link/roadview/37.174892,127.142907"
-  },
-  {
-   "x": -403.0,
-   "z": 1501.0,
-   "road": "",
-   "road_kind": "small",
-   "road_w": 6.5,
-   "path_kind": "path",
-   "osm_path": "1202722841",
-   "osm_road": "857191404",
-   "dist_from_school": 1554,
-   "lat": 37.168625,
-   "lon": 127.134686,
-   "status": "미확인",
-   "id": "cand-002",
-   "kakao_roadview": "https://map.kakao.com/link/roadview/37.168625,127.134686"
-  },
-  {
-   "x": -1478.0,
-   "z": 1026.8,
-   "road": "동탄순환대로16길",
-   "road_kind": "small",
-   "road_w": 7,
-   "path_kind": "footway",
-   "osm_path": "1254845850",
-   "osm_road": "893051674",
-   "dist_from_school": 1800,
-   "lat": 37.172897,
-   "lon": 127.122565,
-   "status": "미확인",
-   "id": "cand-003",
-   "kakao_roadview": "https://map.kakao.com/link/roadview/37.172897,127.122565"
-  },
-  {
-   "x": -1504.9,
-   "z": 1097.1,
-   "road": "동탄순환대로16길",
-   "road_kind": "small",
-   "road_w": 7,
-   "path_kind": "footway",
-   "osm_path": "893051683",
-   "osm_road": "893051675",
-   "dist_from_school": 1862,
-   "lat": 37.172265,
-   "lon": 127.122262,
-   "status": "미확인",
-   "id": "cand-004",
-   "kakao_roadview": "https://map.kakao.com/link/roadview/37.172265,127.122262"
-  },
-  {
-   "x": -1640.2,
-   "z": 910.6,
-   "road": "동탄순환대로16길",
-   "road_kind": "small",
-   "road_w": 7,
-   "path_kind": "cycleway",
-   "osm_path": "1489585853",
-   "osm_road": "893051676",
-   "dist_from_school": 1876,
-   "lat": 37.173945,
-   "lon": 127.120737,
-   "status": "미확인",
-   "id": "cand-005",
-   "kakao_roadview": "https://map.kakao.com/link/roadview/37.173945,127.120737"
-  },
-  {
-   "x": -1511.3,
-   "z": 1127.9,
-   "road": "",
-   "road_kind": "small",
-   "road_w": 7,
-   "path_kind": "footway",
-   "osm_path": "893051683",
-   "osm_road": "893051681",
-   "dist_from_school": 1886,
-   "lat": 37.171987,
-   "lon": 127.122189,
-   "status": "미확인",
-   "id": "cand-006",
-   "kakao_roadview": "https://map.kakao.com/link/roadview/37.171987,127.122189"
-  },
-  {
-   "x": -1518.3,
-   "z": 1162.3,
-   "road": "",
-   "road_kind": "small",
-   "road_w": 7,
-   "path_kind": "footway",
-   "osm_path": "893051683",
-   "osm_road": "1254845851",
-   "dist_from_school": 1912,
-   "lat": 37.171677,
-   "lon": 127.122111,
-   "status": "미확인",
-   "id": "cand-007",
-   "kakao_roadview": "https://map.kakao.com/link/roadview/37.171677,127.122111"
-  },
-  {
    "x": -1425.6,
    "z": 1428.2,
    "road": "동탄순환대로 14길",
@@ -126,7 +14,7 @@
    "lat": 37.169281,
    "lon": 127.123156,
    "status": "미확인",
-   "id": "cand-008",
+   "id": "cand-001",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.169281,127.123156"
   },
   {
@@ -142,7 +30,7 @@
    "lat": 37.16881,
    "lon": 127.123108,
    "status": "미확인",
-   "id": "cand-009",
+   "id": "cand-002",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.16881,127.123108"
   },
   {
@@ -158,7 +46,7 @@
    "lat": 37.169327,
    "lon": 127.122225,
    "status": "미확인",
-   "id": "cand-010",
+   "id": "cand-003",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.169327,127.122225"
   },
   {
@@ -174,7 +62,7 @@
    "lat": 37.171504,
    "lon": 127.119991,
    "status": "미확인",
-   "id": "cand-011",
+   "id": "cand-004",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.171504,127.119991"
   },
   {
@@ -190,7 +78,7 @@
    "lat": 37.168623,
    "lon": 127.122621,
    "status": "미확인",
-   "id": "cand-012",
+   "id": "cand-005",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.168623,127.122621"
   },
   {
@@ -206,7 +94,7 @@
    "lat": 37.168892,
    "lon": 127.122169,
    "status": "미확인",
-   "id": "cand-013",
+   "id": "cand-006",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.168892,127.122169"
   },
   {
@@ -222,7 +110,7 @@
    "lat": 37.17098,
    "lon": 127.119853,
    "status": "미확인",
-   "id": "cand-014",
+   "id": "cand-007",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.17098,127.119853"
   },
   {
@@ -238,7 +126,7 @@
    "lat": 37.201088,
    "lon": 127.146628,
    "status": "미확인",
-   "id": "cand-015",
+   "id": "cand-008",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.201088,127.146628"
   },
   {
@@ -254,7 +142,7 @@
    "lat": 37.169834,
    "lon": 127.119514,
    "status": "미확인",
-   "id": "cand-016",
+   "id": "cand-009",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.169834,127.119514"
   },
   {
@@ -270,7 +158,7 @@
    "lat": 37.175752,
    "lon": 127.113586,
    "status": "미확인",
-   "id": "cand-017",
+   "id": "cand-010",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.175752,127.113586"
   },
   {
@@ -286,7 +174,7 @@
    "lat": 37.203372,
    "lon": 127.134485,
    "status": "미확인",
-   "id": "cand-018",
+   "id": "cand-011",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.203372,127.134485"
   },
   {
@@ -302,7 +190,7 @@
    "lat": 37.165918,
    "lon": 127.120416,
    "status": "미확인",
-   "id": "cand-019",
+   "id": "cand-012",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.165918,127.120416"
   },
   {
@@ -318,7 +206,7 @@
    "lat": 37.204277,
    "lon": 127.140168,
    "status": "미확인",
-   "id": "cand-020",
+   "id": "cand-013",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.204277,127.140168"
   },
   {
@@ -334,7 +222,7 @@
    "lat": 37.203025,
    "lon": 127.128805,
    "status": "미확인",
-   "id": "cand-021",
+   "id": "cand-014",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.203025,127.128805"
   },
   {
@@ -350,7 +238,7 @@
    "lat": 37.195596,
    "lon": 127.116281,
    "status": "미확인",
-   "id": "cand-022",
+   "id": "cand-015",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.195596,127.116281"
   },
   {
@@ -366,7 +254,7 @@
    "lat": 37.205098,
    "lon": 127.139129,
    "status": "미확인",
-   "id": "cand-023",
+   "id": "cand-016",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.205098,127.139129"
   },
   {
@@ -382,7 +270,7 @@
    "lat": 37.203338,
    "lon": 127.127271,
    "status": "미확인",
-   "id": "cand-024",
+   "id": "cand-017",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.203338,127.127271"
   },
   {
@@ -398,7 +286,7 @@
    "lat": 37.195887,
    "lon": 127.115699,
    "status": "미확인",
-   "id": "cand-025",
+   "id": "cand-018",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.195887,127.115699"
   },
   {
@@ -414,7 +302,7 @@
    "lat": 37.202587,
    "lon": 127.125246,
    "status": "미확인",
-   "id": "cand-026",
+   "id": "cand-019",
    "kakao_roadview": "https://map.kakao.com/link/roadview/37.202587,127.125246"
   }
  ]
