@@ -686,6 +686,20 @@ yard=max(polys(sch.difference(unary_union([L.buffer(r['w']/2+3.6) for L,r in roa
 q=yard.exterior.interpolate(yard.exterior.project(Point(gx,gz)))
 D['fence']=enc(list(yard.exterior.coords));D['gate']=[round(q.x,1),round(q.y,1)]
 print('담장',[(round(a),round(b)) for a,b in yard.exterior.coords],'문',D['gate'],'담장과 건물 사이',[round(yard.exterior.distance(b['p']),1) for b in B if b['k']=='mine'])
+# 35판: 따로 정한 건물 터(data/overrides/building-sites.json)
+try:
+    _bs=json.load(open(os.path.join(OVD,'building-sites.json'),encoding='utf8')).get('sites',[])
+except FileNotFoundError:
+    _bs=[]
+D['sites']=[]
+for q in _bs:
+    poly=[round(v,1) for xy in list(yard.exterior.coords)[:-1] for v in xy] if q['poly']=='school_yard' else q['poly']
+    anc=D['gate'] if q.get('anchor')=='gate' else q.get('anchor')
+    o={'id':q['id'],'name':q.get('name',''),'poly':poly}
+    if anc: o['anchor']=anc
+    for k in('level','keep_road','margin_m','blend_m'):
+        if k in q: o[k]=q[k]
+    D['sites'].append(o)
 s='window.TOWN='+json.dumps(D,ensure_ascii=False,separators=(',',':'))+';'
 open(sys.argv[2],'w').write('/* 지도 데이터 © OpenStreetMap contributors, ODbL 1.0 - https://www.openstreetmap.org/copyright */\n'+s)
 from collections import Counter as _C

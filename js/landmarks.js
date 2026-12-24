@@ -99,7 +99,10 @@ function civic(b,G,A){fronts.civic={x:-105,z:185,nx:.0263,nz:.99965,ux:.99965,uz
       const l=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2],yw=-Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);P.box(m[0],0,m[1],l+.05,1.15,.22,bg,yw);P.box(m[0],y0-.35,m[1],l+.05,.4,.25,bg,yw);if(i%3===0)P.box(p1[0],0,p1[1],.3,y0,.3,wf,0);}}
   return true;}
 /* 행정복지센터 앞마당 바닥: 큰길 인도에서 정문까지 넓게 이어지는 붉은 벽돌색 블록 길(로드뷰) */
-function ground(K){const c=K.C('#b98f7c');K.ribbon('side',[-112.5,188.5,-112,207.5],8,c,.5,false);K.ribbon('side',[-121,190.2,-103,189.7],5.5,c,.5,true);}
+function ground(K){const c=K.C('#b98f7c');K.ribbon('side',[-112.5,188.5,-112,207.5],8,c,.5,false);K.ribbon('side',[-121,190.2,-103,189.7],5.5,c,.5,true);
+  /* 35판: 119안전센터 앞마당. 차고 문 앞은 인도까지 턱 없이 이어진 콘크리트 바닥(로드뷰에서 본 것), 깊이는 어림 */
+  const f=fronts.fire;if(f){const g=K.C('#c4c1b8'),u=-.17*f.L,ax=f.x+f.ux*u,az=f.z+f.uz*u,d=8.6;K.ribbon('side',[ax+f.nx*.2,az+f.nz*.2,ax+f.nx*d,az+f.nz*d],f.L*.62,g,.5,false);
+    const v=.3*f.L,bx=f.x+f.ux*v,bz=f.z+f.uz*v;K.ribbon('side',[bx+f.nx*.2,bz+f.nz*.2,bx+f.nx*d,bz+f.nz*d],3.6,K.C('#b9b6ae'),.5,false);}}
 
 /* ---------- 목동119안전센터 ----------
    로드뷰(2026년 9월): 가운데 짙은 회색 차고(1층이지만 2층 높이, 문 셋: 왼쪽은 두 대 폭), 문 위 띠의 간판,

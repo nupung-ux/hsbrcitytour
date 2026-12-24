@@ -1,0 +1,13 @@
+{
+ "note": "땅 높이 보정. 원본 높이 자료(AWS Terrain Tiles)는 신도시 공사 전의 옛 언덕 모양이라, 지금은 평평하게 닦인 시가지에 가파른 비탈이 남아 있었다(찻길 열에 하나가 17%가 넘는 오르막). tools/build_dem.py 가 이 파일을 읽어 시가지(찻길과 건물 둘레)의 땅을 완만하게 고른다. 산, 공원 숲, 저수지처럼 길과 건물이 없는 곳은 원본 그대로 둔다.",
+ "regrade": {
+  "sigma_m": 280,
+  "near_m": 60,
+  "far_m": 240,
+  "source": "원본 높이 자료의 찻길 경사 통계(tools/build_dem.py 가 고치기 전과 뒤를 찍어 준다)",
+  "estimated": "고르는 세기(sigma_m)와 시가지로 보는 범위(near_m, far_m). 실제 지금의 땅 높이를 잰 자료는 구하지 못했다.",
+  "confidence": "low",
+  "needs_check": true
+ },
+ "spots": []
+}

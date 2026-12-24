@@ -1,0 +1,9 @@
+{
+ "note": "건물 터를 따로 정한 곳. 여기 없는 건물은 js/world.js 가 건물 둘레(7.2m)를 자동으로 평평하게 고른다. poly 는 터의 테두리(게임 좌표, m), anchor 는 터 높이를 맞출 자리(보통 정문 앞 찻길), keep_road 가 false 면 터 안을 지나는 찻길도 터 높이에 맞춘다. 좌표는 OpenStreetMap 건물 테두리에서 잡았고, 터의 실제 경계와 높이는 재지 못했다(어림).",
+ "sites": [
+  {"id": "school", "name": "화성바른초등학교", "poly": "school_yard", "anchor": "gate",
+   "source": "OpenStreetMap 학교 터 테두리", "observed": "교문이 앞길 인도와 같은 높이(로드뷰 2026-09)", "estimated": "운동장과 건물 터 전체가 교문과 같은 높이라고 봄", "confidence": "mid", "needs_check": true},
+  {"id": "fire119", "name": "목동119안전센터", "poly": [-1888.5,-179.6,-1886.2,-190.6,-1881.9,-190.7,-1881.3,-194.4,-1869.5,-194.9,-1838.6,-187.8,-1841.0,-167.6,-1843.4,-157.4,-1887.6,-167.9], "anchor": [-1866.0,-163.0], "blend_m": 10,
+   "source": "OpenStreetMap 건물 테두리 + 로드뷰(2026-09)", "observed": "차고 문 셋이 앞길을 보고, 차고 앞이 앞길 인도와 턱 없이 이어짐", "estimated": "앞마당 깊이(건물 앞 약 10m)와 터 경계", "confidence": "mid", "needs_check": true}
+ ]
+}
