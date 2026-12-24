@@ -52,7 +52,7 @@ const rawHill=(x,z)=>{const u=(x-DX)/DS,v=(z-DX)/DS;if(u<0||v<0||u>=DN-1||v>=DN-
    마지막 땅 높이 hillAt = rawHill + FD. 바닥 그림, 길, 나무, 사람, 차가 모두 hillAt 하나만 본다.
    터 안과 둘레(SITE.margin)는 터 높이로 평평하게, 그 밖(blend)은 원래 땅으로 부드럽게 이어진다.
    찻길은 제 높이를 지킨다(prot): 찻길 가까이에서는 터 고르기가 약해지고, 그래서 남는 높이 차는 건물 기단이 메운다. */
-const LODF=200,TILE=1000,FS=5,FN=Math.round((DN-1)*DS/FS)+1,FD=new Float32Array(FN*FN);
+const LODF=170,TILE=1000,FS=5,FN=Math.round((DN-1)*DS/FS)+1,FD=new Float32Array(FN*FN);
 const fineAt=(x,z)=>{const u=(x-DX)/FS,v=(z-DX)/FS;if(u<0||v<0||u>=FN-1||v>=FN-1)return 0;const i=Math.floor(u),j=Math.floor(v),k=j*FN+i,a=FD[k],b=FD[k+1],c=FD[k+FN],d=FD[k+FN+1];if(!a&&!b&&!c&&!d)return 0;const fx=u-i,fz=v-j;
   return fx+fz<=1?a+(b-a)*fx+(c-a)*fz:d+(c-d)*(1-fx)+(b-d)*(1-fz);};
 const hillAt=(x,z)=>rawHill(x,z)+fineAt(x,z);
@@ -252,7 +252,7 @@ const GC={indus:'#b4b1a9',comm:'#bdb8ad',resi:'#73905a',farm:'#a59a5c',dirt:'#b0
 function build(scene,ani,onStep){
   maxAni=ani;const X=textures(),mats={},chunks=[];LMAPI.scene=scene;
   const lam=(m,o={})=>new T.MeshLambertMaterial(Object.assign({map:m||null,vertexColors:true},o));
-  for(const k of['glassw','aptF','aptB','aptGrid','aptCheck','comm','shop','office','school','mine','house','indus','solar'])mats[k]=window.Gfx&&k!=='solar'?Gfx.glassy(lam(X[k])):lam(X[k]);mats.plain=lam(null);
+  for(const k of['glassw','aptF','aptB','aptGrid','aptCheck','comm','shop','office','school','mine','house','indus','solar'])mats[k]=window.Gfx&&k!=='solar'?Gfx.glassy(lam(X[k])):lam(X[k]);mats.plain=lam(null);mats.plainN=mats.plain;mats.shopN=mats.shop;
   mats.digit=new T.MeshBasicMaterial({map:X.digit,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   /* 바닥은 겹치는 순서대로 깊이 없이 칠한다: 번쩍거림이 생기지 않는다 */
   const FL={depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6};
@@ -362,8 +362,8 @@ function build(scene,ani,onStep){
   /* 덩어리로 묶기 */
   const put=(n,m,o,far)=>{const s=sets[n];if(s)for(const g of s.values()){if(m.userData&&m.userData.floor&&!g.done&&g.i.length){for(const q of g.tiles(m,g.i.length>3000?TILE:0))add(q,o,far);continue;}add(g.mesh(m),o,far);}};
   put('bank',fGround,-48.6,1500);put('shore',fGround,-48.5,1500);put('wline',wMat,-48.4,0);put('rim',fPave,-48.2,900);
-  put('curb',fPlain,-41,1300);put('side',fPave,-40,4200);put('foot',fPave,-39,1500);put('road',fRoad,-38,0);put('medc',fPlain,-37.6,1600);put('medg',fGround,-37.5,1600);put('medl',fPlain,-37.4,650);put('mark',fPlain,-37,650);put('shade',fShade,-36,2200);
-  for(const k in mats)put(k,mats[k],k==='digit'?5:0,k==='digit'?500:0);
+  put('curb',fPlain,-41,1300);put('side',fPave,-40,4200);put('foot',fPave,-39,1500);put('road',fRoad,-38,0);put('medc',fPlain,-37.6,1600);put('medg',fGround,-37.5,1600);put('medl',fPlain,-37.4,650);put('mark',fPlain,-37,650);put('shade',fShade,-36,1300);
+  for(const k in mats)put(k,mats[k],k==='digit'?5:0,k==='digit'?500:k==='plainN'||k==='shopN'?380:0);
   /* 산 */
   {const g=new Geo(),a=C('#6f9a54'),c=C('#5d8848');for(const h of D.hills){const R=12,S=30,k=g.p.length/3;for(let i=0;i<=R;i++)for(let j=0;j<=S;j++){const r=h[2]*i/R,t=j/S*6.2832,x=h[0]+Math.cos(t)*r,z=h[1]+Math.sin(t)*r,e=4,y=hillAt(x,z),nx=hillAt(x-e,z)-hillAt(x+e,z),nz=hillAt(x,z-e)-hillAt(x,z+e),l=Math.hypot(nx,2*e,nz);g.v(x,i===R?-.5:y,z,nx/l,2*e/l,nz/l,x*.1,z*.1,rand(i,j)>.5?a:c);}
     for(let i=0;i<R;i++)for(let j=0;j<S;j++){const q=k+i*(S+1)+j;g.i.push(q,q+1,q+S+2,q,q+S+2,q+S+1);}}add(g.mesh(lam(X.noise)),0);}
@@ -483,7 +483,7 @@ function building(b,G){let lo=1e9,hi=-1e9;const p=b.g[0];for(let i=0;i<p.length;
 function building0(b,G){
   /* 33판: 따로 지은 정밀 건물(js/landmarks.js)이 있으면 그것으로 짓는다 */
   if(b.lm&&window.Landmarks&&Landmarks[b.lm]&&Landmarks[b.lm](b,G,LMAPI)!==false)return;
-  const p=b.g[0],cx=(b.b[0]+b.b[2])/2,cz=(b.b[1]+b.b[3])/2,g=n=>G(n,cx,cz),h=b.h,c=b.c,P=g('plain'),n=p.length/2;
+  const p=b.g[0],cx=(b.b[0]+b.b[2])/2,cz=(b.b[1]+b.b[3])/2,g=n=>G(n,cx,cz),h=b.h,c=b.c,n=p.length/2;let P=g('plain');
   /* 바닥 그림자 */
   {const s=g('shade'),k=Math.min(h,60)*.42,sx=-k*.62,sz=-k*.78;for(let i=0;i<n;i++){const j=(i+1)%n,a=p[i*2],d=p[i*2+1],e=p[j*2],f=p[j*2+1],q=s.v(a,0,d,0,1,0,0,0,[0,0,0]);s.v(e,0,f,0,1,0,0,0,[0,0,0]);s.v(e+sx,0,f+sz,0,1,0,0,0,[0,0,0]);s.v(a+sx,0,d+sz,0,1,0,0,0,[0,0,0]);s.i.push(q,q+1,q+2,q,q+2,q+3);}
     s.flat([p.map((v,i)=>v+(i%2?sz:sx))],0,[0,0,0]);}
@@ -594,21 +594,23 @@ function building0(b,G){
     /* 입체(35판에서 다듬음): 1층은 칸마다 기둥과 턱이 앞으로 나오고 유리는 그만큼 들어가 보인다. 간판은 두께가 있는 판, 문에는 틀과 발판과 작은 지붕.
        간판 글자와 색은 꾸민 것(실제 가게 간판이 아니다). 차양과 세로 간판은 건물마다 한 가지로 정해 어지럽지 않게 했다 */
     const dk=col.map(v=>v*.8),AW=['#b5483c','#2f5f96','#2f7d55','#c98f2c','#5d5f66','#a8562c'],SG=['#c9473d','#2b62b3','#e0a81a','#23875a','#f2f1ec','#d9701f'],bh=rand(cx*1.7,cz*.9),awn=bh<.42?C(AW[Math.floor(bh*97)%6]):null,stone=C('#b9b6ae'),fr=C('#2b3138'),gl2=C('#6f8796');
-    for(const e of edges){if(e[4]<=4)continue;const u=Math.max(1,Math.round(e[4]/4.5)),L=e[4],s1=Math.min(s,4.2);
+    for(const e of edges){if(e[4]<=4)continue;const u=Math.max(1,Math.round(e[4]/4.5)),L=e[4],s1=Math.min(s,4.2),PF=P;
       if(s<h){OUT(e,0,1,s-.12,s+.2,.5,C('#d9d7d1'));for(let k=0;k<=u;k++){const t=Math.min(1-.2/e[4],Math.max(0,k/u-.2/e[4]));OUT(e,t,t+.4/e[4],s+.2,h,.22,dk);}
         /* 세로로 내민 간판: 3층 넘는 건물에만, 세 칸에 하나쯤 */
         if(h>10)for(let k=1;k<u;k+=3){const rr=rand(cx+k*3.1,cz+e[4]);if(rr<.6&&h-s>3.4){const t=k/u,y=s+.7+rr*Math.max(0,h-s-3.6);OUT(e,t-.09/e[4],t+.09/e[4],y,y+2.3,.9,C(SG[Math.floor(rr*15+c)%6]));}}}
       /* 1층: 칸 사이 기둥, 창 아래 턱, 두께가 있는 간판 판(앞면에는 가게 그림의 간판 줄을 붙인다) */
+      P=g('plainN');      /* 여기부터의 잔 모양은 가까이(380m 안)에서만 그린다 */
       for(let k=0;k<=u;k++){const t=Math.min(1-.17/L,Math.max(0,k/u-.17/L));OUT(e,t,t+.34/L,0,s1-.12,.18,dk);}
       const door=u>=2?Math.floor(u/2):-1;
       for(let k=0;k<u;k++){const t0=(k+.07)/u,t1=(k+.93)/u,ax=e[0]+(e[2]-e[0])*t0,az=e[1]+(e[3]-e[1])*t0,bx=e[0]+(e[2]-e[0])*t1,bz=e[1]+(e[3]-e[1])*t1,d=.2,y0=s1-1.2,y1=s1-.28,sc2=C(SG[(c+k*5)%6]).map(v=>v*.92);
-        g('shop').wall(ax+e[5]*d,az+e[6]*d,bx+e[5]*d,bz+e[6]*d,y0,y1,e[5],e[6],(c+k)/8+.012,(c+k+1)/8-.012,.69,.95,[255,255,255]);
+        g('shopN').wall(ax+e[5]*d,az+e[6]*d,bx+e[5]*d,bz+e[6]*d,y0,y1,e[5],e[6],(c+k)/8+.012,(c+k+1)/8-.012,.69,.95,[255,255,255]);
         Q4([ax,az,bx,bz,bx+e[5]*d,bz+e[6]*d,ax+e[5]*d,az+e[6]*d],y1,1,sc2);Q4([ax,az,bx,bz,bx+e[5]*d,bz+e[6]*d,ax+e[5]*d,az+e[6]*d],y0,-1,sc2.map(v=>v*.7));
         if(k===door){const tm=(k+.5)/u,hw=.95/L;OUT(e,tm-hw-.09/L,tm+hw+.09/L,0,2.5,.09,fr);OUT(e,tm-hw,tm-.03/L,.06,2.38,.12,gl2);OUT(e,tm+.03/L,tm+hw,.06,2.38,.12,gl2);OUT(e,tm-.012/L-.18/L,tm-.012/L-.14/L,.9,1.5,.17,stone);OUT(e,tm+.14/L,tm+.18/L,.9,1.5,.17,stone);
           OUT(e,tm-hw-.25/L,tm+hw+.25/L,0,.1,.7,stone);OUT(e,tm-hw-.3/L,tm+hw+.3/L,2.5,2.62,.85,fr);}
         else OUT(e,t0,t1,0,.42,.13,stone);
         if(awn&&k!==door){const dA=.95,yA=y0-.05,q0=P.v(ax,yA+.38,az,e[5]*.4,.9,e[6]*.4,0,0,awn);P.v(bx,yA+.38,bz,e[5]*.4,.9,e[6]*.4,0,0,awn);P.v(bx+e[5]*dA,yA,bz+e[6]*dA,e[5]*.4,.9,e[6]*.4,0,0,awn);P.v(ax+e[5]*dA,yA,az+e[6]*dA,e[5]*.4,.9,e[6]*.4,0,0,awn);P.i.push(q0,q0+1,q0+2,q0,q0+2,q0+3,q0,q0+2,q0+1,q0,q0+3,q0+2);
           P.wall(ax+e[5]*dA,az+e[6]*dA,bx+e[5]*dA,bz+e[6]*dA,yA-.2,yA,e[5],e[6],0,1,0,1,awn.map(v=>v*.85));}}
+      P=PF;
       P.wall(e[0],e[1],e[2],e[3],h,h+.9,e[5],e[6],0,1,0,1,dk);P.wall(e[2]-e[5]*.25,e[3]-e[6]*.25,e[0]-e[5]*.25,e[1]-e[6]*.25,h,h+.9,-e[5],-e[6],0,1,0,1,dk.map(v=>v*.85));}
     if(h>9){const q=inner(b);if(q){P.box(q[0],h,q[1],5,2.8,4,col,q[2]);for(let k=0;k<3;k++)P.box(q[0]+Math.cos(q[2])*(3.6+k*1.3),h,q[1]-Math.sin(q[2])*(3.6+k*1.3),.9,.8,.9,C('#c9cdd0'),q[2]);}}
   }else if(b.t==='green'){for(const e of edges)P.wall(e[0],e[1],e[2],e[3],0,h,e[5],e[6],0,1,0,1,C('#e6ecec'));roof=C('#eef3f3');}
@@ -847,7 +849,7 @@ function scenery(scene,X){
     const putImp=(I,c,t,thin)=>{if(I.n>=I.cap)return;const m=I.m;m.instanceMatrix.array.set(c.M1.subarray(t*16,t*16+16),I.n*16);m.instanceColor.array.set(c.C.subarray(t*3,t*3+3),I.n*3);const a=I.ai.array,k=I.n*3;a[k]=c.S[t];a[k+1]=c.O[t];a[k+2]=thin;I.n++;};
     const flush=I=>{const m=I.m;m.count=I.n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;I.ai.needsUpdate=true;};
     const cand=[],stat={near:0,far:0,models:0,tris:0,B:0,rebN:0,rebF:0};
-    const nearBuild=(x,z,quality)=>{const ci=Math.floor(x/100),cj=Math.floor(z/100),B0=(quality>1?62:40)-8,budget=quality>1?1.2e6:6e5,RN=quality>1?190:120,lim=B0+FW+MG;cand.length=0;
+    const nearBuild=(x,z,quality)=>{const ci=Math.floor(x/100),cj=Math.floor(z/100),B0=(quality>1?62:40)-11,budget=quality>1?1.2e6:6e5,RN=quality>1?190:120,lim=B0+FW+MG;cand.length=0;
       for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const c=cellOf(i,j);for(let t=0;t<c.n;t++){const e=Math.hypot(c.X[t]-x,c.Z[t]-z)-c.O[t];if(e<lim)cand.push({e,c,t});}}
       cand.sort((a,b)=>a.e-b.e);let tris=0,B=B0,nm2=0;for(const o of det)o.n=0;
       for(const q5 of cand){const c=q5.c,t=q5.t,o=det[c.S[t]];if(tris+o.tris>budget||o.n>=o.max){B=Math.max(4,q5.e-FW-MG);break;}
