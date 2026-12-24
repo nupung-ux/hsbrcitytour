@@ -160,10 +160,19 @@ let snap=true,tick=0,edge=0;
 const cp=new T.Vector3(),look=new T.Vector3();let roadT=0,beaconT=0;const beacon=new T.Mesh(new T.CylinderGeometry(1.1,1.1,26,16,1,true),new T.MeshBasicMaterial({color:0x35d06a,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,fog:false}));beacon.geometry.translate(0,13,0);beacon.visible=false;beacon.renderOrder=5;scene.add(beacon);
 /* 신호 알림: 횡단보도 가까이 가면 화면 위에 지금 보행 신호와 남은 시간을 보여 준다. 신호 없는 횡단보도 앞에 서 있으면 차가 멈추도록 알린다 */
 let sigT=0,carT=0,lastCw=null,hudK='';
-function sigHud(){const TR=window.Traffic,el=$('sigHud');if(!TR||!el)return;let best=null,bd=16;for(const c of W.CW){const dx=P.x-c.x,dz=P.z-c.z;if(Math.abs(dx)>40||Math.abs(dz)>40)continue;const al=Math.abs(dx*c.ux+dz*c.uz),la=Math.abs(dz*c.ux-dx*c.uz),d=Math.max(al-c.dep/2,0)+Math.max(la-c.w/2,0);if(d<bd){bd=d;best=c;}}
+/* 신호 안내(38판에서 고름을 다듬음): 그냥 가장 가까운 횡단보도가 아니라, 지금 건너는 중인 것 > 걸어가는 쪽과 보는 쪽에 있는 것 > 가까운 것 순으로 고른다.
+   한번 고른 것은 다른 것이 뚜렷이(2.5m어치) 나을 때만 바꿔서 안내가 떨리지 않게 한다. 차에게 '건너려는 사람이 있다'고 알리는 일(TR.want)은 예전처럼 가장 가까운 것 기준이다 */
+let hudC=null;
+function sigHud(){const TR=window.Traffic,el=$('sigHud');if(!TR||!el)return;let near=null,nd=16,best=null,bs=1e9,bd=16,keep=null,ks=0,kd=0;
+  const fx=-Math.sin(P.face),fz=-Math.cos(P.face),vx=-Math.sin(C.yaw),vz=-Math.cos(C.yaw),onc=W.rawRoad(P.x,P.z)?W.cwAt(P.x,P.z):null;
+  for(const c of W.CW){const dx=P.x-c.x,dz=P.z-c.z;if(Math.abs(dx)>40||Math.abs(dz)>40)continue;const al=Math.abs(dx*c.ux+dz*c.uz),la=Math.abs(dz*c.ux-dx*c.uz),d=Math.max(al-c.dep/2,0)+Math.max(la-c.w/2,0);if(d>=16)continue;if(d<nd){nd=d;near=c;}
+    const l=Math.hypot(dx,dz)||1,tf=-(dx*fx+dz*fz)/l,tv=-(dx*vx+dz*vz)/l,sc=c===onc?-100:d-(d>1.2?3.2*Math.max(0,tf)+1.6*Math.max(0,tv)-(tf<-.35?3:0):0);
+    if(sc<bs){bs=sc;best=c;bd=d;}if(c===hudC){keep=c;ks=sc;kd=d;}}
+  if(keep&&best!==keep&&best!==onc&&ks<bs+2.5){best=keep;bd=kd;}hudC=best;
   /* 횡단보도 위에 서 있는 동안에는(가만히 있어도) 차가 기다린다 */
   if(W.rawRoad(P.x,P.z)){const c=W.cwAt(P.x,P.z);if(c)TR.occupy(c);}else if(W.pairAt){const g=W.pairAt(P.x,P.z);if(g)TR.occupy(g);}
-  let k='';if(best){if(best.sig){const st=TR.get(best);k=(st.p===1?'g':st.p===2?'b':'r')+Math.ceil(st.rem);}else{k='n';if(bd<2.6&&!W.rawRoad(P.x,P.z))TR.want(best);}}
+  let k='';if(best){if(best.sig){const st=TR.get(best);k=(st.p===1?'g':st.p===2?'b':'r')+Math.ceil(st.rem);}else k='n';}
+  if(near&&!near.sig&&nd<2.6&&!W.rawRoad(P.x,P.z))TR.want(near);
   if(carT&&performance.now()>carT){carT=0;if(lastCw&&Cars.list.some(c=>c.r&&Math.hypot(c.x-P.x,c.z-P.z)<32))toast('자동차가 멈췄는지 확인해요!');}
   if(k===hudK)return;hudK=k;if(!k){el.hidden=true;return;}el.hidden=false;const m=k[0],n=k.slice(1);el.className='glass sig-'+m;
   el.innerHTML='<i></i><b>'+(m==='g'?'초록불':m==='b'?'초록불 깜빡임':m==='r'?'빨간불':'신호등 없는 횡단보도')+'</b><span>'+(m==='g'?'건너도 돼요 · '+n+'초':m==='b'?'새로 건너지 않아요 · '+n+'초':m==='r'?'인도에서 기다려요 · '+n+'초':'멈춰서 양쪽을 살펴요')+'</span>';}
@@ -246,5 +255,5 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000|
   if(window.Traffic)Traffic.tick(dt);if(on)sigHud();
   Cars.update(dt,P);Life.update(dt,P,t);Decor.update(P);
   Gfx.render();}
-setTimeout(()=>{try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
+setTimeout(()=>{try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={hudId:()=>hudC&&hudC.id,P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
 })();

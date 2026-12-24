@@ -298,6 +298,12 @@ function textures(){return{
     g.fillStyle='#e9ebec';g.fillRect(x-6,b-39,a*s+12,4);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(x-6,b-35,a*s+12,2.5);if(i%2){g.fillStyle='#c6cacd';g.fillRect(a-9,0,3,b);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(a-6,0,1.5,b);}g.fillStyle='rgba(0,0,0,.07)';g.fillRect(0,b-2,a,2);});}),
   comm:texH((g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);cells(g,w,h,4,4,(a,b,i,j,r)=>{glass(g,5,26,a-10,b-58,r);g.fillStyle='#e9ebec';g.fillRect(a/2-2,26,4,b-58);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,b-5,a,5);
     if((i+j)%3===0){g.fillStyle=['#c9503f','#3b74b5','#3f9160','#d59b32'][(i+2*j)%4];g.fillRect(9,b-28,a-18,19);g.fillStyle='rgba(255,255,255,.85)';for(let q=0;q<4;q++)g.fillRect(22+q*22,b-23,14,9);}});}),
+  /* 38판 간판 글자판: 가로 8칸, 세로 4줄(32칸). 글자는 data/overrides/shop-signs.json 의 교육용 가상 상호(실제 가게 이름이 아니다).
+     같은 이름을 바탕색 두 가지로 한 번씩 그린다. 글자 왼쪽의 작은 동그라미·네모는 꾸밈 */
+  sign:tex(2048,256,(g,w,h)=>{const N=(window.TOWN&&TOWN.fakeShops||[]).length?TOWN.fakeShops:['가게'],BG=[['#c8473a','#fff'],['#2f6fb0','#fff'],['#f4f1e8','#2b3550'],['#3b8a5a','#fff'],['#e8b02c','#2a2418'],['#33404f','#ffe9a8'],['#f2f2ee','#b8352b'],['#d9683a','#fff'],['#6b4fa0','#fff'],['#2b9aa3','#fff'],['#fffdf5','#1f6f4a'],['#8a4a2f','#ffe9c8']],cw=w/8,ch=h/4;
+    for(let i=0;i<32;i++){const x=(i%8)*cw,y=Math.floor(i/8)*ch,nm=N[i%N.length],c=BG[(i*5+Math.floor(i/N.length)*3)%BG.length];g.fillStyle=c[0];g.fillRect(x,y,cw,ch);g.fillStyle='rgba(0,0,0,.16)';g.fillRect(x,y+ch-5,cw,5);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x,y,cw,3);
+      g.fillStyle=c[1];const ic=i%3;if(ic===0){g.beginPath();g.arc(x+30,y+ch/2,13,0,7);g.fill();g.fillStyle=c[0];g.beginPath();g.arc(x+30,y+ch/2,6,0,7);g.fill();}else if(ic===1){g.fillRect(x+18,y+ch/2-13,24,26);g.fillStyle=c[0];g.fillRect(x+27,y+ch/2-13,6,26);}
+      g.fillStyle=c[1];g.font='800 '+(nm.length>5?33:38)+'px "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';g.textAlign='center';g.textBaseline='middle';const tx=ic===2?x+cw/2:x+cw/2+18;g.fillText(nm,tx,y+ch/2+1,ic===2?cw-28:cw-66);}}),
   shop:tex(1024,128,(g,w,h)=>{g.fillStyle='#e8e6e1';g.fillRect(0,0,w,h);cells(g,w,h,8,1,(a,b,i,j,r)=>{g.fillStyle=['#c8473a','#2f6fb0','#3b8a5a','#e0a02c','#6b4fa0','#33404f','#d9683a','#2b9aa3'][i];g.fillRect(3,6,a-6,34);g.fillStyle='rgba(255,255,255,.92)';for(let q=0;q<3+i%3;q++)g.fillRect(18+q*19,15,13,15);
     glass(g,5,44,a-10,b-52,.3+.5*r);g.fillStyle='rgba(255,226,160,.35)';g.fillRect(5,44,a-10,b-52);g.fillStyle='#50565c';g.fillRect(a*.62,44,3,b-52);g.fillRect(a*.93,44,3,b-52);});}),
   /* 33판: 유리벽(창틀 사이 유리 한 칸). 정밀 건물의 창과 유리 면에 쓴다 */
@@ -325,7 +331,7 @@ function build(scene,ani,onStep){
   const lam=(m,o={})=>new T.MeshLambertMaterial(Object.assign({map:m||null,vertexColors:true},o));
   for(const k of['glassw','aptF','aptB','aptGrid','aptCheck','comm','shop','office','school','mine','house','indus','solar'])mats[k]=window.Gfx&&k!=='solar'?Gfx.glassy(lam(X[k])):lam(X[k]);mats.plain=lam(null);mats.plainN=mats.plain;
   /* 37판: 벽 바로 앞(3~16cm)에 덧댄 색칠 판은 멀리서 벽과 깊이가 겹쳐 깜빡였다. 덧댄 판만 따로 모아 깊이를 조금 앞으로 당겨 그린다(겹쳐 덧댄 판은 단계별로 더) */
-  for(let i=1;i<=4;i++)mats['plainO'+i]=lam(null,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3*i});mats.solar.polygonOffset=true;mats.solar.polygonOffsetFactor=-1;mats.solar.polygonOffsetUnits=-3;mats.shopN=mats.shop;
+  for(let i=1;i<=4;i++)mats['plainO'+i]=lam(null,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3*i});mats.solar.polygonOffset=true;mats.solar.polygonOffsetFactor=-1;mats.solar.polygonOffsetUnits=-3;mats.shopN=mats.shop;mats.signN=lam(X.sign);
   mats.digit=new T.MeshBasicMaterial({map:X.digit,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   /* 바닥은 겹치는 순서대로 깊이 없이 칠한다: 번쩍거림이 생기지 않는다 */
   const FL={depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6};
@@ -413,7 +419,8 @@ function build(scene,ani,onStep){
   {const rc=C('#8d949a'),pc=C('#6f767c');for(const r of roads){if(!r.br)continue;const p=r.p,h=r.w/2+(r.side?2.9:0)+.15;for(let i=0;i+3<p.length;i+=2){const a=p[i],b=p[i+1],l=Math.hypot(p[i+2]-a,p[i+3]-b);if(l<.5)continue;const ux=(p[i+2]-a)/l,uz=(p[i+3]-b)/l,yaw=-Math.atan2(uz,ux),g=G('plain',a,b);
       for(const s of[-1,1]){const mx=a+ux*l/2-uz*h*s,mz=b+uz*l/2+ux*h*s;g.box(mx,.95,mz,l,.1,.1,rc,yaw);g.box(mx,.5,mz,l,.06,.06,rc,yaw);for(let d=0;d<=l;d+=2.2)g.box(a+ux*d-uz*h*s,0,b+uz*d+ux*h*s,.1,1,.1,pc,yaw);}}}}
   /* 어린이보호구역 붉은 포장: 조사해서 적어 둔 구간(data/overrides/roads.json)에만 깐다 */
-  {const red=C('#b4493d');for(const m of D.red||[])ribbon('mark',dec(m[1]),m[0]/10,red,1,false);}
+  /* 어린이보호구역 붉은 포장(38판): 민짜 빨강 대신 아스팔트 결이 비치는 층 'redp' 에 깐다(차선·횡단보도 줄보다 아래) */
+  {const red=C('#c9594b');for(const m of D.red||[])ribbon('redp',dec(m[1]),m[0]/10,red,1,false);}
   /* 차선: 0 노란 가운데선, 1 흰 점선, 2 정지선 */
   for(const m of D.marks){const p=dec(m[1]);if(m[0]===0){ribbon('mark',p,.17,cyl,1,false);continue;}if(m[0]===2){ribbon('mark',p,.5,cw,1,false);continue;}
     let left=0,on=true;for(let i=0;i+3<p.length;i+=2){const a=p[i],b=p[i+1],l=Math.hypot(p[i+2]-a,p[i+3]-b);if(!l)continue;const ux=(p[i+2]-a)/l,uz=(p[i+3]-b)/l;let s=0;while(s<l){if(left<=0){left=on?3:5;}const e=Math.min(l,s+left);if(on)ribbon('mark',[a+ux*s,b+uz*s,a+ux*e,b+uz*e],.15,cw,1,false);left-=e-s;s=e;if(left<=1e-6){left=0;on=!on;}}}}
@@ -442,8 +449,8 @@ function build(scene,ani,onStep){
   /* 덩어리로 묶기 */
   const put=(n,m,o,far)=>{const s=sets[n];if(s)for(const g of s.values()){if(m.userData&&m.userData.floor&&!g.done&&g.i.length){for(const q of g.tiles(m,g.i.length>3000?TILE:0))add(q,o,far);continue;}add(g.mesh(m),o,far);}};
   put('bank',fGround,-48.6,1500);put('shore',fGround,-48.5,1500);put('wline',wMat,-48.4,0);put('rim',fPave,-48.2,900);
-  put('curb',fPlain,-41,1300);put('side',fPave,-40,4200);put('foot',fPave,-39,1500);put('road',fRoad,-38,0);put('medc',fPlain,-37.6,1600);put('medg',fGround,-37.5,1600);put('medl',fPlain,-37.4,650);put('mark',fPlain,-37,650);put('shade',fShade,-36,1300);
-  for(const k in mats)put(k,mats[k],k==='digit'?5:0,k==='digit'?500:k==='plainN'||k==='shopN'?380:0);
+  put('curb',fPlain,-41,1300);put('side',fPave,-40,4200);put('foot',fPave,-39,1500);put('road',fRoad,-38,0);put('redp',fRoad,-37.8,900);put('medc',fPlain,-37.6,1600);put('medg',fGround,-37.5,1600);put('medl',fPlain,-37.4,650);put('mark',fPlain,-37,650);put('shade',fShade,-36,1300);
+  for(const k in mats)put(k,mats[k],k==='digit'?5:0,k==='digit'?500:k==='plainN'||k==='shopN'||k==='signN'?380:0);
   /* 산 */
   {const g=new Geo(),a=C('#6f9a54'),c=C('#5d8848');for(const h of D.hills){const R=12,S=30,k=g.p.length/3;for(let i=0;i<=R;i++)for(let j=0;j<=S;j++){const r=h[2]*i/R,t=j/S*6.2832,x=h[0]+Math.cos(t)*r,z=h[1]+Math.sin(t)*r,e=4,y=hillAt(x,z),nx=hillAt(x-e,z)-hillAt(x+e,z),nz=hillAt(x,z-e)-hillAt(x,z+e),l=Math.hypot(nx,2*e,nz);g.v(x,i===R?-.5:y,z,nx/l,2*e/l,nz/l,x*.1,z*.1,rand(i,j)>.5?a:c);}
     for(let i=0;i<R;i++)for(let j=0;j<S;j++){const q=k+i*(S+1)+j;g.i.push(q,q+1,q+S+2,q,q+S+2,q+S+1);}}add(g.mesh(lam(X.noise)),0);}
@@ -673,7 +680,7 @@ function building0(b,G){
   }else if(b.t==='comm'){
     const col=C(COM[c]),s=h>7?4.2:h;for(const e of edges){if(e[4]>4){const u=Math.max(1,Math.round(e[4]/4.5));g('shop').wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],c/8,c/8+u/8,0,1,[255,255,255]);}else P.wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],0,1,0,1,col);if(s<h){if(e[4]>3)g(c>5&&h>18?'office':'comm').wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,Math.max(1,Math.round(e[4]/3.6))/4,0,Math.max(1,Math.round((h-s)/3.9))/4,col);else P.wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,1,0,1,col);}}
     /* 입체(35판에서 다듬음): 1층은 칸마다 기둥과 턱이 앞으로 나오고 유리는 그만큼 들어가 보인다. 간판은 두께가 있는 판, 문에는 틀과 발판과 작은 지붕.
-       간판 글자와 색은 꾸민 것(실제 가게 간판이 아니다). 차양과 세로 간판은 건물마다 한 가지로 정해 어지럽지 않게 했다 */
+       간판 글자와 색은 꾸민 것(실제 가게 간판이 아니다. 38판부터 글자는 교육용 가상 상호 D.fakeShops). 차양과 세로 간판은 건물마다 한 가지로 정해 어지럽지 않게 했다 */
     const dk=col.map(v=>v*.8),AW=['#b5483c','#2f5f96','#2f7d55','#c98f2c','#5d5f66','#a8562c'],SG=['#c9473d','#2b62b3','#e0a81a','#23875a','#f2f1ec','#d9701f'],bh=rand(cx*1.7,cz*.9),awn=bh<.42?C(AW[Math.floor(bh*97)%6]):null,stone=C('#b9b6ae'),fr=C('#2b3138'),gl2=C('#6f8796');
     for(const e of edges){if(e[4]<=4)continue;const u=Math.max(1,Math.round(e[4]/4.5)),L=e[4],s1=Math.min(s,4.2),PF=P;
       if(s<h){OUT(e,0,1,s-.12,s+.2,.5,C('#d9d7d1'));for(let k=0;k<=u;k++){const t=Math.min(1-.2/e[4],Math.max(0,k/u-.2/e[4]));OUT(e,t,t+.4/e[4],s+.2,h,.22,dk);}
@@ -684,7 +691,7 @@ function building0(b,G){
       for(let k=0;k<=u;k++){const t=Math.min(1-.17/L,Math.max(0,k/u-.17/L));OUT(e,t,t+.34/L,0,s1-.12,.18,dk);}
       const door=u>=2?Math.floor(u/2):-1;
       for(let k=0;k<u;k++){const t0=(k+.07)/u,t1=(k+.93)/u,ax=e[0]+(e[2]-e[0])*t0,az=e[1]+(e[3]-e[1])*t0,bx=e[0]+(e[2]-e[0])*t1,bz=e[1]+(e[3]-e[1])*t1,d=.2,y0=s1-1.2,y1=s1-.28,sc2=C(SG[(c+k*5)%6]).map(v=>v*.92);
-        g('shopN').wall(ax+e[5]*d,az+e[6]*d,bx+e[5]*d,bz+e[6]*d,y0,y1,e[5],e[6],(c+k)/8+.012,(c+k+1)/8-.012,.69,.95,[255,255,255]);
+        {const si=(c*5+k*7+Math.floor(rand(cx*.7+e[4],cz*1.3)*32))%32,su=si%8,sv=si>>3;g('signN').wall(ax+e[5]*d,az+e[6]*d,bx+e[5]*d,bz+e[6]*d,y0,y1,e[5],e[6],su/8+.003,(su+1)/8-.003,1-(sv+1)/4+.012,1-sv/4-.012,[255,255,255]);}
         Q4([ax,az,bx,bz,bx+e[5]*d,bz+e[6]*d,ax+e[5]*d,az+e[6]*d],y1,1,sc2);Q4([ax,az,bx,bz,bx+e[5]*d,bz+e[6]*d,ax+e[5]*d,az+e[6]*d],y0,-1,sc2.map(v=>v*.7));
         if(k===door){const tm=(k+.5)/u,hw=.95/L;OUT(e,tm-hw-.09/L,tm+hw+.09/L,0,2.5,.09,fr);OUT(e,tm-hw,tm-.03/L,.06,2.38,.12,gl2);OUT(e,tm+.03/L,tm+hw,.06,2.38,.12,gl2);OUT(e,tm-.012/L-.18/L,tm-.012/L-.14/L,.9,1.5,.17,stone);OUT(e,tm+.14/L,tm+.18/L,.9,1.5,.17,stone);
           OUT(e,tm-hw-.25/L,tm+hw+.25/L,0,.1,.7,stone);OUT(e,tm-hw-.3/L,tm+hw+.3/L,2.5,2.62,.85,fr);}
@@ -915,7 +922,9 @@ function scenery(scene,X){
   const fm=new T.MeshLambertMaterial({map:leafTex,alphaTest:.4,side:T.DoubleSide}),far=new T.InstancedMesh(btg,fm,5000);if(photo){fm.color.setRGB(1.2,1.34,.98);GX.foliage(fm,false);}
   const lm=new T.MeshLambertMaterial({vertexColors:true});
   /* 새로 심은 가로수의 받침대(기둥 둘과 가로대)와 뿌리 덮개 */
-  const stg=new Geo();{const w=C('#b5925f'),d=C('#4b423a');for(const x of[-.34,.34])stg.box(x,0,0,.07,1.5,.07,w);stg.box(0,1.22,0,.82,.06,.06,w);stg.box(0,0,0,1.15,.035,1.15,d);}
+  const stg=new Geo();{const w=C('#b5925f'),d=C('#4b423a');for(const x of[-.34,.34])stg.box(x,0,0,.07,1.5,.07,w);stg.box(0,1.22,0,.82,.06,.06,w);
+    /* 38판: 까만 네모 판 대신 식수대(돌 테두리 안에 흙, 줄기 둘레는 더 짙은 흙) */
+    const st=C('#a9a69c'),so=C('#6f5a45'),so2=C('#5a4838');for(const[x,z,a,b]of[[0,-.6,1.32,.12],[0,.6,1.32,.12],[-.6,0,.12,1.08],[.6,0,.12,1.08]])stg.box(x,0,z,a,.06,b,st);stg.box(0,0,0,1.08,.04,1.08,so);stg.box(0,0,0,.5,.05,.5,so2);}
   const stk=new T.InstancedMesh(stg.mesh(lm,true).geometry,lm,170);stk.frustumCulled=false;stk.count=0;stk.castShadow=true;stk.receiveShadow=true;scene.add(stk);
   {const bn=new Geo(),w=C('#a9794f'),f=C('#4a5157');bn.box(0,.4,0,1.7,.07,.46,w);bn.box(0,.62,-.22,1.7,.36,.06,w);for(const x of[-.7,.7]){bn.box(x,0,0,.07,.4,.44,f);bn.box(x,.4,-.22,.06,.6,.06,f);}
     const lp=new Geo();lp.box(0,0,0,.13,3.9,.13,f);lp.box(0,3.9,0,.5,.1,.5,f);lp.box(0,3.62,0,.34,.28,.34,C('#fff3c8'));

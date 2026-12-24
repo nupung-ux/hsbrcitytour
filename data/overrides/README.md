@@ -9,6 +9,7 @@ OSM 원본을 다시 받아 `data/town-data.js`를 다시 만들어도 여기 �
 - `zones.json` 어린이보호구역처럼 구역으로 정하는 것
 - `crosswalks.json` 횡단보도 더하기·지우기·옮기기(35판). 자동으로 찾은 미확인 후보는 `data/crosswalk-candidates.json`에 따로 쌓이고 화면에는 그리지 않는다
 - `terrain.json` 땅 고르기(시가지 구역, 따로 정한 높이)와 `building-sites.json` 건물 터(35판, `tools/build_dem.py`와 `js/world.js`가 읽는다)
+- `shop-signs.json` 상가 간판에 쓰는 교육용 가상 상호(38판). 실제 가게 이름이 아니며 간판 그림에만 쓴다(장소 이름표·지도에는 쓰지 않는다)
 - `apartments.json` 아파트 단지별 확인 기록과 겉모습 보정(35판). `style`에 값을 적으면 `js/styles.js`의 표보다 먼저 쓰인다
 
 항목마다 적는 것: `id`(고유 이름), `source`(근거), `observed`(실제로 본 것), `estimated`(어림한 것),

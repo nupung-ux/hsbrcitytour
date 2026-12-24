@@ -51,7 +51,14 @@ function shelterGeo(){const b=new B(),f=C('#22262a'),r=C('#1c1f22'),gl=C('#b9d0d
   b.box(.08,2.9,.08,2.7,1.45,.55,f);b.box(.08,.62,.62,2.7,2.55,.55,bl);b.box(.09,.3,.4,2.7,2.55,.55,wh);return b.geo();}
 function signGeo(){const b=new B(),f=C('#5c6369'),bl=C('#2b66b1'),wh=C('#eef1f3');b.pole(.055,.055,2.75,0,0,0,f,7);b.box(.08,.62,.62,0,2.6,0,bl);b.box(.09,.3,.4,0,2.6,0,wh);b.box(.07,.75,.42,0,1.55,0,wh);b.box(.075,.14,.42,0,1.88,0,bl);return b.geo();}
 
-const ON={r:[1.5,.16,.1],y:[1.5,.95,.1],g:[.12,1.35,.5],a:[.12,1.35,.5],pr:[1.5,.16,.1],pg:[.12,1.35,.5]},OFF={r:[.2,.04,.04],y:[.2,.15,.03],g:[.03,.16,.08],a:[.03,.16,.08],pr:[.2,.04,.04],pg:[.03,.16,.08]};
+/* 38판 보행 신호의 사람 모양 불빛: 빨간불은 서 있는 사람, 초록불은 걷는 사람(둘 다 단순한 그림 기호) */
+function figGeo(walk){const P=[],seg=(x0,y0,x1,y1,w)=>{const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l*w/2,ny=dx/l*w/2;P.push(x0-nx,y0-ny,0,x1-nx,y1-ny,0,x1+nx,y1+ny,0,x0-nx,y0-ny,0,x1+nx,y1+ny,0,x0+nx,y0+ny,0);},
+    head=(x,y,r)=>{for(let i=0;i<10;i++){const a=i*.6283,b=a+.6283;P.push(x,y,0,x+Math.cos(a)*r,y+Math.sin(a)*r,0,x+Math.cos(b)*r,y+Math.sin(b)*r,0);}};
+  if(walk){head(.08,.8,.19);seg(.06,.55,-.02,-.02,.3);seg(-.02,0,-.4,-.95,.17);seg(-.02,0,.34,-.5,.17);seg(.34,-.5,.46,-.95,.16);seg(.04,.5,-.36,.12,.13);seg(.08,.5,.42,.2,.13);}
+  else{head(0,.8,.19);seg(0,.56,0,-.02,.4);seg(-.11,0,-.11,-.95,.17);seg(.11,0,.11,-.95,.17);seg(-.29,.52,-.29,.02,.12);seg(.29,.52,.29,.02,.12);}
+  const g=new T.BufferGeometry(),n=P.length/3,N=new Float32Array(n*3),U=new Float32Array(n*2);for(let i=0;i<n;i++){N[i*3+2]=1;U[i*2]=P[i*3]*.5+.5;U[i*2+1]=P[i*3+1]*.5+.5;}
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));return g;}
+const ON={r:[1.5,.16,.1],y:[1.5,.95,.1],g:[.12,1.35,.5],a:[.12,1.35,.5],pr:[1.5,.16,.1],pg:[.12,1.35,.5]},OFF={r:[.2,.04,.04],y:[.2,.15,.03],g:[.03,.16,.08],a:[.03,.16,.08],pr:[.1,.025,.025],pg:[.02,.09,.045]};
 /* 신호 상태를 불빛에 옮긴다. v: 'G' 'Y' 'R', p: true면 보행 신호 초록 */
 function paint(s){for(const L of s.lens){const on=L.k==='r'?s.v==='R':L.k==='y'?s.v==='Y':(L.k==='g'||L.k==='a')?s.v==='G':L.k==='pg'?s.p:!s.p,c=on?ON[L.k]:OFF[L.k];L.ref[0].setColorAt(L.ref[1],col.setRGB(c[0],c[1],c[2]));L.ref[0].instanceColor.needsUpdate=true;}}
 /* 시험용: 정해 준 신호로 바꾼다. id는 건널목의 고유 이름(D.cross 의 7번째 값) */
@@ -64,7 +71,7 @@ function init(sc_,world){scene=sc_;W=world;D=W.D;const H=W.hillAt,mat=new T.Mesh
   D.rlamps=(D.rlamps||[]).filter(s=>!mouth(s[0]/10,s[1]/10)&&!(W.inClear&&W.inClear(s[0]/10,s[1]/10)));
   for(const two of[0,1]){const L=(D.rlamps||[]).filter(s=>(s[3]||0)===two).map(s=>{const x=s[0]/10,z=s[1]/10;return{x,y:H(x,z),z,yaw:Math.PI-s[2]*Math.PI/180};});if(L.length)inst(lampGeo(two),mat,L,420,false);}
   /* 신호등 */
-  const lens=[],lk=[];
+  const lens=[],lk=[],figs={pr:[[],[]],pg:[[],[]]};
   const sigOf=k=>{let q=sigMap.get(k);if(!q){const c=W.cwById.get(k);q={id:k,x:c?c.x:0,z:c?c.z:0,v:'G',p:false,lens:[],veh:[],ped:[]};sigMap.set(k,q);signals.push(q);}return q;};
   for(const yel of[0,1]){const poles=[],arms=[],h3=[],h4=[];
     for(const s of D.sigV||[]){if(((s[5]&2)?1:0)!==yel)continue;const x=s[0]/10,z=s[1]/10,y=H(x,z),a=s[2]*Math.PI/180,yaw=Math.PI/2-a,arm=s[3]/10,n=s[4],four=s[5]&1,tx=Math.cos(a),tz=Math.sin(a),ax=tz,az=-tx,S=sigOf(s[6]||0);
@@ -73,9 +80,10 @@ function init(sc_,world){scene=sc_;W=world;D=W.D;const H=W.hillAt,mat=new T.Mesh
         const kinds=four?['r','y','a','g']:['r','y','g'];kinds.forEach((kd,j)=>{const o=((nn-1)/2-j)*.4;lens.push({x:hx+ax*o-tx*.115,y:y+5.6,z:hz+az*o-tz*.115,yaw,sx:.15,sy:.15});lk.push([S,kd]);});}}
     if(poles.length){inst(vsigGeo(yel),mat,poles,380,false);inst(armGeo(yel),mat,arms,380,false);if(h3.length)inst(headGeo(3,yel),mat,h3,330,false);if(h4.length)inst(headGeo(4,yel),mat,h4,330,false);}
     const pp=[];for(const s of D.sigP||[]){if(((s[3]&2)?1:0)!==yel)continue;const x=s[0]/10,z=s[1]/10,y=H(x,z),a=s[2]*Math.PI/180,fx=Math.cos(a),fz=Math.sin(a),yaw=faceYaw(fx,fz),S=sigOf(s[4]||0);pp.push({x,y,z,yaw});S.ped.push({x,z});
-      for(const[kd,hy]of[['pr',3.0],['pg',2.64]]){lens.push({x:x+fx*.265,y:y+hy,z:z+fz*.265,yaw,sx:.13,sy:.13});lk.push([S,kd]);}}
+      for(const[kd,hy]of[['pr',3.0],['pg',2.64]]){figs[kd][0].push({x:x+fx*.265,y:y+hy,z:z+fz*.265,yaw,sx:.155,sy:.155});figs[kd][1].push([S,kd]);}}
     if(pp.length)inst(psigGeo(yel),mat,pp,300,false);}
   if(lens.length){const refs=inst(new T.CircleGeometry(1,10),lmat,lens,260,false,true);refs.forEach((r,i)=>{if(r)lk[i][0].lens.push({k:lk[i][1],ref:r});});}
+  for(const kd of['pr','pg']){const[L,K]=figs[kd];if(L.length){const refs=inst(figGeo(kd==='pg'),lmat,L,260,false,true);refs.forEach((r,i)=>{if(r)K[i][0].lens.push({k:K[i][1],ref:r});});}}
   for(const s of signals)if(s)paint(s);
   /* 버스 정류장: 지붕이 있다고 확인된 곳(지도 자료의 shelter=yes, 사진으로 본 곳)은 승강장, 나머지는 표지 기둥 */
   {const A=[],Bp=[];for(const s of D.stops||[]){const x=s[0]/10,z=s[1]/10,it={x,y:H(x,z),z,yaw:s[2]*Math.PI/180+Math.PI};(s[8]?A:Bp).push(it);}
