@@ -161,7 +161,13 @@
 - 차(`js/cars.js`) 37판 손질: `r.ix`(길 한가운데에서 다른 길을 가로지르는 자리, init에서 찾음)와 그 자리의 양보 규칙, `spawn`이 길 끝 34m·가로지르는 자리 30m 안을 피함, 노란불은 `Traffic.get(c).vr`(노란불이 끝날 때까지 남은 초)로 판단, 가로로 선 차는 `carx`로 따로 세어 40초 뒤에야 밀고 나감.
 - 낮은 땅과 데크: `data/overrides/terrain.json`의 `lowlands`(테두리, 깊이, 찻길 옆 폭, 비탈 폭) → `D.low` → `js/world.js`의 `lowAt`(GRADE 격자에 더함), 둑에 걸린 물길 끊기(`CULV`). `decks`(선, 폭) → `D.decks` → `mkDeck`·`deckAt`(데크 위 높이; `hillAt`이 먼저 본다)·`deckBuild`(널, 난간, 기둥, 계단 디딤판, 물 나오는 문). 낮은 땅에 걸친 계단 길(k 8)은 자동으로 디딤판이 된다. 데크·계단이 된 길은 `r.deck`.
 
-## 38판(작업 가지 feature/v38-city-visual-refinement, 아직 올리지 않음)
+## 38판(작업 가지 feature/v38-city-visual-refinement. e63d6ed까지 올림, 그 뒤는 아직 올리지 않음)
+- 축대(38판 2차): 축대는 터의 테두리 바로 위에 선다(`js/world.js`). SITE 단계에서 축대가 설 변을 먼저 정하고(`s.ws`: 인도가 `max_push_m` 안에 있거나 `wall.zones`에 든 변 가운데 바깥 땅이 `min_drop_m` 넘게 낮은 곳), 그런 변의 바깥 격자점에는 터 고르기를 적지 않는다. 테두리 안쪽 격자점은 옆 바깥 격자점의 가장 낮은 높이로 내려 두어 벽 밖의 땅이 끌려 올라가지 않게 한다.
+- 축대 안쪽 바닥: `drape`와 `drapeLazy`가 세모꼴마다 `wallSplit`을 불러 테두리에서 자른다. 안쪽 조각 가운데 벽에서 15.6m 안의 것은 5m 칸까지 잘라 `platY`(벽에서 12m까지 터 높이, 15.5m까지에 걸쳐 `hillG`로) 높이로 바로 적고, 나머지는 여느 땅처럼 `hillG`로 간다. `hillAt`의 `PLAT`도 같은 `platY`를 쓴다. 덮개는 없다.
+- 같은 선으로 두 번 자를 때는 선 위의 점을 양쪽에 다 넣어야 한다(`wallSplit`의 `half`, 1e-7 안은 0으로 본다). 그러지 않으면 조각이 빠져 바닥에 구멍이 난다.
+- 학교 울타리(`schoolGate`): 토막마다 `g.base`를 하나로 정한다. 꼭짓점마다 `hillAt`을 물으면 축대 끝에서 토막이 찢어진다.
+- 둥글게 올린 땅: `data/overrides/terrain.json`의 `mounds` → `D.mounds` → `GRADE`. 올린 땅 위에서는 바닥 그림이 겹치지 않게 아래 것을 도려낸다(`tools/build_data.py`). 겹친 채로 땅이 굽으면 아래 그림의 굽은 조각이 위 그림의 평평한 조각을 덮는다(그리는 순서가 '평평한 조각 먼저'이기 때문).
+- 입체 경계석과 맨홀: `js/world.js`의 바닥 그리는 곳(붉은 포장 앞). 경계석은 `plainN`(380m 안), 한쪽 면만 그린다(길의 왼쪽·오른쪽에 따라 도는 방향이 반대).
 - 차 모형: `js/vehicles.js`(새 파일). `Vehicles.geos(kind)`는 달리는 차용 모양 셋(칠, 잔 것, 브레이크등), `Vehicles.put(G,kind,x,y,z,yaw,color)`는 건물 묶음에 서 있는 차를 넣는다. `js/cars.js`의 차는 길이의 반(`c.hl`)을 정지선·차간 거리 셈에 쓴다.
 - 119 차고: `js/landmarks.js`의 `fire()`. 속이 빈 구조이고, 앞마당 길이는 찻길 가장자리까지 재서 `fronts.fire.ap`에 둔다. 비워 둘 자리는 `A.clear`(= `js/world.js`의 `CLEAR`, `World.inClear`)에 넣으면 가로수·가로등·풀이 놓이지 않는다.
 - 풀·꽃·갈대: `js/life.js`의 `plantAt(x,z,gx,gz,h)` 하나가 심을지 정한다. 검사는 `DevTools.plants(반경, 간격)`.

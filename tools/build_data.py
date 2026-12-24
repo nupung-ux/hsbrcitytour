@@ -194,11 +194,11 @@ DECKS+=[[-590,461,-643,455,3],[-643,455,-651,454,8]]
 TOYS2+=[[13,-668,472,0],[13,-655,502,0],[13,-640,438,0],[13,-612,414,0],[13,-556,428,0],[13,-600,520,0],[12,-652,424,20],[12,-690,456,0],[12,-600,398,0],
   [13,-325,432,0],[13,-338,446,0],[13,-352,458,0],[13,-312,440,0],
   [14,-22,372,0],[14,-22,380,0],[14,-22,388,0],[14,-10,400,0],[14,0,400,0],[14,10,400,0],[12,-48,306,0],[12,-30,404,0],[12,-38,404,0],[5,-18.5,336,20],[5,-10.8,349.5,-8]]
-# 숲놀이터: 청록색 바닥에 모래색 얼룩, 나무 집 놀이대, 그네, 서쪽 데크와 정자
+# 숲놀이터: 나무 집 놀이대, 그네, 서쪽 데크와 정자(예전 드론 사진을 보고 놓은 것).
+# 38판(스카이뷰로 확인, docs/v38-survey.md 의 C2): 바닥은 모래·흙색이고 둘레에 밝은 회색 띠가 있다. 전에는 청록색 바닥에 모래색 얼룩으로 그렸는데
+# 그것은 모험놀이터의 모습이었던 것으로 보여 고쳤다. 놀이기구 종류는 조사에서도 확실하지 않아 그대로 두었다(더하지도 빼지도 않음)
 FP=Polygon(smooth([(85,457),(118,460),(150,465),(158,477),(150,494),(125,502),(100,498),(84,485),(80,469)]))
-G['grass'].append(FP.buffer(9));G['rubber2'].append(FP)
-G['sand']+=[_af.scale(Point(x_,z_).buffer(r_),1.5,1).intersection(FP.buffer(-1)) for x_,z_,r_ in [(98,470,3),(120,488,3.5),(140,474,3),(112,476,2.2),(134,490,2.5),(146,484,2)]]
-G['play']+=polys(LineString([(88,480),(102,484),(114,480),(126,482),(140,480),(152,478)]).buffer(1).intersection(FP))
+G['grass'].append(FP.buffer(9));G['plaza'].append(FP.buffer(1.5));G['sand'].append(FP)
 DECKS+=[[82,462,66,458,6]]
 TOYS2+=[[16,122,478,0],[1,100,488,0],[1,138,484,30],[1,108,466,0],[1,144,470,90],[3,70,452,0],[11,96,497,0],[11,130,500,0],[14,160,470,0]]
 # 보호수 마당(로렌하우스 맞은편): 지도 자료에 없어 드론 사진 두 장으로 자리를 어림했다
@@ -790,10 +790,21 @@ APT_OV=[dict(match=q['match'],**q['style']) for q in _ov('apartments.json').get(
 GRADE=[[q['half_width_m'],q['blend_m'],[v for pt in q['line'] for v in pt]] for q in _ov('terrain.json').get('road_grades',[])]
 BRIDGES=[{k:q[k] for k in ('id','a','b','depth_m','bottom_m','top_m','cap_m','tower') if k in q} for q in _ov('apartments.json').get('bridges',[])]
 LOW=[dict(zone=q['zone'],drop=q['drop_m'],shoulder=q['shoulder_m'],slope=q['slope_m']) for q in _ov('terrain.json').get('lowlands',[])]
+# 38판: 둥글게 올린 땅(모험놀이터의 모래 언덕). [x, z, 반지름, 높이]
+MOUNDS=[b for q in _ov('terrain.json').get('mounds',[]) for b in q['bumps']]
+# 올린 땅 위에서는 바닥 그림이 서로 겹치지 않게 아래 것을 도려낸다. 겹친 채로 땅이 굽으면, 그리는 순서가 '평평한 조각 먼저'라서
+# 아래 그림(잔디, 청록 바닥)의 굽은 조각이 위 그림(모래)의 평평한 조각을 덮어 버린다
+if MOUNDS:
+    _mz=unary_union([Point(b[0],b[1]).buffer(b[2]+6) for b in MOUNDS])
+    for i_,k_ in enumerate(ORDER):
+        if not any(p.intersects(_mz) for p in G[k_]): continue
+        up=[p for k2 in ORDER[i_+1:] for p in G[k2] if p.intersects(_mz)]
+        if not up: continue
+        U_=unary_union(up).buffer(0);G[k_]=[q for p in G[k_] for q in (polys(p.buffer(0).difference(U_)) if p.intersects(_mz) else [p])]
 DECKS=[dict(id=q['id'],line=q['line'],w=q['width_m']) for q in _ov('terrain.json').get('decks',[])]
 # 38판: 상가 간판에 쓰는 교육용 가상 상호(실제 가게 이름이 아니다. 간판 그림에만 쓴다)
 FAKESHOPS=[q['name'] for q in _ov('shop-signs.json').get('names',[])]
-D=dict(fakeShops=FAKESHOPS,aptOv=APT_OV,bridges=BRIDGES,grade=GRADE,low=LOW,decks=DECKS,r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,
+D=dict(mounds=MOUNDS,fakeShops=FAKESHOPS,aptOv=APT_OV,bridges=BRIDGES,grade=GRADE,low=LOW,decks=DECKS,r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,
  treeCell=CELL,treeN=M,trees=base64.b64encode(np.packbits(tm).tobytes()).decode(),street=STREET,treeK=TREEK,treeKN=M3,treeTypes=[dict(OVT['types'][k],key=k) for k in TTN] if OVT.get('types') else [],poi=PO,stops=BS,signals=SG,school=encpoly(sch),
  rlamps=RLAMP,bumps=BUMPS,fences=FEN,red=RED,medians=MED,sigV=SGV,sigP=SGP,crossCand=[[round(c['x']*10),round(c['z']*10),{'motorway':0,'big':1,'mid':2,'small':3}[c['road_kind']]] for c in XCAND],crossFree=[[o['at'][0],o['at'][1],o.get('radius_m',3)] for o in OVX.get('allow_unmarked',[])],landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
 json.dump(dict(note='정류장 자리 자료. tools/build_data.py가 OpenStreetMap에서 만든다. wait는 기다리는 자리, stop은 버스가 서는 차로 위의 점, heading_deg는 버스가 가는 방향(동쪽 0, 남쪽 90). 모양(지붕, 의자)은 거리뷰로 확인하지 못했다.',stops=sorted(BSJ,key=lambda b:b['id'])),open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','bus-stops.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
