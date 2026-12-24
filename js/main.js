@@ -84,15 +84,20 @@ $('btnView').onclick=()=>{view=(view+1)%3;C.pitch=view===2?.75:view?0:.2;$('btnV
 $('btnHome').onclick=()=>{go(START.x,START.z);C.yaw=0;toast('학교 교문으로 돌아왔어요');};
 /* 빠르기: 누를 때마다 걷기 → 달리기 → 쌩쌩 */
 const SP=[[4.5,'걷기','#i-sp1'],[11,'달리기','#i-sp2'],[30,'쌩쌩','#i-sp3']];let spI=1;
-$('btnSpeed').onclick=()=>{spI=(spI+1)%3;speed=SP[spI][0];$('spTxt').textContent=SP[spI][1];$('spIc').setAttribute('href',SP[spI][2]);};
+/* 37판: 단추를 '손가락이 닿는 순간'에 바로 듣는다.
+   휴대폰은 다른 손가락이 이미 화면(조이스틱)을 누르고 있으면 click 을 보내지 않아서, 움직이면서 점프·빠르기를 누를 수 없었다.
+   click 은 자판(엔터·스페이스)으로 누를 때를 위해 남겨 두고, 방금 손가락으로 처리한 것은 다시 하지 않는다 */
+function press(el,fn){let t=-1e9;el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;t=performance.now();fn(e);});
+  el.addEventListener('click',e=>{if(performance.now()-t<800)return;fn(e);});}
+press($('btnSpeed'),()=>{spI=(spI+1)%3;speed=SP[spI][0];$('spTxt').textContent=SP[spI][1];$('spIc').setAttribute('href',SP[spI][2]);});
 /* 캐릭터 행동: 점프는 따로, 앉기·인사·손 흔들기는 행동 단추를 누르면 펼쳐진다 */
 const sitBtn=$('actMenu').querySelector('[data-a=sit]');
 function hideActs(){$('actMenu').hidden=true;$('btnAct').setAttribute('aria-expanded',false);}
 function act(a){if(!on||!avatar||!avatar.act||typing())return;if(view===1){toast('캐릭터가 보이는 보기에서 할 수 있어요');return;}
   if(a==='sit')sitBtn.setAttribute('aria-pressed',avatar.act('sit'));else{if(avatar.sitting){avatar.act('sit',false);sitBtn.setAttribute('aria-pressed',false);}avatar.act(a);}}
-$('btnAct').onclick=()=>{const o=$('actMenu').hidden;$('actMenu').hidden=!o;$('btnAct').setAttribute('aria-expanded',o);};
-for(const b of $('actMenu').children)b.onclick=()=>{act(b.dataset.a);hideActs();b.blur();};
-$('btnJump').onclick=()=>{act('jump');$('btnJump').blur();};
+press($('btnAct'),()=>{const o=$('actMenu').hidden;$('actMenu').hidden=!o;$('btnAct').setAttribute('aria-expanded',o);});
+for(const b of $('actMenu').children)press(b,()=>{act(b.dataset.a);hideActs();b.blur();});
+press($('btnJump'),()=>{act('jump');$('btnJump').blur();});
 addEventListener('keydown',e=>{if(e.repeat)return;const a={Space:'jump',KeyC:'sit',KeyH:'bow',KeyG:'wave'}[e.code];if(a){e.preventDefault();act(a);}});
 let tt;function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,2600);}
 
