@@ -254,7 +254,7 @@ for o in OVR.get('ways',[]):
     if 'near' not in o: continue
     P_=Point(o['near'])
     for r in roads:
-        if r['ov'] is None and r['L'] is not None and r['k'] in o.get('kinds',[]) and r['L'].distance(P_)<3: r['ov']=o
+        if r['ov'] is None and r['L'] is not None and r['k'] in o.get('kinds',[]) and r['L'].distance(P_)<o.get('radius_m',3): r['ov']=o
 def _dir(L,d):
     p,q=L.interpolate(max(0,d-.5)),L.interpolate(min(L.length,d+.5));dx,dz=q.x-p.x,q.y-p.y;l=math.hypot(dx,dz) or 1
     return dx/l,dz/l
@@ -522,7 +522,7 @@ def _zone(xw,bs,jn,dw):
     return shapely.prepared.prep(unary_union(g)) if g else None
 import shapely.prepared
 _ZT=_zone(8,9,0,6.5);_ZF=_zone(5,7,-2.5,5);_ZL=_zone(4,4,-4,3)
-_ZFg=unary_union([p.buffer(5) for p in _xp]+[p.buffer(7) for p in _bs]+[p.buffer(d-2.5) for p,d in _jn]+[p.buffer(5) for p in _dw])
+_ZFg=unary_union([Point(c['x'],c['z']).buffer(math.hypot(c['r']['w']/2+.4,c['dep']/2+1.6)) for c in XWR]+[p.buffer(7) for p in _bs]+[p.buffer(d-2.5) for p,d in _jn]+[p.buffer(5) for p in _dw])
 _MFB=box(*OVZ['median_fence']['box']) if OVZ.get('median_fence') else None
 STT=defaultdict(set);RLAMP=[];FEN=[];RED=[];MED=[];_MD=[]
 _MCUT=unary_union([p.buffer(7) for p in _xp]+[p.buffer(d+2) for p,d in _jn])

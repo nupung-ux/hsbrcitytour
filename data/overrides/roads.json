@@ -150,9 +150,9 @@
    "id": "school-gate-road",
    "near": [
     28,
-    -58
+    -50
    ],
-   "radius_m": 40,
+   "radius_m": 6,
    "kinds": [
     "residential"
    ],
@@ -164,7 +164,7 @@
    "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄)",
    "streetview_date": "2026-09",
    "observed": "2차로, 교문 동쪽에 노란 횡단보도, 짙은 갈색 세로 살 울타리와 노란 판, 노란 신호등 기둥, 어린 가로수(간격 5~6m)",
-   "estimated": "붉은 포장은 다가가는 차로만 붉지만 길 폭 전체로 단순하게 그림, 울타리 범위",
+   "estimated": "붉은 포장은 다가가는 차로만 붉지만 길 폭 전체로 단순하게 그림, 울타리 범위(길 전체로 봄)",
    "confidence": "mid",
    "needs_check": true,
    "red_near_m": 22,
