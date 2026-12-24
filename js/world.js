@@ -427,6 +427,9 @@ function build(scene,ani,onStep){
   /* 건널목: 어린이보호구역 안은 노란 줄(표시 2) */
   /* 36판: 과속방지턱(조사한 자리만). 노랑·흰 빗금 */
   {const by=C('#eab93a');for(const b of D.bumps||[]){const x=b[0]/10,z=b[1]/10,a=b[2]*Math.PI/180,w=b[3]/10,ux=Math.cos(a),uz=Math.sin(a);let k=0;for(let o=-w/2+.35;o<w/2-.3;o+=.62,k++){const px=x-uz*o,pz=z+ux*o;ribbon('mark',[px-ux*1.6+uz*.45,pz-uz*1.6-ux*.45,px+ux*1.6-uz*.45,pz+uz*1.6+ux*.45],.46,k%2?cw:by,1,false);}}}
+  /* 38판 점자블록(꾸밈): 횡단보도 양 끝의 인도에 노란 띠. 끝 자리가 찻길이거나(가운데 섬) 막힌 곳이면 놓지 않는다. 실제 자리를 확인한 것은 아니다 */
+  {const ty=C('#e0b62e'),td=C('#c79d1f');for(const c of D.cross){const x=c[0]/10,z=c[1]/10,a=c[2]*Math.PI/180,w=c[3]/10,ux=Math.cos(a),uz=Math.sin(a),dp=Math.min((c[5]||40)/20,2.4)-.25;if(dp<.6||Math.hypot(x,z)>D.r+20)continue;
+      for(const sg of[-1,1]){const o=sg*(w/2+.62),px=x-uz*o,pz=z+ux*o;if(rawRoad(px,pz)||inBuilding(px,pz,0)||inWater(px,pz))continue;ribbon('mark',[px-ux*dp,pz-uz*dp,px+ux*dp,pz+uz*dp],.62,ty,1,false);ribbon('mark',[px-ux*dp,pz-uz*dp,px+ux*dp,pz+uz*dp],.08,td,1,false);}}}
   {const cx2=C('#eab93a');for(const c of D.cross){const x=c[0]/10,z=c[1]/10,a=c[2]*Math.PI/180,w=c[3]/10,ux=Math.cos(a),uz=Math.sin(a),dp=(c[5]||40)/20,col=c[4]&2?cx2:cw;for(let o=-w/2+.45;o<w/2-.25;o+=1){const px=x-uz*o,pz=z+ux*o;ribbon('mark',[px-ux*dp,pz-uz*dp,px+ux*dp,pz+uz*dp],.5,col,1,false);}
       /* 37판: 마주 보는 토막과의 사이(가운데 띠)에도 찻길 바닥과 줄무늬를 이어 그린다 */
       if(c[9]>D.cross.indexOf(c)){const b=D.cross[c[9]],bx=b[0]/10,bz=b[1]/10,bw=b[3]/10,dx=bx-x,dz=bz-z,sg=(-dx*uz+dz*ux)>0?1:-1,ac=Math.abs(-dx*uz+dz*ux),e0=w/2-.3,e1=ac-bw/2+.3,dq=Math.max(dp,(b[5]||40)/20);
