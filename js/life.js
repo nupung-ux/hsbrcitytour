@@ -57,7 +57,7 @@ window.Life={
       for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const gx=x0+i,gz=z0+j,h=rnd(gx,gz),x=(gx+rnd(gx+.5,gz))*S,z=(gz+rnd(gx,gz+.5))*S,d=Math.hypot(x-P.x,z-P.z);if(d>R||(d>24&&h>.55))continue;
         const cl=vn(x*.09,z*.09)*.6+vn(x*.31+7,z*.31)*.4;if(h>(cl-.3)*3.2)continue;
         if(W.blocked(x,z))continue;const wet=reed&&(W.blocked(x+3.5,z)||W.blocked(x-3.5,z)||W.blocked(x,z+3.5)||W.blocked(x,z-3.5))&&!W.inBuilding(x+3.5,z)&&!W.inBuilding(x-3.5,z)&&!W.inBuilding(x,z+3.5)&&!W.inBuilding(x,z-3.5)&&Math.hypot(x,z)<W.D.r-8;
-        const k=kindAt(x,z);if(k!=='park'&&k!=='grass'&&k!=='wood'&&!(wet&&(k===''||k==='resi'||k==='marsh')))continue;const nr=W.nearRoad(x,z,12);if(nr&&nr.d<nr.r.w/2+(nr.r.k<=4?3.6:1.1))continue;
+        const k=kindAt(x,z);if(k!=='park'&&k!=='grass'&&k!=='wood'&&!(wet&&(k===''||k==='resi'||k==='marsh')))continue;if(W.rawRoad(x,z))continue;const nr=W.nearRoad(x,z,12);if(nr&&nr.d<nr.r.w/2+(nr.r.k<=4?3.6:1.1))continue;   /* 35판: 찻길 위에는 풀이 나지 않는다 */
         const y=H(x,z),sx=(H(x+.5,z)-H(x-.5,z)),sz=(H(x,z+.5)-H(x,z-.5));if(Math.abs(sx)>.45||Math.abs(sz)>.45)continue;
         nv.set(-sx,1,-sz).normalize();q.setFromUnitVectors(up,nv);q2.setFromAxisAngle(up,h*40);q.multiply(q2);
         const fl=!wet&&k==='park'&&rnd(Math.floor(gx/6),Math.floor(gz/6))<.2&&h<.25,s=(.62+.5*rnd(gz,gx))*(.8+cl*.55);ps.set(x,y-.035*s,z);sc.set(s,s*(.85+.4*rnd(gx+2,gz)),s);mt.compose(ps,q,sc);
