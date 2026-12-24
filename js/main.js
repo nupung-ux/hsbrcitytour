@@ -125,8 +125,12 @@ function sizeLabels(){for(const s of spr.values())if(s.visible){const d=s.positi
 
 /* 이동 */
 function free(x,z){if(!W.blocked(x,z))return[x,z];const r=W.nearRoad(x,z,250,o=>o.k!==0);if(r&&!W.blocked(r.x,r.z))return[r.x,r.z];for(let d=2;d<200;d+=3)for(let a=0;a<12;a++){const u=x+Math.cos(a*.5236)*d,v=z+Math.sin(a*.5236)*d;if(!W.blocked(u,v))return[u,v];}return[START.x,START.z];}
-/* 찻길 위에 내려앉지 않게 가장 가까운 길가로 옮긴다 */
-function curb(q){if(!W.onRoad(q[0],q[1]))return q;for(let d=1.5;d<40;d+=1.5)for(let a=0;a<16;a++){const u=q[0]+Math.cos(a*.3927)*d,v=q[1]+Math.sin(a*.3927)*d;if(!W.blocked(u,v)&&!W.onRoad(u,v))return[u,v];}return q;}
+/* 찻길 위에 내려앉지 않게 가장 가까운 길가로 옮긴다.
+   37판: 횡단보도 위, 그리고 오가는 두 찻길 사이의 가운데 띠(찻길 한가운데)에도 내려앉지 않는다 */
+const midRoad=(x,z)=>{for(let a=0;a<8;a++){const cx=Math.cos(a*.3927),cz=Math.sin(a*.3927);let p=0,n=0;for(let d=1;d<=11;d+=1){if(!p&&W.rawRoad(x+cx*d,z+cz*d))p=1;if(!n&&W.rawRoad(x-cx*d,z-cz*d))n=1;if(p&&n)return true;}}return false;};
+function curb(q){if(!W.rawRoad(q[0],q[1])&&!midRoad(q[0],q[1]))return q;let fb=null;
+  for(let d=1.5;d<60;d+=1.5)for(let a=0;a<16;a++){const u=q[0]+Math.cos(a*.3927)*d,v=q[1]+Math.sin(a*.3927)*d;if(W.blocked(u,v)||W.rawRoad(u,v))continue;if(!midRoad(u,v))return[u,v];if(!fb)fb=[u,v];}
+  return fb||q;}
 function go(x,z){const q=curb(free(x,z));P.x=q[0];P.z=q[1];P.y=W.hillAt(P.x,P.z);snap=true;tick=0;}
 let snap=true,tick=0,edge=0;
 const cp=new T.Vector3(),look=new T.Vector3();let roadT=0,beaconT=0;const beacon=new T.Mesh(new T.CylinderGeometry(1.1,1.1,26,16,1,true),new T.MeshBasicMaterial({color:0x35d06a,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,fog:false}));beacon.geometry.translate(0,13,0);beacon.visible=false;beacon.renderOrder=5;scene.add(beacon);
