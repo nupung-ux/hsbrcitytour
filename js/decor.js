@@ -49,7 +49,7 @@ window.Decor={fake:true,
         const x=ex+enx*4.6+tx*7.2,z=ez+enz*4.6+tz*7.2;if(rnd(ex,ez)<.75&&clear(x,z,1.5))put('rack',x,z,yaw,1);}}
     /* 단지 안 산책로: 벤치와 보안등을 띄엄띄엄(실제 자료에 벤치나 가로등이 있는 곳 가까이는 비운다) */
     const D=W.D,real=(l,x,z,r)=>{for(const o of l)if(Math.abs(o[0]/10-x)<r&&Math.abs(o[1]/10-z)<r)return true;return false;};
-    for(const r of W.roads){if(r.k<5||r.k>7||r.br||P.x<r.b[0]-R||P.x>r.b[2]+R||P.z<r.b[1]-R||P.z>r.b[3]+R)continue;const p=r.p;let acc=rnd(p[0],p[1])*20;
+    for(const r of W.roads){if(r.k<5||r.k>7||r.br||r.deck||P.x<r.b[0]-R||P.x>r.b[2]+R||P.z<r.b[1]-R||P.z>r.b[3]+R)continue;const p=r.p;let acc=rnd(p[0],p[1])*20;
       for(let i=0;i+3<p.length;i+=2){const a=p[i],c=p[i+1],l=Math.hypot(p[i+2]-a,p[i+3]-c);if(l<.5){continue;}const dx=(p[i+2]-a)/l,dz=(p[i+3]-c)/l;
         for(let t=(24-acc%24)%24;t<l;t+=24){const k=Math.round((acc+t)/24),x0=a+dx*t,z0=c+dz*t;if(Math.hypot(x0-P.x,z0-P.z)>R||Life.kindAt(x0,z0)!=='resi')continue;const sd=k%2?1:-1,o=r.w/2+.9;
           if(k%2===0){const x=x0-dz*o*sd,z=z0+dx*o*sd;if(!W.blocked(x,z)&&!W.onRoad(x,z)&&!real(D.lamps,x,z,14))put('lamp',x,z,0,1);}

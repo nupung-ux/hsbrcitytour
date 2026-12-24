@@ -159,3 +159,4 @@
 - 길 높이 보정: `data/overrides/terrain.json`의 `road_grades` → `D.grade` → `js/world.js`의 `GRADE`.
 - 축대 설정(`building-sites.json`의 `wall`)에 `look:'stone'`(크림색 돌무늬), `net_zone`(그물 범위), `fence:'green'`이 더해졌다.
 - 차(`js/cars.js`) 37판 손질: `r.ix`(길 한가운데에서 다른 길을 가로지르는 자리, init에서 찾음)와 그 자리의 양보 규칙, `spawn`이 길 끝 34m·가로지르는 자리 30m 안을 피함, 노란불은 `Traffic.get(c).vr`(노란불이 끝날 때까지 남은 초)로 판단, 가로로 선 차는 `carx`로 따로 세어 40초 뒤에야 밀고 나감.
+- 낮은 땅과 데크: `data/overrides/terrain.json`의 `lowlands`(테두리, 깊이, 찻길 옆 폭, 비탈 폭) → `D.low` → `js/world.js`의 `lowAt`(GRADE 격자에 더함), 둑에 걸린 물길 끊기(`CULV`). `decks`(선, 폭) → `D.decks` → `mkDeck`·`deckAt`(데크 위 높이; `hillAt`이 먼저 본다)·`deckBuild`(널, 난간, 기둥, 계단 디딤판, 물 나오는 문). 낮은 땅에 걸친 계단 길(k 8)은 자동으로 디딤판이 된다. 데크·계단이 된 길은 `r.deck`.
