@@ -99,7 +99,7 @@ def ground(t):
     if u in('industrial',): return 'indus'
     if u in('commercial','retail'): return 'comm'
     if u=='residential': return 'resi'
-ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','rubber','rubberD','rubber2','rubberR','sand','play','deck','pitch','water','marsh','isle']
+ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','pave','paveD','rubber','rubberD','rubber2','rubberR','sand','play','deck','pitch','water','marsh','isle']
 G=defaultdict(list)
 for i,t,p in SH:
     k=None if 'building' in t or t.get('tunnel') in('yes','culvert') or t.get('location')=='underground' else ground(t)
@@ -339,7 +339,7 @@ for r in roads:
         if r['n']:
             if r['n'] not in nidx: nidx[r['n']]=len(names);names.append(r['n'])
             ni=nidx[r['n']]
-        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0)|(32 if (r['ov'] or {}).get('sidewalk_color')=='brick' else 0),round(r['gap']*10)])
+        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0)|(32 if (r['ov'] or {}).get('sidewalk_color')=='brick' else 0)|(64 if (r['ov'] or {}).get('sidewalk_left_color')=='dark' else 0)|(128 if (r['ov'] or {}).get('sidewalk_right_color')=='dark' else 0),round(r['gap']*10)])
 cgeo=[(L.buffer(r['w']/2,cap_style=2),r) for L,r in roadg if r['k'] in CAR]
 wgeo=[(L.buffer(r['w']/2+.3,cap_style=2),r) for L,r in roadg]
 WT=STRtree([g for g,_ in wgeo])
@@ -674,6 +674,61 @@ for L,r in roadg:
                     while d<q.length-3 and not kf:
                         p_=q.interpolate(d);d+=9
                         if mw>=1.2: STT[ti].add((round(p_.x),round(p_.y)))
+# ---------- 38판(3차): 학교 둘레 — 거리뷰 조사(docs/v38-survey.md 4차의 S1~S4)대로 ----------
+# 돌담은 넓은 잔디 없이 걷는 길 바로 뒤에 붙어 있다. 학교 터(돌담 자리)는 지도 자료 그대로 두고(선생님 말씀), 인도와 돌담 사이를
+# '돌담 발치의 적갈색 블록 길 + 받침대 댄 어린 나무를 심은 좁은 풀 띠'로 채운다. 남동 모퉁이와 동쪽 들머리 앞은 통째로 포장한다.
+# 폭은 지도 자료의 간격을 따른 것이라 실제(울타리에서 돌담까지 4~5걸음)보다 넓다(어림).
+def _foot(L,r,ex=0):
+    h=r['w']/2;return unary_union([L.buffer(h+r['sr']+ex,single_sided=True),L.buffer(-(h+r['sl']+ex),single_sided=True),L.buffer(h)])
+_y0=max(polys(sch.difference(unary_union([L.buffer(r['w']/2+3.6) for L,r in roadg if r['k'] in CAR and L.distance(sch)<20 and r['k']!='service']))),key=lambda p:p.area).simplify(.5)
+_SCH=[q for q in _ov('building-sites.json').get('sites',[]) if q.get('id')=='school'][0]
+_SE=_SCH.get('side_entrance');SIDEGATE=None
+_RF=unary_union([_foot(L,r) for L,r in roadg if r['k'] in CAR and r['k']!='service' and L.distance(_y0)<40]).buffer(.05)
+_GAP=_y0.buffer(13.5).difference(_y0).difference(_RF).intersection(box(-60.4,20,130,130)).intersection(_RF.buffer(9.6))
+# 지도 자료에는 학교 담 앞을 따라가는 자전거·보행 겸용길이 따로 그려져 있다(남쪽은 인도 바로 뒤, 동쪽은 인도 안쪽). 그 길은 그대로 두고 그 뒤를 채운다.
+# 남쪽: 그 길(조사의 '짙은 회색 포장 띠'로 봄) → 좁은 풀 띠(어린 나무) → 적갈색 블록 띠 1.4m → 돌담. 동쪽: 인도 → 풀 띠(어린 나무) → 적갈색 블록 띠 2.3m → 돌담
+_CYC=unary_union([L.buffer(r['w']/2) for L,r in roadg if r['k'] not in CAR and r['k']!='steps' and L.distance(_y0)<14 and L.length>20]).buffer(.05)
+_SOUTH=box(-61,100.5,8,112)
+_BAND=unary_union([_y0.buffer(1.4).difference(_y0).intersection(_SOUTH),_y0.buffer(2.3).difference(_y0).difference(_SOUTH)]).intersection(_GAP).difference(_CYC)
+_CORN=_GAP.intersection(Point(13,99).buffer(15))
+_FORE=Polygon()
+if _SE:
+    # 동쪽 계단 들머리: 터 테두리에서 at 에 가장 가까운 자리. 계단은 js/world.js 가 그 자리에서 안쪽으로 width×depth 만큼 파서 넣는다(터의 테두리 자체는 그대로)
+    _ex=_y0.exterior;_s=_ex.project(Point(_SE['at']));_m=_ex.interpolate(_s);_a=_ex.interpolate(_s-1);_b=_ex.interpolate(_s+1)
+    _ux,_uz=_b.x-_a.x,_b.y-_a.y;_l=math.hypot(_ux,_uz);_ux/=_l;_uz/=_l;_nx,_nz=-_uz,_ux      # (_nx,_nz): 테두리에 수직
+    if not _y0.contains(Point(_m.x+_nx*2,_m.y+_nz*2)): _nx,_nz=-_nx,-_nz                      # 터 안쪽을 보게
+    _w,_d=_SE['width_m'],_SE['depth_m'];_h=_w/2
+    SIDEGATE=dict(x=round(_m.x,2),z=round(_m.y,2),ux=round(_ux,4),uz=round(_uz,4),nx=round(_nx,4),nz=round(_nz,4),w=_w,d=_d,lift=_SE.get('lift_tower'),door=_SE.get('small_door'))
+    _FORE=_GAP.intersection(Point(_m.x-_nx*2,_m.y-_nz*2).buffer(_SE.get('forecourt_m',11)))
+G['pave']+=[q for g_ in (_BAND,_CORN,_FORE) for q in polys(g_) if q.area>1]
+# 풀 띠의 어린 나무(받침대): 돌담 발치 길 바로 바깥에 7.5m쯤마다
+_STRIP=_GAP.difference(_BAND.buffer(.02)).difference(_CORN).difference(_FORE).difference(_CYC)
+_ti=TTN.index('school') if 'school' in TTN else 0;_SCHTREE=[]
+for _off,_sel,_mg in ((3.5,None,.7),(1.8,_SOUTH,.15)):      # 동쪽은 담에서 3.5m, 남쪽은 1.8m(좁은 풀 띠의 가운데)
+    _tl=_y0.buffer(_off).exterior;_d=3.0
+    while _d<_tl.length:
+        _p=_tl.interpolate(_d);_d+=7.5
+        if (_sel is None)==(not _SOUTH.contains(_p)) and _STRIP.buffer(-_mg).contains(_p): _SCHTREE.append((round(_p.x,1),round(_p.y,1)))
+for _t in _SCHTREE: STT[_ti].add((round(_t[0]),round(_t[1])))
+# 남동 모퉁이: 담 발치의 노란 상자 하나, 횡단보도 앞의 큰 그늘막 하나(자리는 어림)
+SCHPROPS=[]
+if not _CORN.is_empty:
+    _c=_y0.exterior.interpolate(_y0.exterior.project(Point(12,99.5)));SCHPROPS.append(['ybox',round(_c.x+.5,1),round(_c.y+.6,1),45])
+    SCHPROPS.append(['shade',21.5,100.0,0])
+# 유치원 동쪽 정원(S4): 완만한 잔디 정원, 굽은 밝은 회색 산책길, 긴 의자, 북쪽 네거리 쪽의 어두운 지붕 쉼터. 자리와 모양은 모두 어림
+_GD=_SCH.get('east_garden');_SBEN=[]
+if _GD:
+    _pp=[tuple(v) for v in _GD['path']]
+    for _ in range(2):      # 열린 선을 둥글게(양 끝은 그대로)
+        _q=[_pp[0]]
+        for a_,b_ in zip(_pp,_pp[1:]): _q+=[(a_[0]*.75+b_[0]*.25,a_[1]*.75+b_[1]*.25),(a_[0]*.25+b_[0]*.75,a_[1]*.25+b_[1]*.75)]
+        _pp=_q+[_pp[-1]]
+    _pl=LineString(_pp)
+    G['plaza']+=polys(_pl.buffer(_GD.get('path_w',1.8)/2,cap_style=1).difference(_y0.buffer(.3)).difference(_RF))
+    for x_,z_,y_ in _GD.get('benches',[]): _SBEN.append([round(x_*10),round(z_*10),y_])
+    for x_,z_ in _GD.get('trees',[]): STT[TTN.index('civic') if 'civic' in TTN else 0].add((round(x_),round(z_)))
+    if _GD.get('shelter'): EXTRA['toys'].append([3,_GD['shelter'][0],_GD['shelter'][1],0])
+print('학교 둘레: 돌담 발치 길',round(_BAND.area),'모퉁이',round(_CORN.area),'들머리 앞',round(_FORE.area),'풀 띠',round(_STRIP.area),'나무',len(_SCHTREE),'들머리',SIDEGATE)
 ST_=sorted(set().union(*STT.values())) if STT else []
 STREET=[]
 for ti in sorted(STT):
@@ -742,6 +797,7 @@ for L,r in roadg:
             else: LAMP.append([round(x*10),round(z*10)])
         d+=24;n+=1
 
+BEN+=_SBEN
 # ---------- 이름표 ----------
 PO=[]
 def poi(k,n,x,z,h):
@@ -817,7 +873,7 @@ print('주요 장소',KEY)
 gx,gz=(127.13955-LON0)*KX,-(37.18262-LAT0)*KZ
 yard=max(polys(sch.difference(unary_union([L.buffer(r['w']/2+3.6) for L,r in roadg if r['k'] in CAR and L.distance(sch)<20 and r['k']!='service']))),key=lambda p:p.area).simplify(.5)
 q=yard.exterior.interpolate(yard.exterior.project(Point(gx,gz)))
-D['fence']=enc(list(yard.exterior.coords));D['gate']=[round(q.x,1),round(q.y,1)]
+D['fence']=enc(list(yard.exterior.coords));D['gate']=[round(q.x,1),round(q.y,1)];D['sideGate']=SIDEGATE;D['schProps']=SCHPROPS;D['pathDark']=[q['box'] for q in _ov('roads.json').get('path_looks',[]) if q.get('color')=='dark']
 print('담장',[(round(a),round(b)) for a,b in yard.exterior.coords],'문',D['gate'],'담장과 건물 사이',[round(yard.exterior.distance(b['p']),1) for b in B if b['k']=='mine'])
 # 35판: 따로 정한 건물 터(data/overrides/building-sites.json)
 try:

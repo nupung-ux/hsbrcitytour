@@ -32,10 +32,7 @@
   {
    "id": "sinricheon5gil-junction-south",
    "osm_way": "966200334",
-   "range_m": [
-    0,
-    148
-   ],
+   "range_m": [0, 148],
    "name": "동탄신리천로5길(큰길 교차로~학교 남동 교차로)",
    "lanes": 4,
    "lanes_forward": 2,
@@ -43,16 +40,7 @@
    "sidewalk_right_m": 3.0,
    "fence": true,
    "school_zone": true,
-   "red_pavement_m": [
-    [
-     24,
-     62
-    ],
-    [
-     120,
-     148
-    ]
-   ],
+   "red_pavement_m": [[24, 62], [120, 148]],
    "tree_type": "street_new",
    "tree_spacing_m": 8,
    "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
@@ -66,10 +54,7 @@
   {
    "id": "sinricheon5gil-school-east",
    "osm_way": "966200334",
-   "range_m": [
-    148,
-    331
-   ],
+   "range_m": [148, 331],
    "name": "동탄신리천로5길(학교 동쪽)",
    "lanes": 4,
    "lanes_forward": 2,
@@ -77,12 +62,7 @@
    "sidewalk_right_m": 3.0,
    "fence": true,
    "school_zone": true,
-   "red_pavement_m": [
-    [
-     148,
-     168
-    ]
-   ],
+   "red_pavement_m": [[148, 168]],
    "tree_type": "street_new",
    "tree_spacing_m": 8,
    "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
@@ -96,10 +76,7 @@
   {
    "id": "school-south-road-mouth",
    "osm_way": "966200346",
-   "range_m": [
-    0,
-    64
-   ],
+   "range_m": [0, 64],
    "name": "학교 남쪽 길(교차로 들머리)",
    "lanes": 3,
    "lanes_forward": 1,
@@ -107,29 +84,22 @@
    "sidewalk_right_m": 0.9,
    "fence": true,
    "school_zone": true,
-   "red_pavement_m": [
-    [
-     10,
-     50
-    ]
-   ],
+   "red_pavement_m": [[10, 50]],
    "tree_type": "street_new",
    "tree_spacing_m": 10,
    "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
    "streetview_date": "2026-09",
-   "observed": "교차로 들머리에 붉은 포장과 넓어진 차로",
-   "estimated": "차로 수 3, 인도 폭",
+   "observed": "교차로 들머리에 붉은 포장과 넓어진 차로 / 38판(두 번째 조사, 로드뷰 2026년 9월): 학교 쪽에도 걷는 길이 있다. 찻길에서부터 회색 경계석, 검은 울타리, 짙은 회색 포장 띠(약 2걸음), 좁은 잔디 띠(받침대 댄 어린 나무), 적갈색 블록 띠, 돌담",
+   "estimated": "차로 수 3, 인도 폭. 38판: 학교 쪽 인도(0.9m)와 그 뒤의 자전거·보행 겸용길(지도 자료, 폭 2.4m)을 조사의 '짙은 회색 포장 띠'로 보고 짙은 회색으로 그렸다. 그 띠가 인도인지 자전거길인지는 확실하지 않고, 폭은 실제(약 2걸음)보다 넓다",
    "confidence": "mid",
    "needs_check": true,
-   "sidewalk_color": "brick"
+   "sidewalk_color": "brick",
+   "sidewalk_right_color": "dark"
   },
   {
    "id": "school-south-road",
    "osm_way": "966200346",
-   "range_m": [
-    64,
-    256
-   ],
+   "range_m": [64, 256],
    "name": "학교 남쪽 길(학교·행정복지센터 사이)",
    "lanes": 2,
    "sidewalk_left_m": 2.6,
@@ -140,18 +110,16 @@
    "tree_spacing_m": 8,
    "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
    "streetview_date": "2026-09",
-   "observed": "2차로, 가운데 노란 실선, 북쪽(학교)은 인도가 거의 없고 옹벽, 남쪽은 벽돌색 인도, 양쪽 울타리와 노란 판, 북쪽 옹벽 앞 어린 가로수",
-   "estimated": "인도 폭, 울타리 범위",
+   "observed": "2차로, 가운데 노란 실선, 북쪽(학교)은 인도가 거의 없고 옹벽, 남쪽은 벽돌색 인도, 양쪽 울타리와 노란 판, 북쪽 옹벽 앞 어린 가로수 / 38판(두 번째 조사, 로드뷰 2026년 9월): 학교 쪽에도 걷는 길이 있다. 찻길에서부터 회색 경계석, 검은 울타리, 짙은 회색 포장 띠(약 2걸음), 좁은 잔디 띠(받침대 댄 어린 나무), 적갈색 블록 띠, 돌담",
+   "estimated": "인도 폭, 울타리 범위. 38판: 학교 쪽 인도(0.9m)와 그 뒤의 자전거·보행 겸용길(지도 자료, 폭 2.4m)을 조사의 '짙은 회색 포장 띠'로 보고 짙은 회색으로 그렸다. 그 띠가 인도인지 자전거길인지는 확실하지 않고, 폭은 실제(약 2걸음)보다 넓다",
    "confidence": "high",
    "needs_check": true,
-   "sidewalk_color": "brick"
+   "sidewalk_color": "brick",
+   "sidewalk_right_color": "dark"
   },
   {
    "id": "school-gate-road",
-   "near": [
-    28,
-    -50
-   ],
+   "near": [28, -50],
    "radius_m": 6,
    "kinds": [
     "residential"
@@ -195,6 +163,18 @@
    "median_m": 3.2,
    "sidewalk_color": "brick",
    "fence_in_zone": true
+  }
+ ],
+ "path_looks": [
+  {
+   "id": "school-south-dark-band",
+   "box": [-62, 100, 12, 109],
+   "color": "dark",
+   "source": "두 번째 조사(카카오맵 로드뷰 2026년 9월). docs/v38-survey.md 4차의 S1",
+   "observed": "학교 남쪽 길의 학교 쪽: 검은 울타리 바로 뒤에 짙은 회색 포장 띠(약 2걸음)",
+   "estimated": "지도 자료의 자전거·보행 겸용길을 그 띠로 봄. 구역(box) 안에 가운데가 든 마디만 짙은 회색으로 그려서, 긴 마디는 구역 밖(중학교 앞)까지 짙은 회색이 된다",
+   "confidence": "mid",
+   "needs_check": true
   }
  ]
 }
