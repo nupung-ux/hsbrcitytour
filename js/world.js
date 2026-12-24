@@ -715,6 +715,111 @@ function scenery(scene,X){
   /* 숲의 높낮이: 넓게 퍼지는 잡음으로 자리마다 키를 달리해서 숲 윗선이 고르지 않게 한다 */
   const vnz=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return(rand(i,j)*(1-u)+rand(i+1,j)*u)*(1-v)+(rand(i,j+1)*(1-u)+rand(i+1,j+1)*u)*v;};
   const setI=(o,tx,y,tz,k,r,h,lean)=>{ps.set(tx,y,tz);sc.set(k*(.88+.28*rand(tx+5,tz)),k*(.9+.24*h),k*(.88+.28*rand(tx,tz+5)));q.setFromAxisAngle(up,r*6.28);q2.setFromAxisAngle(xa,lean);q.multiply(q2);mt.compose(ps,q,sc);if(o.a)o.a.setMatrixAt(o.n,mt);o.b.setMatrixAt(o.n,mt);const t=o.tint(h);o.b.setColorAt(o.n++,col.setRGB(t[0],t[1],t[2]));};
+  /* ===== 35판: 나무의 거리별 모양(LOD)을 한 그루 한 그루 이어지게 한다 =====
+     - 나무마다 자리에서 정해지는 고유한 값(수종 모형, 키, 폭, 돌린 각, 잎 색)을 한 번만 셈해 100m 칸마다 적어 둔다. 가까이서든 멀리서든 같은 값을 쓴다.
+     - 먼 나무는 그 수종 모형을 미리 찍어 둔 그림(옆에서 본 그림 3장과 위에서 본 그림 1장)을 세워서 그린다. 그래서 소나무는 멀리서도 소나무다.
+     - 정밀 모형과 먼 그림은 거리에 따라 점점이(점묘) 바뀐다. 두 쪽이 같은 점 무늬를 반대로 써서 겹치거나 비지 않는다. 바뀌는 거리는 나무마다 ±5m 다르다.
+       바뀌는 정도는 화면 프로그램(셰이더)이 프레임마다 거리로 셈하므로, 목록을 다시 짜는 때(5m 움직일 때)와 상관없이 부드럽다.
+     - 목록은 둘로 나눠 다시 짠다: 가까운 9칸(정밀 모형과 가까운 그림)은 5m마다, 먼 칸은 100m 칸을 넘어갈 때만.
+     - 정밀 모형은 가까운 나무부터 삼각형 예산만큼 쓴다. 예산이 모자라면 바뀌는 거리(B)를 줄인다(바로 앞 나무가 간소해지지 않는다). */
+  if(TM){
+    const FW=4,MG=7,STEP=5,ROWS=det.length,TS=256,uL={value:new T.Vector4(0,0,50,620)};
+    const lodFade=(m,mode)=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';
+      m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);sh.uniforms.uL=uL;const o=mode===0?'+aO':mode===1?'+aI.y':'';
+        sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec4 uL;varying float vF;'+(mode===0?'attribute float aO;':mode===1?'attribute vec3 aI;':''))
+          .replace('#include <project_vertex>',`#include <project_vertex>
+  #ifdef USE_INSTANCING
+  {float dL=distance(instanceMatrix[3].xz,uL.xy),sL=smoothstep(uL.z${o}-${FW}.,uL.z${o}+${FW}.,dL);
+   ${mode===1?'vF=sL*(1.-smoothstep(uL.w-45.,uL.w-5.,dL));if(aI.z>.5)vF*=1.-smoothstep(270.,310.,dL);':'vF=1.-sL;'}
+   if(vF<=0.)gl_Position=vec4(2.,2.,2.,1.);}
+  #else
+  vF=1.;
+  #endif`);
+        if(mode===1)sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.y=(vMapUv.y+aI.x)/'+ROWS+'.;\n#endif');
+        sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vF;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  if(vF<1.){float dn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(${mode===1?'dn<1.-vF':'dn>=vF'})discard;}`);};
+      m.customProgramCacheKey=()=>pk+'lod'+mode;return m;};
+    /* 정밀 모형: 그루마다 '바뀌는 거리의 차이'를 따로 받도록 꼴을 새로 묶는다(점 자료는 그대로 함께 쓴다) */
+    const wrap=(g,at)=>{const n=new T.BufferGeometry();for(const k in g.attributes)n.setAttribute(k,g.attributes[k]);n.setIndex(g.index);n.boundingSphere=g.boundingSphere;n.boundingBox=g.boundingBox;n.setAttribute('aO',at);return n;};
+    det.forEach((o,i)=>{o.i=i;o.max=260;o.ao=new T.InstancedBufferAttribute(new Float32Array(o.max),1);o.ao.setUsage(T.DynamicDrawUsage);
+      for(const k of['a','b']){const old=o[k];if(!old)continue;scene.remove(old);const m=new T.InstancedMesh(wrap(old.geometry,o.ao),lodFade(old.material,0),o.max);m.frustumCulled=false;m.count=0;m.castShadow=true;m.receiveShadow=true;scene.add(m);o[k]=m;old.dispose&&old.dispose();}
+      /* 이 모형이 차지하는 폭과 높이(먼 그림의 크기) */
+      let R2=0,H=0;for(const g of[o.a&&o.a.geometry,o.b.geometry])if(g){const p=g.attributes.position;for(let k=0;k<p.count;k++){R2=Math.max(R2,p.getX(k)**2+p.getZ(k)**2);H=Math.max(H,p.getY(k));}}o.R=Math.sqrt(R2)*1.02;o.H=H*1.02;});
+    under.forEach(o=>{o.max=150;for(const k of['a','b']){const old=o[k];if(!old)continue;scene.remove(old);const m=new T.InstancedMesh(old.geometry,lodFade(old.material,2),o.max);m.frustumCulled=false;m.count=0;m.castShadow=true;m.receiveShadow=true;scene.add(m);o[k]=m;old.dispose&&old.dispose();}});
+    /* 먼 그림을 세울 판: 옆 그림 3장(0, 60, 120도)과 위 그림 1장. 가로 좌표는 -1..1, 높이는 0..1 (그루마다 모형의 폭과 높이로 늘인다) */
+    const ig=(far)=>{const P=[],U=[],N=[],I=[],quad=(a,b,c,d,col)=>{const n=P.length/3;P.push(...a,...b,...c,...d);U.push(col/4,0,(col+1)/4,0,(col+1)/4,1,col/4,1);I.push(n,n+1,n+2,n,n+2,n+3);};
+      for(let k=0;k<3;k++){const a=k*Math.PI/3,c=Math.cos(a),s=Math.sin(a);quad([-c,0,-s],[c,0,s],[c,1,s],[-c,1,-s],k);}
+      quad([-1,.6,1],[1,.6,1],[1,.6,-1],[-1,.6,-1],3);if(!far)quad([-.8,.8,.8],[.8,.8,.8],[.8,.8,-.8],[-.8,.8,-.8],3);   /* 위에서 내려다볼 때 보이는 잎 */
+      for(let i=0;i<P.length;i+=3){const a=P[i],b=(P[i+1]-.5)*1.1+.45,c=P[i+2],l=Math.hypot(a,b,c)||1;N.push(a/l,b/l,c/l);}
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);return g;};
+    const atlas=new T.DataTexture(new Uint8Array(4),1,1);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4;atlas.magFilter=T.LinearFilter;atlas.minFilter=T.LinearMipmapLinearFilter;atlas.generateMipmaps=true;
+    const imat=()=>lodFade(GX.foliage(new T.MeshLambertMaterial({map:atlas,alphaTest:.33,side:T.DoubleSide}),true),1),
+      dmat=()=>lodFade(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:atlas,alphaTest:.33,side:T.DoubleSide}),1);
+    const imp=(cap,farTier)=>{const g=ig(farTier),ai=new T.InstancedBufferAttribute(new Float32Array(cap*3),3);ai.setUsage(T.DynamicDrawUsage);g.setAttribute('aI',ai);const m=new T.InstancedMesh(g,imat(),cap);m.frustumCulled=false;m.count=0;m.castShadow=!farTier;m.receiveShadow=true;m.customDepthMaterial=dmat();m.visible=false;m.setColorAt(0,col.setRGB(1,1,1));scene.add(m);return{m,ai,n:0,cap};};
+    const impN=imp(2600,false),impF=imp(6500,true);
+    /* 먼 그림 굽기: 수종 모형을 빛 없이(바탕색만) 옆에서 3번, 위에서 1번 찍어 한 장에 모은다. 잎 그림이 다 읽힌 뒤에 한 번만 한다 */
+    let baked=false;
+    const bake=()=>{const gl=window.World&&World.gl;if(!gl)return;for(const o of det){const t=o.b.material.map,bt=o.a&&o.a.material.map;if(!t||!t.image||!t.image.complete||!t.image.naturalWidth||!t.version||(bt&&(!bt.image||!bt.image.complete||!bt.version)))return;}
+      const rt=new T.WebGLRenderTarget(TS,TS,{depthBuffer:true}),sc2=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,0,.1,200),cv=document.createElement('canvas');cv.width=TS*4;cv.height=TS*ROWS;const cx=cv.getContext('2d'),buf=new Uint8Array(TS*TS*4),img=cx.createImageData(TS,TS);
+      const oldT=gl.getRenderTarget(),oldC=gl.getClearColor(new T.Color()),oldA=gl.getClearAlpha(),s2l=new Float32Array(256);for(let i=0;i<256;i++){const v=i/255;s2l[i]=v<=.0031308?v*12.92*255:(1.055*Math.pow(v,1/2.4)-.055)*255;}
+      for(const o of det){const lm2=new T.MeshBasicMaterial({map:o.b.material.map,alphaTest:.35,side:T.DoubleSide,vertexColors:true,color:new T.Color(.9,.9,.9)}),ml=new T.Mesh(o.b.geometry,lm2);ml.frustumCulled=false;sc2.add(ml);let mb=null,bm2=null;
+        if(o.a){const c=o.a.material.color;bm2=new T.MeshBasicMaterial({map:o.a.material.map,vertexColors:true,color:new T.Color(c.r/1.3*.52,c.g/1.42*.52,c.b/1.04*.52)});mb=new T.Mesh(o.a.geometry,bm2);mb.frustumCulled=false;sc2.add(mb);}
+        for(let v=0;v<4;v++){if(v<3){const a=v*Math.PI/3,nx=-Math.sin(a),nz=Math.cos(a);cam.left=-o.R;cam.right=o.R;cam.bottom=0;cam.top=o.H;cam.up.set(0,1,0);cam.position.set(nx*60,0,nz*60);cam.lookAt(0,0,0);cam.position.set(nx*60,0,nz*60);}
+          else{cam.left=-o.R;cam.right=o.R;cam.bottom=-o.R;cam.top=o.R;cam.up.set(0,0,-1);cam.position.set(0,90,0);cam.lookAt(0,0,0);}
+          cam.updateProjectionMatrix();cam.updateMatrixWorld(true);gl.setRenderTarget(rt);gl.setClearColor(0x4b6a34,0);gl.clear();gl.render(sc2,cam);gl.readRenderTargetPixels(rt,0,0,TS,TS,buf);
+          /* 찍힌 값은 선형 빛이므로 그림 색(sRGB)으로 바꾸고, 위아래를 뒤집어 한 장에 붙인다 */
+          const d=img.data;for(let y=0;y<TS;y++){const s=(TS-1-y)*TS*4,t=y*TS*4;for(let x=0;x<TS*4;x+=4){d[t+x]=s2l[buf[s+x]];d[t+x+1]=s2l[buf[s+x+1]];d[t+x+2]=s2l[buf[s+x+2]];d[t+x+3]=buf[s+x+3];}}
+          cx.putImageData(img,v*TS,(ROWS-1-o.i)*TS);}
+        sc2.remove(ml);if(mb)sc2.remove(mb);lm2.dispose();if(bm2)bm2.dispose();}
+      gl.setRenderTarget(oldT);gl.setClearColor(oldC,oldA);rt.dispose();
+      /* 투명한 곳의 색을 둘레 잎 색으로 채운다(멀리서 작게 볼 때 테두리가 검게 번지지 않게) */
+      {const im=cx.getImageData(0,0,cv.width,cv.height),d=im.data,w=cv.width,h=cv.height;for(let pass=0;pass<6;pass++){const src=d.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(src[i+3]>8)continue;let r=0,g=0,b=0,n=0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X2=x+dx,Y2=y+dy;if(X2<0||Y2<0||X2>=w||Y2>=h||((X2/TS)|0)!==((x/TS)|0)||((Y2/TS)|0)!==((y/TS)|0))continue;const j=(Y2*w+X2)*4;if(src[j+3]>8||src[j+3]===1){r+=src[j];g+=src[j+1];b+=src[j+2];n++;}}if(n){d[i]=r/n;d[i+1]=g/n;d[i+2]=b/n;d[i+3]=1;}}}
+        cx.putImageData(im,0,0);for(let i=3;i<d.length;i+=4)if(d[i]<=8)d[i]=0;
+        /* 캔버스는 투명한 곳의 색을 버리므로, 색을 채운 원본 값을 그대로 그림 자료로 쓴다(위아래를 뒤집어서) */
+        const raw=new Uint8Array(d.length);for(let y=0;y<h;y++)raw.set(d.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);atlas.image={data:raw,width:w,height:h};}
+      atlas.needsUpdate=true;baked=true;impN.m.visible=impF.m.visible=true;scene.userData.treeAtlas=cv;};
+    /* 100m 칸의 나무 기록 */
+    const cells=new Map(),m2=new T.Matrix4(),sv=new T.Vector3();
+    const cellOf=(ci,cj)=>{const key=ci*1000+cj;let c=cells.get(key);if(c)return c;const L=[],U=[];
+      const add=(tx,tz,street,edge,ti)=>{const ty=ti>=0?TY[ti]:null,r=rand(tx,tz),h=rand(tz+3,tx),y=hillAt(tx,tz);let o,sr,fl=0,H=0;
+        if(ty&&!ty.keep){const r2=rand(tz,tx),Wd=ty.cr[0]+(ty.cr[1]-ty.cr[0])*r2;H=ty.h[0]+(ty.h[1]-ty.h[0])*r;let acc=0;o=null;for(const[nm2,pr]of ty.mods){acc+=pr;if(h<=acc){o=det[nm2];break;}}o=o||det[ty.mods[0][0]];
+          const k=H/o.h,wf=Math.min(1.35,Math.max(.72,Wd/(2*o.r*k)));ps.set(tx,y,tz);sc.set(k*wf*(.94+.12*rand(tx+5,tz)),k,k*wf*(.94+.12*rand(tx,tz+5)));q.setFromAxisAngle(up,r*6.28);q2.setFromAxisAngle(xa,(rand(tx+9,tz)-.5)*.08);q.multiply(q2);sr=Wd*.55;if(ty.stake)fl|=2;}
+        else{const hv=street?1:(.72+.62*vnz(tx*.018,tz*.018))*(edge?.72:1);o=det.pick(street,h);const k=o.sc*(.78+.42*r)*hv;ps.set(tx,y,tz);sc.set(k*(.88+.28*rand(tx+5,tz)),k*(.9+.24*h),k*(.88+.28*rand(tx,tz+5)));q.setFromAxisAngle(up,r*6.28);q2.setFromAxisAngle(xa,(rand(tx+9,tz)-.5)*.14);q.multiply(q2);sr=o.r*k*1.1;if(rand(tz,tx+5)>=.6)fl|=1;
+          if(edge)for(let e=0;e<2;e++){const ux=tx+(rand(tx+e,tz)-.5)*7,uz=tz+(rand(tx,tz+e)-.5)*7,hh=rand(ux,uz),ui=Math.floor(hh*2.99),u=under[ui];if(inBuilding(ux,uz)||rawRoad(ux,uz))continue;const k2=u.sc*(.7+.6*hh),p3=new T.Vector3(ux,hillAt(ux,uz),uz),s3=new T.Vector3(k2*(.88+.28*rand(ux+5,uz)),k2*(.9+.24*hh),k2*(.88+.28*rand(ux,uz+5))),q3=new T.Quaternion().setFromAxisAngle(up,hh*6.28);U.push({m:new T.Matrix4().compose(p3,q3,s3).elements.slice(),t:u.tint(hh),ui,x:ux,z:uz});}}
+        mt.compose(ps,q,sc);const M0=mt.elements.slice();m2.copy(mt).scale(sv.set(o.R,o.H,o.R));L.push({M0,M1:m2.elements.slice(),t:o.tint(h),s:o.i,x:tx,y,z:tz,o:(rand(tx+31,tz+17)-.5)*10,sr,fl,H,r});};
+      const s=st.get(key);if(s)for(let k=0;k<s.length;k+=3)add(s[k],s[k+1],true,false,s[k+2]);
+      const bt=(I,J)=>{if(I<0||J<0||I>=M||J>=M)return 0;const K=J*M+I;return bits[K>>3]&(128>>(K&7));};
+      for(let i=Math.floor((ci*100+R)/CS)-1;i<=Math.floor((ci*100+100+R)/CS)+1;i++)for(let j=Math.floor((cj*100+R)/CS)-1;j<=Math.floor((cj*100+100+R)/CS)+1;j++){if(!bt(i,j))continue;const tx=-R+(i+.5)*CS+(rand(i,j)-.5)*4,tz=-R+(j+.5)*CS+(rand(j,i)-.5)*4;if(Math.floor(tx/100)!==ci||Math.floor(tz/100)!==cj)continue;
+        let ti=-1;if(KB){const q4=Math.floor(j/3)*M3+Math.floor(i/3),cl=(KB[q4>>2]>>((q4&3)*2))&3;ti=cl===1?(rand(i+7,j)<.5?tPath:CLS2[1]):CLS2[cl];}add(tx,tz,false,!(bt(i+1,j)&&bt(i-1,j)&&bt(i,j+1)&&bt(i,j-1)),ti);}
+      const n=L.length;c={n,M0:new Float32Array(n*16),M1:new Float32Array(n*16),C:new Float32Array(n*3),S:new Uint8Array(n),X:new Float32Array(n),Y:new Float32Array(n),Z:new Float32Array(n),O:new Float32Array(n),SR:new Float32Array(n),F:new Uint8Array(n),H:new Float32Array(n),RR:new Float32Array(n),U};
+      L.forEach((t,i)=>{c.M0.set(t.M0,i*16);c.M1.set(t.M1,i*16);c.C.set(t.t,i*3);c.S[i]=t.s;c.X[i]=t.x;c.Y[i]=t.y;c.Z[i]=t.z;c.O[i]=t.o;c.SR[i]=t.sr;c.F[i]=t.fl;c.H[i]=t.H;c.RR[i]=t.r;});cells.set(key,c);return c;};
+    const putImp=(I,c,t,thin)=>{if(I.n>=I.cap)return;const m=I.m;m.instanceMatrix.array.set(c.M1.subarray(t*16,t*16+16),I.n*16);m.instanceColor.array.set(c.C.subarray(t*3,t*3+3),I.n*3);const a=I.ai.array,k=I.n*3;a[k]=c.S[t];a[k+1]=c.O[t];a[k+2]=thin;I.n++;};
+    const flush=I=>{const m=I.m;m.count=I.n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;I.ai.needsUpdate=true;};
+    const cand=[],stat={near:0,far:0,models:0,tris:0,B:0,rebN:0,rebF:0};
+    const nearBuild=(x,z,quality)=>{const ci=Math.floor(x/100),cj=Math.floor(z/100),B0=(quality>1?62:40)-8,budget=quality>1?1.2e6:6e5,RN=quality>1?190:120,lim=B0+FW+MG;cand.length=0;
+      for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const c=cellOf(i,j);for(let t=0;t<c.n;t++){const e=Math.hypot(c.X[t]-x,c.Z[t]-z)-c.O[t];if(e<lim)cand.push({e,c,t});}}
+      cand.sort((a,b)=>a.e-b.e);let tris=0,B=B0,nm2=0;for(const o of det)o.n=0;
+      for(const q5 of cand){const c=q5.c,t=q5.t,o=det[c.S[t]];if(tris+o.tris>budget||o.n>=o.max){B=Math.max(4,q5.e-FW-MG);break;}
+        if(o.a)o.a.instanceMatrix.array.set(c.M0.subarray(t*16,t*16+16),o.n*16);o.b.instanceMatrix.array.set(c.M0.subarray(t*16,t*16+16),o.n*16);o.b.instanceColor.array.set(c.C.subarray(t*3,t*3+3),o.n*3);o.ao.array[o.n]=c.O[t];o.n++;tris+=o.tris;nm2++;}
+      for(const o of det){for(const m of[o.a,o.b])if(m){m.count=o.n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}o.ao.needsUpdate=true;}
+      impN.n=0;sn=0;let sk=0;for(const u of under)u.n=0;const cut=B-FW-MG-5,ulim=B+FW+MG;
+      for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const c=cellOf(i,j);for(let t=0;t<c.n;t++){const d=Math.hypot(c.X[t]-x,c.Z[t]-z);if(d>cut)putImp(impN,c,t,0);if(d<RN)shade(c.X[t],c.Y[t],c.Z[t],c.SR[t]);
+          if((c.F[t]&2)&&sk<170&&d<50){ps.set(c.X[t],c.Y[t],c.Z[t]);sc.set(1,Math.min(1.25,c.H[t]/4.2),1);q.setFromAxisAngle(up,Math.floor(c.RR[t]*4)*1.5708);mt.compose(ps,q,sc);stk.setMatrixAt(sk++,mt);}}
+        for(const u of c.U){const o=under[u.ui];if(o.n>=o.max||Math.hypot(u.x-x,u.z-z)>ulim)continue;if(o.a)o.a.instanceMatrix.array.set(u.m,o.n*16);o.b.instanceMatrix.array.set(u.m,o.n*16);o.b.instanceColor.array.set(u.t,o.n*3);o.n++;}}
+      for(const o of under)for(const m of[o.a,o.b])if(m){m.count=o.n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+      flush(impN);stk.count=sk;stk.instanceMatrix.needsUpdate=true;shd.count=sn;shd.instanceMatrix.needsUpdate=true;uL.value.z=B;stat.near=impN.n;stat.models=nm2;stat.tris=tris;stat.B=B;stat.rebN++;};
+    const farBuild=(x,z,quality)=>{const ci=Math.floor(x/100),cj=Math.floor(z/100),RF=quality>1?620:380,n=Math.ceil(RF/100)+1;impF.n=0;uL.value.w=RF;
+      for(let r=2;r<=n;r++)for(let u=-r;u<=r;u++)for(const v of Math.abs(u)===r?Array.from({length:2*r+1},(_,k)=>k-r):[-r,r]){const i=ci+u,j=cj+v,dc=Math.hypot((i+.5)*100-x,(j+.5)*100-z);if(dc>RF+71)continue;const c=cellOf(i,j),thinOut=dc>390;
+        for(let t=0;t<c.n;t++){const th=c.F[t]&1;if(th&&thinOut)continue;putImp(impF,c,t,th);}}
+      flush(impF);stat.far=impF.n;stat.rebF++;};
+    for(const o of det.concat(under))if(!o.b.instanceColor)o.b.setColorAt(0,col.setRGB(1,1,1));
+    let lci=1e9,lcj=1e9;scene.userData.treeLod={stat,uL,det,under,impN,impF,cells,rebuild(){lci=1e9;}};
+    return scene.userData.treeLod.update=function(x,z,quality){uL.value.x=x;uL.value.y=z;shd.visible=!scene.userData.realShadow;if(!baked){bake();if(!baked)return;}
+      const ci=Math.floor(x/100),cj=Math.floor(z/100);
+      if(ci!==lci||cj!==lcj||quality!==lq){lci=ci;lcj=cj;lq=quality;lx=x;lz=z;const t0=performance.now();farBuild(x,z,quality);nearBuild(x,z,quality);stat.msF=Math.max(stat.msF||0,performance.now()-t0);}
+      else if(Math.hypot(x-lx,z-lz)>=STEP){lx=x;lz=z;const t0=performance.now();nearBuild(x,z,quality);stat.msN=Math.max(stat.msN||0,performance.now()-t0);}};
+  }
+  /* 아래는 나무 모형 자료(treemodels.js)가 없을 때만 쓰는 예전 방식 */
   return function(x,z,quality){if(Math.hypot(x-lx,z-lz)<18&&lq===quality)return;lx=x;lz=z;lq=quality;
     const RD_=det.length?(TM?(quality>1?62:40):(quality>1?75:48)):0,RN=quality>1?190:120,RF=quality>1?620:380;let a=0,b=0,sk=0;sn=0;for(const d of det)d.n=0;for(const d of under)d.n=0;
     const plant=(tx,tz,street,edge,ti)=>{const d=Math.hypot(tx-x,tz-z);if(d>RF)return;const ty=ti>=0?TY[ti]:null;

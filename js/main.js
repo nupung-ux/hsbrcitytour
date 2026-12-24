@@ -161,7 +161,8 @@ function step(dt){
   const y=W.hillAt(P.x,P.z);P.y+=(y-P.y)*(snap?1:Math.min(1,dt*14));
   hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.face;hero.visible=view!==1;hero.scale.setScalar(view===2?Math.max(.82,sky.h/28):.82);if(avatar&&hero.visible)avatar.update(dt*(speed>8?1.6:1),moving);
   camera(dt);
-  if(--tick<0){tick=14;labels();town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);drawMini();}
+  town.update(P.x,P.z,quality);      /* 35판: 나무 목록은 프레임마다 살핀다(다시 짜는 것은 5m 움직였을 때만) */
+  if(--tick<0){tick=14;labels();town.cull(cam.position.x,cam.position.z);drawMini();}
   sizeLabels();scene.userData.sky.position.copy(cam.position);}
 function camera(dt){const s=Math.sin(C.yaw),c=Math.cos(C.yaw);
   if(view===1){cam.position.set(P.x,P.y+1.35,P.z);look.set(P.x-s*Math.cos(C.pitch),P.y+1.35-Math.sin(C.pitch),P.z-c*Math.cos(C.pitch));cam.lookAt(look);snap=false;return;}
@@ -216,5 +217,5 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000|
   if(window.Traffic)Traffic.tick(dt);if(on)sigHud();
   Cars.update(dt,P);Life.update(dt,P,t);Decor.update(P);
   Gfx.render();}
-setTimeout(()=>{try{const t0=performance.now();town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
+setTimeout(()=>{try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
 })();
