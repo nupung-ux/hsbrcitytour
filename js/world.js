@@ -589,14 +589,24 @@ function building0(b,G){
     roof=C(ROF[c%4]);if(n===4&&b.g.length===1&&h<13){hip(P,p,h,roof);return;}
   }else if(b.t==='comm'){
     const col=C(COM[c]),s=h>7?4.2:h;for(const e of edges){if(e[4]>4){const u=Math.max(1,Math.round(e[4]/4.5));g('shop').wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],c/8,c/8+u/8,0,1,[255,255,255]);}else P.wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],0,1,0,1,col);if(s<h){if(e[4]>3)g(c>5&&h>18?'office':'comm').wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,Math.max(1,Math.round(e[4]/3.6))/4,0,Math.max(1,Math.round((h-s)/3.9))/4,col);else P.wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,1,0,1,col);}}
-    /* 입체: 1층 위 처마, 차양, 칸 사이 기둥, 돌출 간판, 옥상 난간과 실외기 */
-    const dk=col.map(v=>v*.8),AW=['#c8473a','#2f6fb0','#2f8f5b','#e0a030','#7a4fa0','#d9662c'],SG=['#e23d3d','#2463c9','#f2b400','#1f9d63','#ffffff','#ff7a1a'];
-    for(const e of edges){if(e[4]<=4)continue;const u=Math.max(1,Math.round(e[4]/4.5));
+    /* 입체(35판에서 다듬음): 1층은 칸마다 기둥과 턱이 앞으로 나오고 유리는 그만큼 들어가 보인다. 간판은 두께가 있는 판, 문에는 틀과 발판과 작은 지붕.
+       간판 글자와 색은 꾸민 것(실제 가게 간판이 아니다). 차양과 세로 간판은 건물마다 한 가지로 정해 어지럽지 않게 했다 */
+    const dk=col.map(v=>v*.8),AW=['#b5483c','#2f5f96','#2f7d55','#c98f2c','#5d5f66','#a8562c'],SG=['#c9473d','#2b62b3','#e0a81a','#23875a','#f2f1ec','#d9701f'],bh=rand(cx*1.7,cz*.9),awn=bh<.42?C(AW[Math.floor(bh*97)%6]):null,stone=C('#b9b6ae'),fr=C('#2b3138'),gl2=C('#6f8796');
+    for(const e of edges){if(e[4]<=4)continue;const u=Math.max(1,Math.round(e[4]/4.5)),L=e[4],s1=Math.min(s,4.2);
       if(s<h){OUT(e,0,1,s-.12,s+.2,.5,C('#d9d7d1'));for(let k=0;k<=u;k++){const t=Math.min(1-.2/e[4],Math.max(0,k/u-.2/e[4]));OUT(e,t,t+.4/e[4],s+.2,h,.22,dk);}
-        for(let k=0;k<u;k++){const rr=rand(cx+k*3.1,cz+e[4]);if(rr<.4&&h-s>3.4){const t=(k+.5)/u,y=s+.6+rand(cz+k,cx)*Math.max(0,h-s-3.4);OUT(e,t-.09/e[4],t+.09/e[4],y,y+2.4,.95,C(SG[Math.floor(rr*15)%6]));}}}
-      for(let k=0;k<u;k++){const rr=rand(cz+k*1.7,cx+e[4]);if(rr<.55){const t0=(k+.08)/u,t1=(k+.92)/u,d=1,y1=Math.min(s,3.4)-.45,ac2=C(AW[Math.floor(rr*11)%6]),ax=e[0]+(e[2]-e[0])*t0,az=e[1]+(e[3]-e[1])*t0,bx=e[0]+(e[2]-e[0])*t1,bz=e[1]+(e[3]-e[1])*t1;
-        const q0=P.v(ax,y1+.4,az,e[5]*.4,.9,e[6]*.4,0,0,ac2);P.v(bx,y1+.4,bz,e[5]*.4,.9,e[6]*.4,0,0,ac2);P.v(bx+e[5]*d,y1,bz+e[6]*d,e[5]*.4,.9,e[6]*.4,0,0,ac2);P.v(ax+e[5]*d,y1,az+e[6]*d,e[5]*.4,.9,e[6]*.4,0,0,ac2);P.i.push(q0,q0+1,q0+2,q0,q0+2,q0+3,q0,q0+2,q0+1,q0,q0+3,q0+2);
-        P.wall(ax+e[5]*d,az+e[6]*d,bx+e[5]*d,bz+e[6]*d,y1-.22,y1,e[5],e[6],0,1,0,1,ac2.map(v=>v*.85));}}
+        /* 세로로 내민 간판: 3층 넘는 건물에만, 세 칸에 하나쯤 */
+        if(h>10)for(let k=1;k<u;k+=3){const rr=rand(cx+k*3.1,cz+e[4]);if(rr<.6&&h-s>3.4){const t=k/u,y=s+.7+rr*Math.max(0,h-s-3.6);OUT(e,t-.09/e[4],t+.09/e[4],y,y+2.3,.9,C(SG[Math.floor(rr*15+c)%6]));}}}
+      /* 1층: 칸 사이 기둥, 창 아래 턱, 두께가 있는 간판 판(앞면에는 가게 그림의 간판 줄을 붙인다) */
+      for(let k=0;k<=u;k++){const t=Math.min(1-.17/L,Math.max(0,k/u-.17/L));OUT(e,t,t+.34/L,0,s1-.12,.18,dk);}
+      const door=u>=2?Math.floor(u/2):-1;
+      for(let k=0;k<u;k++){const t0=(k+.07)/u,t1=(k+.93)/u,ax=e[0]+(e[2]-e[0])*t0,az=e[1]+(e[3]-e[1])*t0,bx=e[0]+(e[2]-e[0])*t1,bz=e[1]+(e[3]-e[1])*t1,d=.2,y0=s1-1.2,y1=s1-.28,sc2=C(SG[(c+k*5)%6]).map(v=>v*.92);
+        g('shop').wall(ax+e[5]*d,az+e[6]*d,bx+e[5]*d,bz+e[6]*d,y0,y1,e[5],e[6],(c+k)/8+.012,(c+k+1)/8-.012,.69,.95,[255,255,255]);
+        Q4([ax,az,bx,bz,bx+e[5]*d,bz+e[6]*d,ax+e[5]*d,az+e[6]*d],y1,1,sc2);Q4([ax,az,bx,bz,bx+e[5]*d,bz+e[6]*d,ax+e[5]*d,az+e[6]*d],y0,-1,sc2.map(v=>v*.7));
+        if(k===door){const tm=(k+.5)/u,hw=.95/L;OUT(e,tm-hw-.09/L,tm+hw+.09/L,0,2.5,.09,fr);OUT(e,tm-hw,tm-.03/L,.06,2.38,.12,gl2);OUT(e,tm+.03/L,tm+hw,.06,2.38,.12,gl2);OUT(e,tm-.012/L-.18/L,tm-.012/L-.14/L,.9,1.5,.17,stone);OUT(e,tm+.14/L,tm+.18/L,.9,1.5,.17,stone);
+          OUT(e,tm-hw-.25/L,tm+hw+.25/L,0,.1,.7,stone);OUT(e,tm-hw-.3/L,tm+hw+.3/L,2.5,2.62,.85,fr);}
+        else OUT(e,t0,t1,0,.42,.13,stone);
+        if(awn&&k!==door){const dA=.95,yA=y0-.05,q0=P.v(ax,yA+.38,az,e[5]*.4,.9,e[6]*.4,0,0,awn);P.v(bx,yA+.38,bz,e[5]*.4,.9,e[6]*.4,0,0,awn);P.v(bx+e[5]*dA,yA,bz+e[6]*dA,e[5]*.4,.9,e[6]*.4,0,0,awn);P.v(ax+e[5]*dA,yA,az+e[6]*dA,e[5]*.4,.9,e[6]*.4,0,0,awn);P.i.push(q0,q0+1,q0+2,q0,q0+2,q0+3,q0,q0+2,q0+1,q0,q0+3,q0+2);
+          P.wall(ax+e[5]*dA,az+e[6]*dA,bx+e[5]*dA,bz+e[6]*dA,yA-.2,yA,e[5],e[6],0,1,0,1,awn.map(v=>v*.85));}}
       P.wall(e[0],e[1],e[2],e[3],h,h+.9,e[5],e[6],0,1,0,1,dk);P.wall(e[2]-e[5]*.25,e[3]-e[6]*.25,e[0]-e[5]*.25,e[1]-e[6]*.25,h,h+.9,-e[5],-e[6],0,1,0,1,dk.map(v=>v*.85));}
     if(h>9){const q=inner(b);if(q){P.box(q[0],h,q[1],5,2.8,4,col,q[2]);for(let k=0;k<3;k++)P.box(q[0]+Math.cos(q[2])*(3.6+k*1.3),h,q[1]-Math.sin(q[2])*(3.6+k*1.3),.9,.8,.9,C('#c9cdd0'),q[2]);}}
   }else if(b.t==='green'){for(const e of edges)P.wall(e[0],e[1],e[2],e[3],0,h,e[5],e[6],0,1,0,1,C('#e6ecec'));roof=C('#eef3f3');}
