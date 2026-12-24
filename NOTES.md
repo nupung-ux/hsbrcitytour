@@ -170,4 +170,7 @@
 - 붉은 포장은 바닥 층 `redp`(찻길 재질, 순서 −37.8). 점자블록은 `mark` 층. 식수대는 가로수 받침대 모양(`stg`)에 들어 있다.
 - 보행 신호 사람 모양: `js/street.js`의 `figGeo(walk)`. 신호 안내 고르기: `js/main.js`의 `sigHud`(`hudC`가 지금 고른 횡단보도, `Explore.hudId()`로 볼 수 있다).
 - 사진 찍기: `js/main.js`의 `takeShot`·`showShot`, `index.html`의 `#btnShot`·`#shutter`·`#shotPanel`. 사진은 기기 안에서만 만들어진다.
+- 거리뷰 조사 반영(저장 7): 교문은 `js/world.js`의 `GATE`(방향과 기둥 셋)와 `schoolGate()`, 가운데 기둥은 `atFence`가 막는다. 다리 난간은 "다리: 양쪽 난간" 블록(900m 안의 찻길 다리만 세로 살 난간).
+  아파트 아래층 색은 단지 꾸미기 표의 `foot`(층 수). 상가 간판은 높이 17m를 기준으로 갈린다. 놀이기구 새 종류는 `playground()`의 `t===20`~`25`, 자리는 `tools/build_data.py`의 `TOYS2`.
+  가로수를 심지 않을 길은 `data/overrides/roads.json`에서 `"tree_type": "none"`. 사진기 도구가 아니라 카메라를 직접 놓아 찍는 검사 도구(`camshot.js`)는 저장소 밖 임시 폴더에 있다.
 - 기록: `docs/v38-progress.md`, `docs/v38-survey.md`, `docs/v38-verification.md`, 견준 그림 `docs/v38-compare/`.

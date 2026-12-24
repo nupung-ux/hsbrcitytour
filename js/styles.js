@@ -4,6 +4,7 @@
    type 'civic' = 관공서(wood 나무 살 판 색, accents 붉은 포인트 벽 색)
    type 'fire' 소방서, 'police' 지구대, 'post' 우체국: 찻길 쪽 벽에 간판과 문이 붙는다
    split 아래에서 얼마 높이에 어두운 가로 띠를 두를지(0.3 = 아래에서 30%), low 그 아래층 색
+   foot 맨 아래 몇 층을 base 색으로 칠할지(split 이 있는 단지만. 38판)
    type 'town' = 연립주택(brick 1층과 기둥의 벽돌색), floors 층수, roof 'solar' = 태양광 판
    색은 선생님이 주신 드론 사진을 눈으로 보고 고른 것 */
 window.COMPLEX_STYLES = [

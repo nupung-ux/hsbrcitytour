@@ -63,13 +63,18 @@ function civic(b,G,A){fronts.civic={x:-105,z:185,nx:.0263,nz:.99965,ux:.99965,uz
   const HT=14.8,H=13;F.box(30,39,0,27,0,HT,tc);F.win('S',31.4,32.9,0,10,11.5,dk,.1);F.win('S',34.4,35.9,0,10,11.5,dk,.1);F.rows('W',3,24,30,[[10,11.5]],5,1.6,dk);F.box(30.2,38.8,.2,26.8,HT,HT+.45,C('#a34d35'));for(const a of[32,34.5,36.6])F.box(a-.03,a+.03,12,12.06,HT,HT+2.6,mt);
   /* 짙은 회색 상자: 2층 높이에서 앞으로 나온다. 큰 창 하나(가로 4칸, 세로 2칸). 그 아래가 정문 */
   F.box(31,41.5,-3.4,.2,3.75,8.3,cg);F.box(32.2,40.3,-3.46,-3.4,4.5,7.6,dk);F.quad('glassw','S',32.4,40.1,-3.5,4.7,7.4,[205,222,236],4,2);for(const a of[31.5,41])F.cyl(a,-3,0,.16,3.75,mt,10);
-  F.box(33,39.5,-.12,.05,0,3.2,dk);F.glass('S',33.3,39.2,-.12,.12,3,1.45,2.9,[205,222,236]);
-  /* 정문(38판): 가운데 두 짝 유리문과 문틀, 문 위 이름판, 발판과 낮은 턱, 양옆 화분. 문 자리는 큰 창 아래 가운데로 어림했다(문 모양은 확인하지 못함) */
-  {const frm=C('#23272c'),mat2=C('#4a4f55'),pot=C('#8d8a84'),gn=C('#4f7f3c'),m=36.25;F.box(m-1.25,m+1.25,-.2,-.12,0,2.55,frm);F.glass('S',m-1.12,m-.04,-.22,.08,2.4,1.08,2.32,[214,230,242]);F.glass('S',m+.04,m+1.12,-.22,.08,2.4,1.08,2.32,[214,230,242]);
+  /* 정문(38판, 로드뷰 2026년 9월): 주황 벽과 베이지 벽이 만나는 자리, 앞으로 나온 회색 유리 상자 바로 아래 1층.
+     넓은 유리 출입구, 문 위에 평평한 회색 캐노피와 가로 이름판, 계단 없이 앞마당과 평평하게 이어진다. 문 왼쪽 옆은 갈색 세로 살 벽.
+     문의 폭과 짝 수, 살 벽의 폭은 어림이다 */
+  {const frm=C('#23272c'),cn=C('#6a6f76'),m=39.25,hw=2.05;F.louver('S',31.3,m-hw-.25,-.02,.6,3.45,.3);
+    F.box(m-hw-.12,m+hw+.12,-.2,.02,0,2.62,frm);for(let k=0;k<4;k++){const a0=m-hw+k*hw/2+.04,a1=m-hw+(k+1)*hw/2-.04;F.glass('S',a0,a1,-.22,.08,2.5,1.05,2.42,[214,230,242]);}
     for(const a of[m-.16,m+.12])F.box(a,a+.04,-.32,-.22,.95,1.45,C('#c9ccd0'));
-    F.box(m-1.6,m+1.6,-.75,-.12,2.6,2.72,frm);F.text('동탄9동 행정복지센터','S',m,-.21,2.95,3.1,.36,'#ffffff','#23272c');
-    F.box(m-1.5,m+1.5,-1.5,-.2,0,.05,mat2);F.box(31.2,41.3,-3.2,-.12,0,.035,C('#c9c4b8'));
-    for(const a of[m-2.6,m+2.6]){F.box(a-.4,a+.4,-.95,-.25,0,.55,pot);F.box(a-.33,a+.33,-.88,-.32,.55,1.0,gn);}}
+    F.box(m-hw-.6,m+hw+.6,-1.7,-.05,2.66,2.94,cn);F.text('동탄9동 행정복지센터','S',m,-1.7,2.8,3.6,.24,'#ffffff','#6a6f76');
+    F.box(m-1.6,m+1.6,-1.5,-.2,0,.04,C('#4a4f55'));
+    /* 길 양옆의 낮은 생울타리와, 길 서쪽 건물 앞의 자전거 보관대(검은 틀에 평지붕). 자리와 길이는 어림 */
+    const hg=C('#4a7a3a'),hg2=C('#3f6b32');for(const a of[m-5.4,m+5.4])for(let d=-4.2;d>-15;d-=2.8){const dy=-(4.2+(-d))*.03+.1;F.box(a-.45,a+.45,d-2.8,d,-.8,.62+dy,hg);F.box(a-.38,a+.38,d-2.75,d-.05,.62+dy,.7+dy,hg2);}
+    const bk=C('#1f2226'),b0=22.5,b1=30.5;for(const a of[b0,(b0+b1)/2,b1])for(const d of[-6.3,-4.4])F.box(a-.05,a+.05,d-.05,d+.05,0,2.25,bk);F.box(b0-.25,b1+.25,-6.6,-4.1,2.25,2.34,bk);F.box(b0-.2,b1+.2,-6.55,-4.15,2.34,2.38,C('#8a9096'));
+    for(let a=b0+.6;a<b1-.3;a+=.75){for(const d of[-5.8,-5.0])F.box(a-.025,a+.025,d-.025,d+.025,0,.78,C('#9aa0a6'));F.box(a-.025,a+.025,-5.82,-4.98,.74,.79,C('#9aa0a6'));}F.box(b0-.2,b1+.2,-6.6,-4.1,0,.03,C('#b9b6ae'));}
   F.louver('S',27,30,0,.6,HD,.3);
   /* 본체: 1층 어두운 유리, 안으로 들어간 2층(유리 난간과 흰 기둥), 그 위를 덮는 3층 */
   F.box(41.5,86,0,22,0,4.05,bg);F.box(39,41.5,0,22,0,H,bg);F.box(41.5,86,2.8,22,4.05,8.45,bg2);F.box(41.5,86,0,22,8.45,H,bg);F.slab('S',39,86,0,0,.6,.1,st);F.slab('E',0,22,86,0,.6,.1,st);
@@ -103,23 +108,30 @@ function civic(b,G,A){fronts.civic={x:-105,z:185,nx:.0263,nz:.99965,ux:.99965,uz
     for(let i=0;i<N;i++){const t0=a0+(a1-a0)*i/N,t1=a0+(a1-a0)*(i+1)/N,p0=F.W(ca,cd),p1=F.W(ca+Math.cos(t0)*R,cd+Math.sin(t0)*R),p2=F.W(ca+Math.cos(t1)*R,cd+Math.sin(t1)*R),col=i%2?rc:rl,k=P.v(p0[0],y0+1.5,p0[1],0,1,0,0,0,col);P.v(p1[0],y0,p1[1],0,1,0,0,0,col);P.v(p2[0],y0,p2[1],0,1,0,0,0,col);P.i.push(k,k+1,k+2,k,k+2,k+1);
       const l=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2],yw=-Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);P.box(m[0],0,m[1],l+.05,1.15,.22,bg,yw);P.box(m[0],y0-.35,m[1],l+.05,.4,.25,bg,yw);if(i%3===0)P.box(p1[0],0,p1[1],.3,y0,.3,wf,0);}}
   return true;}
-/* 행정복지센터 앞마당 바닥: 큰길 인도에서 정문까지 넓게 이어지는 붉은 벽돌색 블록 길(로드뷰) */
-function ground(K){const c=K.C('#b98f7c');K.ribbon('side',[-112.5,188.5,-112,207.5],8,c,.5,false);K.ribbon('side',[-121,190.2,-103,189.7],5.5,c,.5,true);
+/* 행정복지센터 앞마당 바닥(정문까지의 길)과 119안전센터 앞마당 */
+function ground(K){
+  /* 38판(로드뷰 2026년 9월): 큰길 인도에서 정문까지 곧게 뻗은 넓은 포장길 하나. 인도 쪽에서 나팔처럼 넓어진다.
+     문 바로 앞은 밝은 회색 돌, 큰길 쪽은 분홍빛 베이지 블록. 양옆은 잔디. 길의 폭은 어림 */
+  {const fc=Landmarks.fronts.civic||{ux:.99965,uz:-.0263,nx:.0263,nz:.99965},ox=-148+fc.ux*39.25,oz=186+fc.uz*39.25,at=d=>[ox+fc.nx*d,oz+fc.nz*d],seg=(d0,d1,w,col)=>{const a=at(d0),b=at(d1);K.ribbon('side',[a[0],a[1],b[0],b[1]],w,col,.5,false);},pk=K.C('#d6bcaa'),gy=K.C('#cfcdc6');
+    seg(.1,5.2,9.4,gy);seg(5.2,15.6,7.6,pk);seg(15.6,17.6,9.2,pk);seg(17.6,19.4,11.4,pk);seg(19.4,21.6,14,pk);}
   /* 35판: 119안전센터 앞마당. 차고 문 앞은 인도까지 턱 없이 이어진 콘크리트 바닥(로드뷰에서 본 것), 깊이는 어림 */
-  const f=fronts.fire;if(f&&f.g0){const g=K.C('#c4c1b8'),d=(f.ap||8.6)+.4,mx=(f.g0[0]+f.g1[0])/2,mz=(f.g0[1]+f.g1[1])/2,w=Math.hypot(f.g1[0]-f.g0[0],f.g1[1]-f.g0[1]);
-    /* 38판: 차고 폭 그대로 찻길 가장자리까지 콘크리트 포장(인도와 경계석 위를 덮는다: 턱을 낮춘 차 드나드는 자리) */
-    K.ribbon('foot',[mx+f.nx*.1,mz+f.nz*.1,mx+f.nx*d,mz+f.nz*d],w-.4,g,.5,false);
-    {const tx=(f.t0[0]+f.t1[0])/2,tz=(f.t0[1]+f.t1[1])/2;K.ribbon('foot',[tx-f.nx*.3,tz-f.nz*.3,tx+f.nx*(d+3),tz+f.nz*(d+3)],7.2,K.C('#bdbab1'),.5,false);}
+  const f=fronts.fire;if(f&&f.g0){const d=(f.ap||8.6)+.4,mx=(f.g0[0]+f.g1[0])/2,mz=(f.g0[1]+f.g1[1])/2,w=Math.hypot(f.g1[0]-f.g0[0],f.g1[1]-f.g0[1]);
+    /* 38판(로드뷰 2026년 9월): 차고 앞은 짙은 회색 포장이 찻길까지 끊김 없이 이어진다(사이에 인도·잔디·나무 없음, 턱 없음).
+       폭은 차고 세 칸보다 넓어 왼쪽 천막 차고 앞까지. 찻길과 만나는 곳에 밝은 회색 줄 하나와 길쭉한 배수 격자 */
+    K.ribbon('road',[mx+f.nx*.1,mz+f.nz*.1,mx+f.nx*d,mz+f.nz*d],w,K.C('#6c7076'),.4,false);
+    {const e=d-.55,hx=f.ux*(w/2-.3),hz=f.uz*(w/2-.3),lx=mx+f.nx*e,lz=mz+f.nz*e;K.ribbon('mark',[lx-hx,lz-hz,lx+hx,lz+hz],.22,K.C('#c9c8c2'),1,false);
+      const gx=mx+f.nx*(e-.75),gz=mz+f.nz*(e-.75);K.ribbon('mark',[gx-hx*.8,gz-hz*.8,gx+hx*.8,gz+hz*.8],.34,K.C('#3b3e42'),1,false);}
     const v=.3*f.L,bx=f.x+f.ux*v,bz=f.z+f.uz*v;K.ribbon('side',[bx+f.nx*.2,bz+f.nz*.2,bx+f.nx*(d-.4),bz+f.nz*(d-.4)],3.6,K.C('#b9b6ae'),.5,false);}}
 
 /* ---------- 목동119안전센터 ----------
    로드뷰(2026년 9월): 가운데 짙은 회색 차고(1층이지만 2층 높이, 문 셋: 왼쪽은 두 대 폭), 문 위 띠의 간판,
    오른쪽 흰 1층 사무동과 붉은 상자 문틀, 그 뒤 짙은 회색 2층, 차고 지붕의 검은 철골 계단 탑 둘과 깃대 셋, 왼쪽 마당의 회색 천막 차고.
    문 색 일부, 창 치수, 뒷면은 어림. 차는 꾸밈. */
-function fire(b,G,A){const F=frontFrame(b,G,A,[0,1]);if(!F)return false;const C=A.C,L=F.L,Dp=Math.min(F.Dp,24),cg=C('#6a6e73'),cg2=C('#565a5f'),tl=C('#e6e2d6'),wh=C('#e9e8e3'),dk=C('#1d2024'),red=C('#c3261f'),or=C('#d24a2a'),wf=C('#f1f0ec'),st=C('#85847f'),bk=C('#17191b'),mt=C('#5a6067'),HG=7.2,gb=L*.58;
+function fire(b,G,A){const F=frontFrame(b,G,A,[0,1]);if(!F)return false;const C=A.C,L=F.L,Dp=Math.min(F.Dp,24),cg=C('#6a6e73'),cg2=C('#565a5f'),tl=C('#d9d9d4'),wh=C('#e9e8e3'),dk=C('#1d2024'),red=C('#c3261f'),or=C('#d24a2a'),wf=C('#f1f0ec'),st=C('#85847f'),bk=C('#17191b'),mt=C('#5a6067'),HG=7.2,gb=L*.58;
   /* 38판: 차고는 속이 빈 구조다(앞면이 열려 있어 안의 차가 보인다). 옆벽, 뒷벽, 지붕, 문 위 보, 문 사이 기둥을 따로 세운다.
      안쪽은 밖에서 보이는 앞부분만 만들었다(바닥, 옆·뒷벽, 천장과 등). 실제 내부 시설은 만들지 않았다 */
-  const GD=Math.max(9.6,Math.min(Dp-1,11.6)),doors=[[1.3,gb*.4],[gb*.4+1.5,gb*.68],[gb*.68+1.5,gb-1.3]],in1=C('#7d8187'),in2=C('#5f6368'),in3=C('#43464b'),fl1=C('#a9a8a2'),fl2=C('#84837e');
+  const GD=Math.max(9.6,Math.min(Dp-1,11.6)),bw=(gb-5.6)/4,doors=[[1.3,1.3+2*bw],[2.8+2*bw,2.8+3*bw],[4.3+3*bw,gb-1.3]],      /* 왼쪽 칸이 나머지 한 칸의 두 배(로드뷰 2026년 9월) */
+    in1=C('#7d8187'),in2=C('#5f6368'),in3=C('#43464b'),fl1=C('#a9a8a2'),fl2=C('#84837e');
   F.box(0,.35,0,GD,0,HG,cg);F.box(gb-.35,gb,0,GD,0,HG,cg);F.box(0,gb,GD,Dp,0,HG,cg);F.box(0,gb,0,GD,HG-.4,HG,cg);F.box(0,gb,0,.55,4.9,HG-.4,cg);
   for(const[a0,a1]of[[0,1.3],[doors[0][1],doors[1][0]],[doors[1][1],doors[2][0]],[gb-1.3,gb]])F.box(a0,a1,0,.55,0,4.9,tl);
   /* 안쪽 벽은 깊이 들어갈수록 어둡게 칠한다(그림자를 끈 화질에서도 안이 어두워 보이게) */
@@ -130,18 +142,27 @@ function fire(b,G,A){const F=frontFrame(b,G,A,[0,1]);if(!F)return false;const C=
     const lamp=(a0,a1,d0,d1)=>{const y=F.base+cy-.06,q=[F.W(a0,d0),F.W(a1,d0),F.W(a1,d1),F.W(a0,d1)],k=cp.length/3;for(const v of q)cp.push(v[0],y,v[1]);ci.push(k,k+1,k+2,k,k+2,k+3,k,k+2,k+1,k,k+3,k+2);};
     for(const[a0,a1]of doors)for(const d of[2.6,6.4]){const n=a1-a0>7?2:1;for(let i=0;i<n;i++){const c=a0+(a1-a0)*(i+.5)/n;lamp(c-1.1,c+1.1,d-.11,d+.11);}}
     const T=A.T,lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(cp,3));lg.setIndex(ci);const lm=new T.Mesh(lg,new T.MeshBasicMaterial({color:0xfff3d2,fog:true}));lm.matrixAutoUpdate=false;A.scene.add(lm);}
-  /* 셔터: 금속 가로 주름. 문마다 올라간 높이가 다르다(왼쪽 두 문은 거의 다 열림, 오른쪽 문은 반쯤 내려옴) */
-  {const s1=C('#b4b8bd'),s2=C('#9a9fa5'),lows=[4.25,4.0,2.5];doors.forEach(([a0,a1],i)=>{F.box(a0-.05,a1+.05,-.1,.5,4.5,4.9,or);let k=0;for(let y=4.5;y>lows[i]+.01;y-=.17,k++)F.box(a0,a1,.12,.2+(k%2)*.035,Math.max(lows[i],y-.17),y,k%2?s1:s2);F.box(a0,a1,.1,.24,lows[i]-.08,lows[i],C('#6d7278'));
+  /* 문(38판, 로드뷰 2025년 6월·2026년 9월): 산호색 평판 문. 넓은 간격의 가로 이음선, 가운데 흰 글자 한 줄, 그 아래 작은 네모 창 넷.
+     2026년 9월에는 세 칸이 모두 열려 있었다. 여기서는 문 모양이 보이도록 오른쪽 칸만 반쯤 내려 두었다(꾸밈). 문 위의 주황 띠는 실제로 없어서 뺐다 */
+  {const co=C('#e88a72'),co2=C('#cf7560'),lows=[4.32,4.32,1.7],DH=4.5,PH=.5625;doors.forEach(([a0,a1],i)=>{const lo=lows[i];
+      F.box(a0,a1,.12,.2,lo,4.5,co);for(let y=lo+((DH-lo)%PH||PH);y<4.5-.01;y+=PH)F.box(a0,a1,.105,.12,y-.02,y+.02,co2);F.box(a0,a1,.1,.22,lo-.07,lo,C('#3a3d41'));
+      if(lo<2.2){const m=(a0+a1)/2,ty=lo+2.45,wy=lo+1.72;F.text('화재 · 구조 · 구급','S',m,.1,ty,Math.min(3.6,a1-a0-.6),.34,'#ffffff','#e88a72');
+        for(let k=0;k<4;k++){const c=m+(k-1.5)*.62;F.box(c-.2,c+.2,.095,.12,wy-.2,wy+.2,C('#f3f1ec'));F.box(c-.16,c+.16,.085,.1,wy-.16,wy+.16,C('#3d4a57'));}}
       for(const a of[a0,a1-.09])F.box(a,a+.09,.08,.26,0,4.5,C('#7b8086'));});}
   for(const a of[0,doors[0][1],doors[1][1],gb-1.3])F.slab('S',a,a+(a===0||a===gb-1.3?1.3:1.5),0,0,4.9,.22,tl);
-  F.slab('S',0,gb,0,4.9,HG,.3,cg2);F.pattern('S',gb*.3,gb*.74,-.3,5.2,6.9,(q,w,h)=>{q.fillStyle='#565a5f';q.fillRect(0,0,w,h);q.fillStyle='#dfeefc';q.textAlign='center';q.textBaseline='middle';q.font='bold '+Math.round(h*.3)+'px '+FONT;q.fillText('화성소방서',w/2,h*.27);q.font='bold '+Math.round(h*.42)+'px '+FONT;q.fillText('목동119안전센터',w/2,h*.7);},1024,150);
+  F.slab('S',0,gb,0,4.9,HG,.3,cg2);F.pattern('S',gb*.3,gb*.74,-.3,5.2,6.9,(q,w,h)=>{q.fillStyle='#565a5f';q.fillRect(0,0,w,h);q.fillStyle='#6fb0f5';q.textAlign='center';q.textBaseline='middle';q.font='bold '+Math.round(h*.3)+'px '+FONT;q.fillText('화성소방서',w/2,h*.27);q.font='bold '+Math.round(h*.42)+'px '+FONT;q.fillText('목동119안전센터',w/2,h*.7);},1024,150);
   F.text('119','S',gb*.14,-.3,6.05,3.2,1.25,'#e0342b','#565a5f','Arial Black,Arial,sans-serif');F.slab('S',gb*.84,gb*.84+1.3,-.3,5.4,6.7,.06,C('#e2b93a'));
   /* 차는 앞머리가 길 쪽을 보게 세운다(뒤로 넣어 둔 모습). 소방차 둘, 구급차 하나. 모두 꾸밈 */
   F.car(doors[0][0]+2.2,5.3,-Math.PI/2,'fire');F.car(doors[0][1]-2.2,5.3,-Math.PI/2,'fire');F.car((doors[1][0]+doors[1][1])/2,4.2,-Math.PI/2,'amb');
   /* 차고 앞에서 찻길 가장자리까지의 거리: 앞마당 포장을 거기까지 잇는다 */
   {const f=fronts.fire,c=F.W(gb/2,0);let ap=8.6;for(let t=2;t<40;t+=.5){const x=c[0]+f.nx*t,z=c[1]+f.nz*t;let hit=false;for(const r of A.roads){if(r.k>3||x<r.b[0]-8||x>r.b[2]+8||z<r.b[1]-8||z>r.b[3]+8)continue;for(let k=0;k+3<r.p.length;k+=2)if(A.segD(x,z,r.p[k],r.p[k+1],r.p[k+2],r.p[k+3])[0]<r.w/2){hit=true;break;}if(hit)break;}if(hit){ap=t;break;}}
-    f.ap=ap;f.g0=F.W(0,0);f.g1=F.W(gb,0);f.t0=F.W(-9.5,3);f.t1=F.W(-2,3);
-    if(A.clear){A.clear.push({x:c[0],z:c[1],ux:f.ux,uz:f.uz,nx:f.nx,nz:f.nz,hw:gb/2+.6,d:ap+.6});const t=F.W(-5.75,3);A.clear.push({x:t[0],z:t[1],ux:f.ux,uz:f.uz,nx:f.nx,nz:f.nz,hw:4.2,d:ap+3.6});}}
+    f.ap=ap;f.g0=F.W(-10.4,0);f.g1=F.W(gb+.4,0);f.d0=F.W(doors[0][0],0);f.d1=F.W(gb-1.3,0);f.gy=F.base;
+    if(A.clear){const m=F.W((gb-10)/2,0);A.clear.push({x:m[0],z:m[1],ux:f.ux,uz:f.uz,nx:f.nx,nz:f.nz,hw:(gb+10.8)/2+.6,d:ap+.6});}
+    /* 바닥 표시(로드뷰): 노란 점선 네모 테두리와 노란 "119". 흰 글자도 있으나 무슨 글자인지 보지 못해 넣지 않았다. 빛을 받는 납작한 판 한 장 */
+    {const T=A.T,w=gb-3.4,d=Math.max(6,ap-5.5),cv=document.createElement('canvas');cv.width=1024;cv.height=Math.round(1024*d/w);const q=cv.getContext('2d'),W2=cv.width,H2=cv.height;q.strokeStyle='#e2b521';q.lineWidth=W2*.008;q.setLineDash([W2*.03,W2*.022]);q.strokeRect(W2*.02,H2*.05,W2*.96,H2*.9);
+      q.fillStyle='#e2b521';q.textAlign='center';q.textBaseline='middle';q.font='900 '+Math.round(H2*.34)+'px Arial Black,Arial,sans-serif';q.save();q.translate(W2*.5,H2*.5);q.scale(1.5,1);q.fillText('119',0,0);q.restore();
+      const tx=new T.CanvasTexture(cv);if(T.SRGBColorSpace)tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshLambertMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})),
+        cc=F.W(gb/2,-(2.6+d/2));m.rotation.order='YXZ';m.rotation.y=Math.atan2(f.nx,f.nz);m.rotation.x=-Math.PI/2;      /* 글자는 찻길 쪽에서 읽힌다 */m.position.set(cc[0],F.base+.05,cc[1]);m.renderOrder=2;m.receiveShadow=true;m.updateMatrix();m.matrixAutoUpdate=false;A.scene.add(m);}}
   F.parapet(0,gb,0,Dp,HG,.35,cg2);
   /* 지붕 위 검은 철골 계단 탑 둘, 잇는 가로 막대, 깃대 셋 */
   for(const a of[3.5,gb-3.5]){for(const[u,v]of[[-1.2,-1.2],[1.2,-1.2],[1.2,1.2],[-1.2,1.2]])F.box(a+u-.07,a+u+.07,9+v-.07,9+v+.07,HG,HG+6.2,bk);for(const y of[2,4,6.1]){F.box(a-1.3,a+1.3,7.7,10.3,HG+y,HG+y+.08,bk);}for(const y of[1,3,5])F.box(a-1.25,a+1.25,8.9,9.1,HG+y,HG+y+.06,bk);}
@@ -154,10 +175,10 @@ function fire(b,G,A){const F=frontFrame(b,G,A,[0,1]);if(!F)return false;const C=
   F.box(o0,o1,Dp*.42,Dp,0,8.6,cg);F.rows('S',o0+2,o1-2,Dp*.42,[[5.3,7]],3.6,2.2,dk);F.box(o0+1,o1-1,Dp*.42-1.3,Dp*.42,4.95,5.1,C('#2f8f86'));F.box(o0+1,o1-1,Dp*.42-1.3,Dp*.42-1.24,HO+.3,HO+1.3,C('#2f8f86'));
   F.g('solar').flat([[...F.W(o0+2,Dp*.5),...F.W(o1-2,Dp*.5),...F.W(o1-2,Dp-2),...F.W(o0+2,Dp-2)]],8.95,[255,255,255],.5);
   F.rows('E',2,Dp-2,L,[[1.1,2.9]],4,2.2,dk);F.rows('N',2,L-2,Dp,[[1.1,2.9]],4.6,2.2,dk);
-  /* 왼쪽 마당의 회색 천막 차고와 붉은 지휘차(꾸밈) */
-  {const tc=C('#a9abad'),ti=C('#6a6d70');F.box(-9.5,-9.3,3,12,0,4,tc);F.box(-2.2,-2,3,12,0,4,tc);F.box(-9.5,-2,11.8,12,0,4,tc);F.box(-9.5,-2,3,12,3.8,4,tc);F.box(-9.5,-2,3,3.25,3.5,3.8,tc);
-    F.quad('plain','E',3.1,11.8,-9.29,0,3.8,ti);F.quad('plain','W',3.1,11.8,-2.21,0,3.8,ti);F.quad('plain','S',-9.3,-2.2,11.79,0,3.8,C('#4b4e52'));F.box(-9.3,-2.2,2.6,11.8,0,.04,C('#8d8c87'));
-    F.car(-5.75,7.2,-Math.PI/2,'suv','#c8231c');}
+  /* 왼쪽(서쪽) 마당의 회색 천막 차고: 건물보다 찻길 쪽으로 나와 있고 앞이 열려 있다(로드뷰 2026년 9월. 2025년 6월에는 없었다). 붉은 지휘차는 꾸밈 */
+  {const tc=C('#a9abad'),ti=C('#6a6d70'),t0=-8.6,t1=.4;F.box(-9.5,-9.3,t0,t1,0,4,tc);F.box(-2.2,-2,t0,t1,0,4,tc);F.box(-9.5,-2,t1-.2,t1,0,4,tc);F.box(-9.5,-2,t0,t1,3.8,4,tc);F.box(-9.5,-2,t0,t0+.25,3.5,3.8,tc);
+    F.quad('plain','E',t0+.1,t1-.2,-9.29,0,3.8,ti);F.quad('plain','W',t0+.1,t1-.2,-2.21,0,3.8,ti);F.quad('plain','S',-9.3,-2.2,t1-.21,0,3.8,C('#4b4e52'));
+    F.car(-5.75,-4.2,-Math.PI/2,'suv','#c8231c');}
   return true;}
 
 /* ---------- 남동탄우체국 ----------

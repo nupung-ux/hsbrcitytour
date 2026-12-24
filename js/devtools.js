@@ -41,7 +41,9 @@ function plants(rad=1300,step=2){const W=window.World,L=window.Life,S=1.1,out={s
     add=(t,k,x,z)=>{out.bad[t]=(out.bad[t]||0)+1;if(out.list.length<60)out.list.push({type:t,kind:k,x:+x.toFixed(1),z:+z.toFixed(1)});},PAVED={parking:1,plaza:1,school:1,pitch:1,rubber:1,rubberD:1,rubber2:1,rubberR:1,sand:1,play:1,deck:1,dirt:1,comm:1,indus:1,water:1,isle:0};
   for(let gx=-n;gx<=n;gx+=step)for(let gz=-n;gz<=n;gz+=step){const h=rnd(gx,gz),x=(gx+rnd(gx+.5,gz))*S,z=(gz+rnd(gx,gz+.5))*S;if(x*x+z*z>rad*rad)continue;out.seen++;const p=L.plantAt(x,z,gx,gz,h);if(!p)continue;out.planted++;out[p.k]++;
     if(W.rawRoad(x,z))add('찻길 위',p.k,x,z);const nr=W.nearRoad(x,z,16);
-    if(nr){const r=nr.r;if(r.k<=3&&nr.d<r.w/2+Math.max(r.sl||0,r.sr||0)+.3)add('인도·자전거길 위',p.k,x,z);else if(r.k>=4&&nr.d<r.w/2)add(r.deck?'데크·계단 위':'산책길·골목 위',p.k,x,z);}
+    /* 38판: 찻길은 '가장 가까운 길'과 따로 본다(좁은 산책길이 더 가까우면 다리 위 인도의 갈대를 놓쳤다) */
+    {const nc=W.nearRoad(x,z,16,r=>r.k<=3);if(nc&&nc.d<nc.r.w/2+Math.max(nc.r.sl||0,nc.r.sr||0)+.3)add('인도·자전거길 위',p.k,x,z);}
+    if(nr){const r=nr.r;if(r.k>=4&&nr.d<r.w/2)add(r.deck?'데크·계단 위':'산책길·골목 위',p.k,x,z);}
     const k=L.kindAt(x,z);if(PAVED[k])add('포장된 곳('+k+')',p.k,x,z);if(W.inClear(x,z))add('차 드나드는 앞마당',p.k,x,z);if(W.deckAt(x,z)!==undefined)add('데크·계단 위',p.k,x,z);if(W.inBuilding(x,z,.8))add('건물 벽 바로 앞',p.k,x,z);if(W.cwAt(x,z))add('횡단보도 위',p.k,x,z);
     for(const s of W.D.stops||[])if(Math.abs(s[0]/10-x)<2.5&&Math.abs(s[1]/10-z)<2.5){add('정류장',p.k,x,z);break;}
     if(p.k==='reed'){let wet=false;for(let a=0;a<12&&!wet;a++)for(const d of[2,4,5.2])if(W.inWater(x+Math.cos(a*.5236)*d,z+Math.sin(a*.5236)*d)){wet=true;break;}if(!wet)add('물가가 아닌 곳의 갈대',p.k,x,z);}}

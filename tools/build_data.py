@@ -155,7 +155,7 @@ for k,pts in enumerate([[(622,255),(702,255),(702,298),(622,298)],[(637,301),(71
     SH.append(('hand%d'%k,{'building':'service','hand':'park','building:levels':'1'},PP(pts)))
 SH.append(('hand2',{'building':'service','hand':'park','roof':'blue','building:levels':'1'},box(-304,455,-296,459.5)))
 EXTRA=dict(canopy=[[round(c,1) for c in PX(a,b)+PX(c_,d)] for a,b,c_,d in [(912,196,930,236),(926,246,896,276),(890,282,850,300)]],
-  toys=[[t]+[round(c,1) for c in PX(u,v)]+[yaw] for t,u,v,yaw in [(0,792,222,0),(10,781,238,0),(4,778,210,0),(4,802,204,0),(4,766,226,0),(6,828,221,0),(9,838,211,40),(5,858,247,90),(8,860,186,0),(7,890,210,200),
+  toys=[[t]+[round(c,1) for c in PX(u,v)]+[yaw] for t,u,v,yaw in [(4,778,210,0),(4,802,204,0),(4,766,226,0),(6,828,221,0),(9,838,211,40),(5,858,247,90),(8,860,186,0),(7,890,210,200),
     (3,752,236,0),(3,756,222,0),(11,862,172,0),(11,905,188,0),(0,600,165,0),(0,640,150,0),(10,625,200,0),(0,660,195,0)]])
 HANDPOI=[['park','물놀이터']+list(PX(832,226))+[7],['park','숲놀이터']+list(PX(1060,582))+[7]]
 
@@ -173,7 +173,16 @@ G['sand'].append(WAVE)
 _wl=LineString([PX2(u,v) for u,v in [(258,437),(320,447),(372,482),(405,530),(420,562)]])
 for _k,_o in(('deck',3.2),('play',-3.2)): G[_k]+=polys(_wl.offset_curve(_o).buffer(1.1).intersection(WAVE))
 G['rubber2']+=polys(LineString([PX2(u,v) for u,v in [(258,437),(320,447),(372,482),(405,530),(420,562)]]).buffer(2.6).intersection(WAVE))
-EXTRA['toys']+=[[t]+[round(c,1) for c in PX2(u,v)]+[0] for t,u,v in [(0,500,522),(0,542,548),(1,482,578),(1,526,598),(2,556,588),(3,565,215),(3,578,360)]]
+# 38판(스카이뷰·장소 사진·개장 기사로 확인한 것, docs/v38-survey.md): 모험놀이터는 나무 오두막 망루 무리(22), 기울어진 기둥 줄타기(23),
+# 북서쪽 작은 섬의 원뿔 기구(24), 서쪽 가장자리의 세모 그늘막(25). 전에 항공사진만 보고 놓았던 놀이대·그네는 뺐다. 자리는 어림.
+# 굽은 모래 언덕은 땅 높이를 바꿔야 해서 만들지 못했다(평평한 모래 바닥 그대로)
+EXTRA['toys']+=[[t]+[round(c,1) for c in PX2(u,v)]+[0] for t,u,v in [(3,565,215),(3,578,360)]]
+TOYS2=[[22,-563,528.5,0],[23,-547.5,534,20],[24,-575.5,515,0],[25,-583.2,531,0]]+TOYS2
+G['sand'].append(Point(-575.5,515).buffer(2.7,6))
+_ring=_af.scale(ADV,.83,.83).exterior
+G['sand']+=[Point(q.x,q.y).buffer(.75,4) for q in [_ring.interpolate((k+.5)/18,normalized=True) for k in range(18)] if Point(q.x,q.y).distance(Point(-575.5,515))>5]
+# 물놀이터: 서쪽 가운데의 배 모양 조합놀이대(20)와 남서쪽 포장 위 둥근 바닥분수(21). 자리는 어림
+TOYS2=[[20,38.6,358.6,15],[21,22,374,0]]+TOYS2
 HANDPOI.append(['park','모험놀이터']+list(PX2(510,550))+[7])
 # 드론 사진으로 알게 된 것
 # 연못은 습지: 물 위에 풀빛을 덧칠하고 작은 섬을 둔다
@@ -613,7 +622,8 @@ def _side(L,d,o):
 for L,r in roadg:
     if r['br']: continue
     w=r['w'];ov=r['ov'] or {}
-    if r['k'] in('primary','secondary','tertiary','residential') and L.length>=25:
+    # 38판: tree_type 이 'none' 이면 인도에 가로수를 심지 않는다(거리뷰에서 가로수가 없다고 확인한 길)
+    if r['k'] in('primary','secondary','tertiary','residential') and L.length>=25 and r['tt']!='none':
         step=r['ts'];ti=TTN.index(r['tt']) if r['tt'] in TTN else 0
         for s_,sw in((-1,r['sl']),(1,r['sr'])):
             if sw<1.8: continue

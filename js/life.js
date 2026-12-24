@@ -54,6 +54,8 @@ function wetAt(x,z){const I=W.inWater;if(!I)return false;for(const[u,v]of[[3.5,0
 function plantAt(x,z,gx,gz,h){if(W.blocked(x,z))return null;if(W.rawRoad(x,z))return null;if(W.inClear&&W.inClear(x,z))return null;if(W.deckAt&&W.deckAt(x,z)!==undefined)return null;
   const k=kindAt(x,z),wet=reed&&Math.hypot(x,z)<W.D.r-8&&(k===''||k==='resi'||k==='marsh'||k==='park'||k==='grass')&&wetAt(x,z);
   if(k!=='park'&&k!=='grass'&&k!=='wood'&&!wet)return null;
+  /* 38판: 가장 가까운 길이 좁은 산책길이어도 그 옆 찻길의 인도 위일 수 있다(다리 위 인도에 갈대가 났다). 찻길은 따로 한 번 더 본다 */
+  {const nc=W.nearRoad(x,z,14,r=>r.k<=3);if(nc&&nc.d<nc.r.w/2+Math.max(3.6,Math.max(nc.r.sl||0,nc.r.sr||0)+1.1))return null;}
   const nr=W.nearRoad(x,z,14);let edge=9;if(nr){const r=nr.r,m=r.k<=3?r.w/2+Math.max(3.6,(Math.max(r.sl||0,r.sr||0))+1.1):r.k===4?r.w/2+1.6:r.w/2+.75;if(nr.d<m)return null;edge=nr.d-m;}
   if(W.inBuilding(x,z,1.5))return null;
   if(wet){const cl=vn(x*.21,z*.21);if(h>.25+cl*.6)return null;return{k:'reed',s:(.7+.6*rnd(gz,gx))*(.8+cl*.5),l:.86+.22*rnd(gx,gz+9)};}
