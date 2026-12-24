@@ -26,9 +26,9 @@ function merge(list){const P=[],N=[],C=[];for(const[g,col]of list){const q=g.toN
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));return g;}
 const bx=(w,h,d,x,y,z)=>{const g=new T.BoxGeometry(w,h,d);g.translate(x,y,z);return g;};
 function spawn(c,P){const near=paths.filter(r=>P.x>r.b[0]-170&&P.x<r.b[2]+170&&P.z>r.b[1]-170&&P.z<r.b[3]+170);if(!near.length){c.r=null;return;}
-  for(let k=0;k<10;k++){const r=near[Math.floor(Math.random()*near.length)],s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(c.first?12:55)||d>180)continue;c.r=r;c.s=s;c.dir=Math.random()<.5?1:-1;c.first=false;return;}c.r=null;}
+  for(let k=0;k<10;k++){const r=near[Math.floor(Math.random()*near.length)],s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(c.first?12:55)||d>180||(W.rawRoad&&W.rawRoad(q.x,q.z)))continue;c.r=r;c.s=s;c.dir=Math.random()<.5?1:-1;c.first=false;return;}c.r=null;}
 function next(c){const r=c.r,i=c.dir>0?r.p.length-2:0,l=(ends.get(ek(r.p[i],r.p[i+1]))||[]).filter(e=>e.r!==r);if(!l.length){c.dir=-c.dir;c.s=Math.max(0,Math.min(r.len,c.s));return;}const e=l[Math.floor(Math.random()*l.length)];c.r=e.r;c.dir=e.end?-1:1;c.s=e.end?e.r.len:0;}
-const mt=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),xa=new T.Vector3(1,0,0),col=new T.Color(),o={},off=new T.Vector3(),nv=new T.Vector3();
+const mt=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),xa=new T.Vector3(1,0,0),col=new T.Color(),o={},o2={},off=new T.Vector3(),nv=new T.Vector3();
 window.Life={
   init(scene,w){W=w;const keys=W.D.groundKeys;for(const a of W.areas){for(let x=Math.floor(a.b[0]/CELL);x<=Math.floor(a.b[2]/CELL);x++)for(let z=Math.floor(a.b[1]/CELL);z<=Math.floor(a.b[3]/CELL);z++){const k=x+','+z;(grid.get(k)||grid.set(k,[]).get(k)).push(a);}}
     for(const l of grid.values())l.sort((a,b)=>keys.indexOf(a.k)-keys.indexOf(b.k));
@@ -69,7 +69,20 @@ window.Life={
     for(let i=0;i<NP;i++){const c=people[i];let vis=false;
       if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=.5+Math.random()*2;spawn(c,P);}}
       if(c.r){at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(x-P.x,z-P.z);
-        if(d>210)c.r=null;else{c.s+=c.v*dt*c.dir;c.ph+=dt*c.v*4.2;vis=true;const y=W.hillAt(x,z),sw=Math.sin(c.ph)*.55,H=c.h;
+        if(d>210)c.r=null;else{
+          /* 35판: 걷는 사람도 신호를 지킨다. 횡단보도가 아닌 찻길로는 들어서지 않고(돌아선다), 빨간불이면 인도에서 기다리고,
+             신호 없는 횡단보도 앞에서는 잠깐 서서 살핀 뒤 건넌다. 건너는 동안에는 차가 기다리도록 알린다 */
+          let go=true;const TR=window.Traffic;if(TR&&W.rawRoad){const st=c.v*dt*c.dir+c.dir*.9;at(c.r,Math.max(0,Math.min(c.r.len,c.s+st)),o2);const ax=o2.x-o2.dz*c.dir*c.lane,az=o2.z+o2.dx*c.dir*c.lane,in0=W.rawRoad(x,z),in1=W.rawRoad(ax,az),w0=in0?W.cwAt(x,z):null;
+            if(w0)TR.occupy(w0);
+            /* 길 가장자리를 따라 걷다가 옆으로 비킨 만큼 찻길에 걸치면 길 가운데로 붙는다 */
+            if((in0&&!w0)||(in1&&!W.cwAt(ax,az)&&!W.rawRoad(o2.x,o2.z)))c.lane=0;
+            if(in1&&!in0){const w=W.cwAt(ax,az);if(!w){if(W.rawRoad(o2.x,o2.z)){c.dir=-c.dir;go=false;}}
+              else if(w.sig){if(!TR.canEnter(w))go=false;}
+              else{if(c.lookW!==w){c.look=1.2+Math.random();c.lookW=w;}TR.want(w);if(c.look>0){c.look-=dt;go=false;}}
+              /* 차가 가까이 달려오고 있으면 들어서지 않는다 */
+              if(go&&w&&window.Cars&&Cars.list.some(q=>q.r&&q.v>1.5&&Math.hypot(q.x-w.x,q.z-w.z)<16&&(w.x-q.x)*q.hx+(w.z-q.z)*q.hz>0))go=false;}
+            else if(!in1&&!in0)c.lookW=null;}
+          if(go){c.s+=c.v*dt*c.dir;c.ph+=dt*c.v*4.2;}vis=true;c.px=x;c.pz=z;const y=W.hillAt(x,z),sw=go?Math.sin(c.ph)*.55:0,H=c.h;
           q.setFromAxisAngle(up,Math.atan2(-hx,-hz));sc.set(H*1.22,H,H*1.22);ps.set(x,y+Math.abs(Math.cos(c.ph))*.03*H,z);mt.compose(ps,q,sc);mBody.setMatrixAt(i,mt);mHead.setMatrixAt(i,mt);
           for(const[m,sx,sg]of[[mLegL,-.11,1],[mLegR,.11,-1]]){q2.setFromAxisAngle(xa,sw*sg);off.set(sx*H*1.22,.75*H,0).applyQuaternion(q);ps.set(x+off.x,y+off.y,z+off.z);q2.premultiply(q);mt.compose(ps,q2,sc);m.setMatrixAt(i,mt);}
           if(c.s>c.r.len||c.s<0)next(c);}}

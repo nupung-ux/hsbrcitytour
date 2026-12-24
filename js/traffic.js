@@ -1,0 +1,35 @@
+/* 교통 신호와 횡단보도 규칙(35판).
+   신호의 "논리"만 맡는다. 불빛을 그리는 일(js/street.js), 차(js/cars.js), 사람(js/life.js), 주인공(js/main.js)이 모두 여기에 물어본다.
+   신호 상태는 흐른 시간만으로 정해진다. 그래서 화면에 보이든 안 보이든, 멀리 갔다 돌아오든 끊기지 않고 이어진다.
+   신호 시간은 수업용으로 정한 값이며 실제 교차로의 신호 시간이 아니다(실제 신호 시간은 확인하지 못했다).
+   - 건널목 하나짜리(길 중간): 차 초록 20초, 노랑 3초, 빨강(2초 뒤 보행 초록, 끝나고 4초 뒤 다시 차 초록). 보행 초록 11초면 한 바퀴 40초.
+   - 교차로(40m 안에 모인 신호 건널목): 두 방향으로 나눠 번갈아 간다. 한 방향 차가 갈 때 그 길과 나란히 걷는 건널목이 보행 초록.
+     서로 부딪치는 방향이 함께 초록이 되지 않고, 바뀔 때마다 노랑 3초와 모두 빨강 2초를 둔다.
+   - 보행 초록 길이는 길 폭으로 셈한다: 길 폭 ÷ 1.1m/초 + 4초(어른 걸음 기준, 11초보다 짧지 않고 30초보다 길지 않게). 마지막 4초는 깜빡임(새로 들어가지 않는다). */
+window.Traffic=(function(){
+let W,now=0;const groups=[],forced=new Map(),YEL=3,ALLR=2,BLINK=4,FREE={v:'G',p:1,rem:0,sig:false};
+const pedNeed=c=>Math.max(11,Math.min(30,Math.round(c.w/1.1+4)));
+function init(w){W=w;groups.length=0;const S=W.CW.filter(c=>c.sig),par=S.map((_,i)=>i),find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;};
+  for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++)if(Math.hypot(S[i].x-S[j].x,S[i].z-S[j].z)<40)par[find(i)]=find(j);
+  const m=new Map();S.forEach((c,i)=>{const r=find(i);(m.get(r)||m.set(r,[]).get(r)).push(c);});
+  for(const list of m.values()){const g={list,x:0,z:0,A:[],B:[]};for(const c of list){g.x+=c.x/list.length;g.z+=c.z/list.length;}
+    /* 방향 나누기: 건널목이 놓인 찻길의 방향이 첫 건널목과 45도 안이면 A, 아니면 B */
+    const a0=Math.atan2(list[0].uz,list[0].ux);for(const c of list){let d=Math.atan2(c.uz,c.ux)-a0;d=Math.abs(Math.atan2(Math.sin(d),Math.cos(d)));if(d>Math.PI/2)d=Math.PI-d;c.cls=d<Math.PI/4?0:1;(c.cls?g.B:g.A).push(c);c.grp=g;c.ped=pedNeed(c);}
+    const need=l=>l.reduce((q,c)=>Math.max(q,c.ped),0);
+    if(g.B.length){g.gA=Math.max(18,need(g.B)+1);g.gB=Math.max(18,need(g.A)+1);g.s1=g.gA+YEL+ALLR;g.T=g.s1+g.gB+YEL+ALLR;}
+    else{g.gA=20;g.s1=g.gA+YEL+ALLR;g.T=g.s1+need(g.A)+4;}
+    g.off=Math.abs(Math.round(g.x*7.3+g.z*3.1))%g.T;groups.push(g);}}
+/* 건널목 하나의 지금 신호. v: 차 신호 'G' 'Y' 'R' / p: 보행 신호 0 빨강, 1 초록, 2 초록 깜빡임 / rem: 보행 신호가 바뀔 때까지 남은 초 */
+function stateAt(c,t){const g=c.grp;if(!g)return FREE;const u=((t+g.off)%g.T+g.T)%g.T,two=g.B.length>0;let v,ps,pe=0;
+  if(!two||c.cls===0){v=u<g.gA?'G':u<g.gA+YEL?'Y':'R';ps=g.s1;}else{v=u>=g.s1&&u<g.s1+g.gB?'G':u>=g.s1+g.gB&&u<g.s1+g.gB+YEL?'Y':'R';ps=0;}
+  pe=ps+c.ped;const p=u>=ps&&u<pe?(u>=pe-BLINK?2:1):0,rem=p?pe-u:(u<ps?ps-u:g.T-u+ps);return{v,p,rem,sig:true};}
+function get(id){const c=typeof id==='string'?W.cwById.get(id):id;if(!c||!c.sig)return FREE;const f=forced.get(c.id);if(f)return f;if(c._t!==now){c._t=now;c._s=stateAt(c,now);}return c._s;}
+/* 시험용: 신호를 손으로 정한다(p 가 null 이면 풀어 준다) */
+function force(id,v,p){if(v==null)forced.delete(id);else forced.set(id,{v,p:p===true?1:p===false?0:p,rem:0,sig:true});}
+/* 건널목에 사람이 있다(occupy) / 신호 없는 건널목 앞에서 건너려고 기다린다(want). 차가 이것을 보고 멈춘다 */
+const occupy=c=>{c._busy=now;},want=c=>{c._want=now;},isBusy=c=>c._busy!==undefined&&now-c._busy<.4,isWanted=c=>c._want!==undefined&&now-c._want<.7;
+/* 사람이 이 건널목에 새로 들어가도 되는가 */
+const canEnter=c=>!c.sig||get(c).p===1;
+return{init,tick(dt){now+=Math.min(.25,Math.max(0,dt));},get,stateAt,force,occupy,want,isBusy,isWanted,canEnter,groups,pedNeed,get now(){return now;},setTime(t){now=t;},
+  note:'신호 시간은 수업용으로 정한 값이며 실제 신호 시간이 아니다'};
+})();

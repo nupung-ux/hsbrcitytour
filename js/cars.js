@@ -1,29 +1,73 @@
-/* 찻길을 오가는 차. 아이가 가까이 앞에 있으면 멈춰 기다린다. 차 모양과 다니는 길은 꾸민 것(실제 교통량이 아니다) */
+/* 찻길을 오가는 차(35판: 신호와 횡단보도를 지킨다). 차 모양과 다니는 길은 꾸민 것(실제 교통량이 아니다).
+   - 신호 건널목: 빨간불이면 정지선 앞에 선다. 노란불이면 설 수 있을 때만 선다. 이미 정지선을 넘었으면 멈추지 않고 빠져나간다.
+   - 건널목에 사람이 있으면(신호가 있든 없든, 차 신호가 초록이어도) 다 건널 때까지 정지선 앞에서 기다린다.
+   - 신호 없는 건널목: 다가가며 속도를 줄이고, 건너려는 사람이 있으면 선다.
+   - 앞차와 간격을 두고 줄을 선다. 부드럽게 줄이고 부드럽게 출발한다.
+   - 교차로에서 다른 차가 바로 앞을 가로지르면 기다린다(서로 기다리다 굳지 않게 6초가 지나면 천천히 나아간다).
+   길을 따라가는 틀(road, s, dir, lane)과 멈춤 판단(plan)은 나중에 버스에도 그대로 쓸 수 있게 따로 두었다. */
 (function(){
 const T=THREE,N=14,cars=[];let W,list=[],ends=new Map();
 const ek=(x,z)=>Math.round(x/2)+','+Math.round(z/2);
-function prep(r){if(r.cum)return;r.cum=[0];for(let i=0;i+3<r.p.length;i+=2)r.cum.push(r.cum[r.cum.length-1]+Math.hypot(r.p[i+2]-r.p[i],r.p[i+3]-r.p[i+1]));r.len=r.cum[r.cum.length-1];}
+function prep(r){if(r.cum)return;r.cum=[0];for(let i=0;i+3<r.p.length;i+=2)r.cum.push(r.cum[r.cum.length-1]+Math.hypot(r.p[i+2]-r.p[i],r.p[i+3]-r.p[i+1]));r.len=r.cum[r.cum.length-1];r.xw=[];}
 function at(r,s,out){const c=r.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=(i-1)*2,l=c[i]-c[i-1]||1,t=(s-c[i-1])/l,p=r.p;out.x=p[a]+(p[a+2]-p[a])*t;out.z=p[a+1]+(p[a+3]-p[a+1])*t;out.dx=(p[a+2]-p[a])/l;out.dz=(p[a+3]-p[a+1])/l;return out;}
-function make(col){const g=new T.Group(),m=new T.MeshLambertMaterial({color:col}),d=new T.MeshLambertMaterial({color:0x22262b}),gl=new T.MeshLambertMaterial({color:0x9fb9cc});
+/* 길 위에서 점과 가장 가까운 자리(길 따라 잰 거리와 떨어진 거리) */
+function proj(r,x,z){let best=1e9,bs=0;for(let i=0;i+3<r.p.length;i+=2){const a=r.p[i],b=r.p[i+1],u=r.p[i+2]-a,v=r.p[i+3]-b,l=u*u+v*v;let t=l?((x-a)*u+(z-b)*v)/l:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(x-a-u*t,z-b-v*t);if(d<best){best=d;bs=r.cum[i/2]+Math.sqrt(l)*t;}}return[bs,best];}
+function make(col){const g=new T.Group(),m=new T.MeshLambertMaterial({color:col}),d=new T.MeshLambertMaterial({color:0x22262b}),gl=new T.MeshLambertMaterial({color:0x9fb9cc}),rd=new T.MeshBasicMaterial({color:0x5a1210});
   const b=new T.Mesh(new T.BoxGeometry(1.8,.75,4.2),m);b.position.y=.72;g.add(b);const c=new T.Mesh(new T.BoxGeometry(1.6,.62,2.2),gl);c.position.set(0,1.38,-.15);g.add(c);const r=new T.Mesh(new T.BoxGeometry(1.62,.08,2.22),m);r.position.set(0,1.72,-.15);g.add(r);
-  for(const z of[-1.3,1.3]){const w=new T.Mesh(new T.BoxGeometry(1.9,.62,.7),d);w.position.set(0,.33,z);g.add(w);}return g;}
+  for(const z of[-1.3,1.3]){const w=new T.Mesh(new T.BoxGeometry(1.9,.62,.7),d);w.position.set(0,.33,z);g.add(w);}
+  /* 브레이크등: 멈추려고 줄일 때 밝아진다 */
+  const bl=new T.Mesh(new T.BoxGeometry(1.5,.14,.06),rd);bl.position.set(0,.86,-2.12);g.add(bl);g.userData.brake=rd;return g;}
+const laneOf=(r,old)=>r.one?(r.w>6?Math.sign(old||(Math.random()<.5?-1:1))*r.w/4:0):r.w/4;
+function pick(r,dir){/* 이 길 끝에서 이어 갈 다음 길을 미리 고른다(앞의 건널목을 내다보려고) */
+  const i=dir>0?r.p.length-2:0,x=r.p[i],z=r.p[i+1],o=at(r,dir>0?r.len:0,{}),hx=o.dx*dir,hz=o.dz*dir;let best=null,bs=-.2;
+  const cand=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const e of ends.get((Math.round(x/2)+i)+','+(Math.round(z/2)+j))||[]){const k=e.end?e.r.p.length-2:0;if(Math.hypot(e.r.p[k]-x,e.r.p[k+1]-z)<1.6)cand.push(e);}   /* 끝점이 조금 어긋난 길도 잇는다 */
+  for(const e of cand){if(e.r===r)continue;if(e.end&&e.r.one)continue;const q=at(e.r,e.end?e.r.len:0,{}),d=e.end?-1:1,sc=(q.dx*d)*hx+(q.dz*d)*hz+Math.random()*.3;if(sc>bs){bs=sc;best=e;}}
+  return best?{r:best.r,dir:best.end?-1:1}:null;}
 function spawn(c,P,first){const near=list.filter(r=>P.x>r.b[0]-380&&P.x<r.b[2]+380&&P.z>r.b[1]-380&&P.z<r.b[3]+380);if(!near.length){c.g.visible=false;c.r=null;return;}
   for(let k=0;k<12;k++){const r=near[Math.floor(Math.random()*near.length)],dir=r.one||Math.random()<.5?1:-1,s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(first?25:110)||d>420)continue;
-    c.r=r;c.dir=dir;c.s=s;c.lane=r.one?(r.w>6?(Math.random()<.5?-1:1)*r.w/4:0):r.w/4;c.v=9+Math.random()*4;c.g.visible=true;return;}c.g.visible=false;c.r=null;}
-function next(c){const r=c.r,i=c.dir>0?r.p.length-2:0,x=r.p[i],z=r.p[i+1],o=at(r,c.dir>0?r.len:0,{}),hx=o.dx*c.dir,hz=o.dz*c.dir;let best=null,bs=-.2;
-  for(const e of ends.get(ek(x,z))||[]){if(e.r===r)continue;if(e.end&&e.r.one)continue;const q=at(e.r,e.end?e.r.len:0,{}),d=e.end?-1:1,sc=(q.dx*d)*hx+(q.dz*d)*hz+Math.random()*.3;if(sc>bs){bs=sc;best=e;}}
-  if(!best)return false;c.r=best.r;c.dir=best.end?-1:1;c.s=best.end?best.r.len:0;c.lane=best.r.one?(best.r.w>6?Math.sign(c.lane||1)*best.r.w/4:0):best.r.w/4;return true;}
-const o={};
+    /* 다른 차 바로 곁이나 건널목 위에는 나타나지 않는다 */
+    if(cars.some(o=>o.r&&Math.hypot(o.x-q.x,o.z-q.z)<14)||r.xw.some(w=>Math.abs(w.s-s)<36))continue;
+    c.r=r;c.dir=dir;c.s=s;c.lane=laneOf(r,0);c.vmax=9+Math.random()*4;c.v=c.vmax*.8;c.nx=pick(r,dir);c.stuck=0;c.yaw=null;c.x=q.x;c.z=q.z;c.g.visible=true;return;}c.g.visible=false;c.r=null;}
+const o={},o2={};
+/* 앞으로 look 미터 안의 건널목을 차례로 본다(지금 길, 그리고 미리 골라 둔 다음 길까지). f(건널목, 건널목 가운데까지 거리) */
+function ahead(c,look,f){const r=c.r;for(const w of r.xw){const d=(w.s-c.s)*c.dir;if(d>-8&&d<look)f(w.c,d);}
+  const rest=c.dir>0?r.len-c.s:c.s;if(rest<look&&c.nx){const n=c.nx;for(const w of n.r.xw){const d=rest+(n.dir>0?w.s:n.r.len-w.s);if(d<look)f(w.c,d);}}}
+/* 이 차가 지금 낼 수 있는 가장 큰 속도를 정한다 */
+function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vmax,6.5):c.vmax,why='';const TR=window.Traffic;
+  const stopAt=(d,tag)=>{const q=d<=.4?0:Math.sqrt(2*2.6*(d-.4));if(q<v){v=q;why=tag;}};
+  if(TR)ahead(c,48,(cw,d)=>{const line=d-(cw.dep/2+2.5)-2.4;      /* 차 앞머리가 정지선에 닿을 때까지 남은 거리 */
+      if(line<-1.2){if(d>-cw.dep/2-2.4&&d<cw.dep/2+2.4&&TR.isBusy(cw)&&c.v<1.5)v=Math.min(v,0),why='ped';return;}          /* 이미 정지선을 넘었다: 그대로 빠져나간다(막 출발하려던 참이면 사람을 기다린다) */
+      const g=cw.grp,toward=!g||g.list.length<2||((g.x-cw.x)*hx+(g.z-cw.z)*hz)>-2;                 /* 교차로로 들어가는 쪽의 건널목인가(나가는 쪽은 신호를 보지 않는다) */
+      if(TR.isBusy(cw)||(!cw.sig&&TR.isWanted(cw))){stopAt(line,'ped');return;}
+      if(cw.sig&&toward){const st=TR.get(cw);if(st.v==='R')stopAt(line,'red');else if(st.v==='Y'&&line>c.v*c.v/7)stopAt(line,'yellow');}
+      else if(!cw.sig&&d<22&&d>0)v=Math.min(v,5.5);});
+  /* 앞차: 같은 쪽으로 가는 차와는 간격을 두고, 바로 앞을 가로지르는 차는 기다린다 */
+  for(const q of cars){if(q===c||!q.r)continue;const dx=q.x-c.x,dz=q.z-c.z,al=dx*hx+dz*hz;
+    if(al>-2&&al<=4.4&&Math.hypot(dx,dz)<3.4&&q.i<c.i&&!(c.push>0)){v=0;why='cross';continue;}      /* 두 길에서 한 자리로 나란히 끼어들 때: 번호가 늦은 차가 양보 */
+    if(al<=0||al>26)continue;const lat=Math.abs(dz*hx-dx*hz),same=q.hx*hx+q.hz*hz;
+    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');}
+  /* 건널목이 아닌 곳이라도 사람이 바로 앞에 있으면 선다 */
+  {const px=P.x-c.x,pz=P.z-c.z,al=px*hx+pz*hz;if(al>0&&al<13&&Math.abs(pz*hx-px*hz)<2.6)stopAt(al-4.5,'ped');}
+  c.why=why;return v;}
 window.Cars={
-  init(scene,w){W=w;list=W.roads.filter(r=>r.k>=1&&r.k<=3&&!r.br&&r.p.length>=4);for(const r of list){prep(r);const n=r.p.length;for(const[i,end]of[[0,0],[n-2,1]]){const k=ek(r.p[i],r.p[i+1]);(ends.get(k)||ends.set(k,[]).get(k)).push({r,end});}}
+  init(scene,w){W=w;list=W.roads.filter(r=>r.k>=1&&r.k<=3&&r.p.length>=4);   /* 다리도 땅 높이로 놓여 있어 그대로 달린다 */
+    for(const r of list){prep(r);const n=r.p.length;for(const[i,end]of[[0,0],[n-2,1]]){const k=ek(r.p[i],r.p[i+1]);(ends.get(k)||ends.set(k,[]).get(k)).push({r,end});}}
+    /* 길마다 그 위에 놓인 건널목과 자리(길 따라 잰 거리) */
+    for(const c of W.CW||[])for(const r of list){if(c.x<r.b[0]-3||c.x>r.b[2]+3||c.z<r.b[1]-3||c.z>r.b[3]+3)continue;const q=proj(r,c.x,c.z);if(q[1]>2.5)continue;at(r,q[0],o2);if(Math.abs(o2.dx*c.ux+o2.dz*c.uz)>.75)r.xw.push({c,s:q[0]});}
     list=list.filter(r=>r.len>40);const cols=[0xf2f2f0,0xf2f2f0,0x2b2e33,0x8a9096,0xc0c4c8,0xb8322c,0x2f5fa8,0x3c4a58];
-    for(let i=0;i<N;i++){const g=make(cols[i%cols.length]);g.visible=false;scene.add(g);cars.push({g,r:null,wait:Math.random()*4});}},
+    for(let i=0;i<N;i++){const g=make(cols[i%cols.length]);g.visible=false;scene.add(g);cars.push({i,g,r:null,wait:Math.random()*4,v:0,x:0,z:0,hx:0,hz:1,stuck:0});}},
   update(dt,P){for(const c of cars){if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=1+Math.random()*4;spawn(c,P,false);}continue;}
-      at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,px=P.x-x,pz=P.z-z,d=Math.hypot(px,pz);
+      at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(P.x-x,P.z-z);c.x=x;c.z=z;c.hx=hx;c.hz=hz;
       if(d>460){c.r=null;c.g.visible=false;continue;}
-      /* 학교 둘레는 천천히, 앞에 사람이 있으면 멈춘다 */
-      let v=Math.hypot(x,z)<260?Math.min(c.v,6.5):c.v;if(d<11&&px*hx+pz*hz>0&&Math.abs(pz*hx-px*hz)<3.2)v=0;
-      c.s+=v*dt*c.dir;c.g.position.set(x,W.hillAt(x,z),z);c.g.rotation.y=Math.atan2(hx,hz);
-      if(c.s>c.r.len||c.s<0){if(!next(c)){c.r=null;c.g.visible=false;c.wait=1+Math.random()*3;}}}},
+      const tv=plan(c,P,hx,hz),dv=tv-c.v;c.v+=dv>0?Math.min(dv,2.4*dt):Math.max(dv,-(tv<.1&&c.v>3?8:5)*dt);if(c.v<.03)c.v=0;
+      if(c.push>0)c.push-=dt;if(c.v<.2&&c.why==='cross'){c.stuck+=dt;if(c.stuck>6){c.push=4;c.stuck=0;}}else c.stuck=0;
+      c.g.userData.brake.color.setHex(dv<-.4||c.v===0?0xff2a1e:0x5a1210);
+      c.s+=c.v*dt*c.dir;c.g.position.set(x,W.hillAt(x,z),z);
+      /* 방향은 부드럽게 돌린다(길이 바뀔 때 홱 돌지 않게) */
+      {const ty=Math.atan2(hx,hz);if(c.yaw===null)c.yaw=ty;let q=ty-c.yaw;q=Math.atan2(Math.sin(q),Math.cos(q));c.yaw+=q*Math.min(1,dt*5);c.g.rotation.y=c.yaw;}
+      if(c.s>c.r.len||c.s<0){const n=c.nx||pick(c.r,c.dir);
+        if(n){c.r=n.r;c.dir=n.dir;c.s=n.dir>0?0:n.r.len;c.lane=laneOf(n.r,c.lane);c.nx=pick(c.r,c.dir);}
+        else if(d>120||c.r.one){c.r=null;c.g.visible=false;c.wait=1+Math.random()*3;}      /* 막다른 길: 멀리 있을 때만 사라진다 */
+        else{c.dir=-c.dir;c.s=Math.max(0,Math.min(c.r.len,c.s));c.nx=pick(c.r,c.dir);c.v=0;}}}},   /* 가까이서는 사라지지 않고 돌아 나온다 */
   list:cars};
 })();
