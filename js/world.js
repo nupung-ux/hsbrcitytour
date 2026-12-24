@@ -9,7 +9,9 @@ const box=p=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<p.length;i+=2){a=Math.
 /* 33판: 차로 수(nl), 왼쪽·오른쪽 인도 폭(sl, sr), 표시(fl: 1 자전거길, 2 어린이보호구역, 4 울타리, 8·16 왼쪽·오른쪽이 중앙분리대), 마주 보는 길과의 거리(gap) */
 const roads=D.roads.map(r=>{const p=dec(r[4]),s=r[2]?2.9:0;return{k:r[0],w:r[1]/10,side:r[2],name:r[3]<0?'':D.names[r[3]],br:r[5],one:r[6],nl:r[7]||0,sl:r[8]===undefined?s:r[8]/10,sr:r[9]===undefined?s:r[9]/10,fl:r[10]||0,gap:(r[11]||0)/10,p,b:box(p)};});
 const wl=D.wl.map(w=>({w:w[0]/10,p:dec(w[1])}));
-const blds=D.blds.map(b=>{const g=b[4].map(dec);const cn=b[5]>=0?D.complex[b[5]]:(typeof b[3]==='string'?b[3]:''),st=cn?(window.COMPLEX_STYLES||[]).find(q=>cn.includes(q.match)):null;return{t:D.types[b[0]],h:st&&st.floors?st.floors*3.2:b[1]/10,c:b[2],n:b[3]||'',cn,st,g,b:box(g[0]),lm:b[6]||''};});
+/* 단지 꾸미기: data/overrides/apartments.json 에서 확인해 적은 값이 js/styles.js 의 표보다 먼저 */
+const STYLES=(D.aptOv||[]).concat(window.COMPLEX_STYLES||[]);
+const blds=D.blds.map(b=>{const g=b[4].map(dec);const cn=b[5]>=0?D.complex[b[5]]:(typeof b[3]==='string'?b[3]:''),st=cn?STYLES.find(q=>cn.includes(q.match)):null;return{t:D.types[b[0]],h:st&&st.floors?st.floors*3.2:b[1]/10,c:b[2],n:b[3]||'',cn,st,g,b:box(g[0]),lm:b[6]||''};});
 /* 우리 학교는 학교 탐방의 평면으로 따로 짓는다: 부딪히는 자리도 그 모양에 맞추고 병설유치원을 더한다 */
 const SC=window.SCHOOL||null;
 if(SC){const m=blds.find(b=>b.t==='mine');if(m){m.g=SC.foot;m.b=box(SC.foot[0]);}blds.push({t:'mine',h:4.4,c:0,n:'',cn:'',st:null,g:[SC.kinder],b:box(SC.kinder)});

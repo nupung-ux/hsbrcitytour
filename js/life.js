@@ -76,6 +76,8 @@ window.Life={
             if(w0)TR.occupy(w0);
             /* 길 가장자리를 따라 걷다가 옆으로 비킨 만큼 찻길에 걸치면 길 가운데로 붙는다 */
             if((in0&&!w0)||(in1&&!W.cwAt(ax,az)&&!W.rawRoad(o2.x,o2.z)))c.lane=0;
+            /* 횡단보도가 아닌 찻길 위에 서 있게 되었으면 곧바로 돌아 나온다 */
+            if(in0&&!w0){c.esc=(c.esc||0)+dt;if(c.esc>2.5){c.esc=0;c.wait=1;c.r=null;mt.makeScale(0,0,0);for(const m of[mBody,mHead,mLegL,mLegR])m.setMatrixAt(i,mt);continue;}}else c.esc=0;
             if(in1&&!in0){const w=W.cwAt(ax,az);if(!w){if(W.rawRoad(o2.x,o2.z)){c.dir=-c.dir;go=false;}}
               else if(w.sig){if(!TR.canEnter(w))go=false;}
               else{if(c.lookW!==w){c.look=1.2+Math.random();c.lookW=w;}TR.want(w);if(c.look>0){c.look-=dt;go=false;}}

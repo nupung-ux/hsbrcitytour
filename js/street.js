@@ -59,6 +59,9 @@ function setSignal(id,v,p){if(window.Traffic)Traffic.force(id,v,p);const s=sigMa
 
 function init(sc_,world){scene=sc_;W=world;D=W.D;const H=W.hillAt,mat=new T.MeshLambertMaterial({vertexColors:true}),lmat=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,toneMapped:false});
   /* 찻길 가로등: 팔이 찻길 쪽을 본다 */
+  /* 35판: 횡단보도로 들어서는 자리 바로 앞의 가로등은 세우지 않는다(건너는 길을 막지 않게) */
+  const mouth=(x,z)=>(W.CW||[]).some(c=>{const dx=x-c.x,dz=z-c.z;if(Math.abs(dx)>30||Math.abs(dz)>30)return false;const al=Math.abs(dx*c.ux+dz*c.uz),la=Math.abs(dz*c.ux-dx*c.uz);return al<c.dep/2+.9&&la>c.w/2-.5&&la<c.w/2+2.2;});
+  D.rlamps=(D.rlamps||[]).filter(s=>!mouth(s[0]/10,s[1]/10));
   for(const two of[0,1]){const L=(D.rlamps||[]).filter(s=>(s[3]||0)===two).map(s=>{const x=s[0]/10,z=s[1]/10;return{x,y:H(x,z),z,yaw:Math.PI-s[2]*Math.PI/180};});if(L.length)inst(lampGeo(two),mat,L,420,false);}
   /* 신호등 */
   const lens=[],lk=[];

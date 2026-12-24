@@ -45,7 +45,12 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
   for(const q of cars){if(q===c||!q.r)continue;const dx=q.x-c.x,dz=q.z-c.z,al=dx*hx+dz*hz;
     if(al>-2&&al<=4.4&&Math.hypot(dx,dz)<3.4&&q.i<c.i&&!(c.push>0)){v=0;why='cross';continue;}      /* 두 길에서 한 자리로 나란히 끼어들 때: 번호가 늦은 차가 양보 */
     if(al<=0||al>26)continue;const lat=Math.abs(dz*hx-dx*hz),same=q.hx*hx+q.hz*hz;
-    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');}
+    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<9.5&&lat<1.9&&q.v<=.8)stopAt(al-6,'car');      /* 바로 앞을 가로막고 서 있는 차 */
+    else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');}
+  /* 같은 길목으로 모여드는 다른 길의 차: 길목에 더 가까운 차가 먼저 가고, 나는 길목 6m 앞에서 기다린다(같이 들어가 겹치지 않게) */
+  if(c.rest<30&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.rest>30||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)continue;if(q.rest<c.rest-1||(Math.abs(q.rest-c.rest)<=1&&q.i<c.i)){stopAt(c.rest-7,'cross');break;}}
+  /* 내 길이 끝나는 길목(큰길에 붙는 곳)으로 다른 길의 차가 지나가는 중이면 길목 앞에서 기다린다 */
+  if(c.rest<26&&c.rest>5&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.v<.5)continue;const dx=c.ex-q.x,dz=c.ez-q.z,dd=Math.hypot(dx,dz);if(dd<15&&Math.hypot(q.ex-c.ex,q.ez-c.ez)>3&&dx*q.hx+dz*q.hz>-4){stopAt(c.rest-7,'cross');break;}}
   /* 건널목이 아닌 곳이라도 사람이 바로 앞에 있으면 선다 */
   {const px=P.x-c.x,pz=P.z-c.z,al=px*hx+pz*hz;if(al>0&&al<13&&Math.abs(pz*hx-px*hz)<2.6)stopAt(al-4.5,'ped');}
   c.why=why;return v;}
@@ -56,7 +61,8 @@ window.Cars={
     for(const c of W.CW||[])for(const r of list){if(c.x<r.b[0]-3||c.x>r.b[2]+3||c.z<r.b[1]-3||c.z>r.b[3]+3)continue;const q=proj(r,c.x,c.z);if(q[1]>2.5)continue;at(r,q[0],o2);if(Math.abs(o2.dx*c.ux+o2.dz*c.uz)>.75)r.xw.push({c,s:q[0]});}
     list=list.filter(r=>r.len>40);const cols=[0xf2f2f0,0xf2f2f0,0x2b2e33,0x8a9096,0xc0c4c8,0xb8322c,0x2f5fa8,0x3c4a58];
     for(let i=0;i<N;i++){const g=make(cols[i%cols.length]);g.visible=false;scene.add(g);cars.push({i,g,r:null,wait:Math.random()*4,v:0,x:0,z:0,hx:0,hz:1,stuck:0});}},
-  update(dt,P){for(const c of cars){if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=1+Math.random()*4;spawn(c,P,false);}continue;}
+  update(dt,P){for(const c of cars)if(c.r){const r=c.r,ei=c.dir>0?r.p.length-2:0;c.ex=r.p[ei];c.ez=r.p[ei+1];c.rest=c.dir>0?r.len-c.s:c.s;}
+    for(const c of cars){if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=1+Math.random()*4;spawn(c,P,false);}continue;}
       at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(P.x-x,P.z-z);c.x=x;c.z=z;c.hx=hx;c.hz=hz;
       if(d>460){c.r=null;c.g.visible=false;continue;}
       const tv=plan(c,P,hx,hz),dv=tv-c.v;c.v+=dv>0?Math.min(dv,2.4*dt):Math.max(dv,-(tv<.1&&c.v>3?8:5)*dt);if(c.v<.03)c.v=0;

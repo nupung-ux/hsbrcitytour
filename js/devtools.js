@@ -21,6 +21,19 @@ function summary(list){const o={};for(const q of list){const k=q.type;o[k]=o[k]|
 function show(scene){const list=terrain(),W=window.World,col=[0,0xf2d03b,0xf28c28,0xe23b3b],g=new THREE.CylinderGeometry(.35,.35,1,6);g.translate(0,.5,0);
   for(const q of list){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col[q.sev]}));m.position.set(q.x,W.hillAt(q.x,q.z),q.z);m.scale.y=6+q.sev*5;scene.add(m);}
   console.table(list.slice(0,200));console.log('땅 검사:',list.length,'건',JSON.stringify(summary(list)));return list;}
+/* 횡단보도 검사(35판): 양 끝에 설 수 있는가, 건너는 길이 막히지 않는가, 끝 바로 앞을 가로등이나 신호등 기둥이 막는가, 신호등 연결이 맞는가 */
+function crosswalks(){const W=window.World,D=W.D,out=[],add=(type,id,x,z,v,sev)=>out.push({type,name:id,x:+x.toFixed(1),z:+z.toFixed(1),v,sev});
+  const sv=new Map(),sp=new Map();for(const s of D.sigV||[]){const k=s[s.length-1];sv.set(k,(sv.get(k)||0)+1);}for(const s of D.sigP||[]){const k=s[s.length-1];sp.set(k,(sp.get(k)||0)+1);}
+  const poles=[];for(const l of D.rlamps||[])poles.push([l[0]/10,l[1]/10]);for(const l of D.lamps||[])poles.push([l[0]/10,l[1]/10]);
+  for(const c of W.CW){const nx=-c.uz,nz=c.ux;if(Math.hypot(c.x,c.z)>D.r-40)continue;      /* 다닐 수 있는 원 밖의 것은 보지 않는다 */
+    for(const s of[-1,1]){let ok=false,ex=0,ez=0;for(const d of[.8,1.6,2.6]){ex=c.x+nx*(c.w/2+d)*s;ez=c.z+nz*(c.w/2+d)*s;if(!W.blocked(ex,ez)&&!W.onRoad(ex,ez)){ok=true;break;}}
+      if(!ok)add('횡단보도 끝에 설 자리가 없음',c.id,ex,ez,0,3);
+      for(const q of poles)if(Math.hypot(q[0]-(c.x+nx*(c.w/2+.9)*s),q[1]-(c.z+nz*(c.w/2+.9)*s))<.7){add('횡단보도 끝 바로 앞에 기둥',c.id,q[0],q[1],0,1);break;}}
+    for(let t=-c.w/2;t<=c.w/2;t+=1){const x=c.x+nx*t,z=c.z+nz*t;if(W.blocked(x,z)){add('횡단보도 위가 막힘',c.id,x,z,0,3);break;}if(W.onRoad(x,z)){add('횡단보도 위인데 찻길로 막힘',c.id,x,z,0,3);break;}}
+    if(c.sig&&!sp.get(c.id))add('신호 횡단보도인데 보행 신호등이 없음',c.id,c.x,c.z,0,2);if(c.sig&&!sv.get(c.id))add('신호 횡단보도인데 차량 신호등이 없음',c.id,c.x,c.z,0,1);
+    if(!c.sig&&(sp.get(c.id)||sv.get(c.id)))add('신호 없는 횡단보도에 신호등이 달림',c.id,c.x,c.z,0,3);}
+  for(const k of sv.keys())if(!W.cwById.get(k))add('차량 신호등이 없는 횡단보도를 가리킴',k,0,0,0,3);for(const k of sp.keys())if(!W.cwById.get(k))add('보행 신호등이 없는 횡단보도를 가리킴',k,0,0,0,3);
+  out.sort((a,b)=>b.sev-a.sev);return out;}
 try{if(new URLSearchParams(location.search).get('dev')==='terrain'){const t=setInterval(()=>{if(window.Explore){clearInterval(t);setTimeout(()=>show(Explore.scene),800);}},300);}}catch(e){}
-return{terrain,summary,show};
+return{terrain,crosswalks,summary,show};
 })();
