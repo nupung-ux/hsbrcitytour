@@ -152,3 +152,9 @@
 - 자전거 횡단도: 횡단보도 보정의 `bike_side`. `D.cross`의 아홉째 값(+1/−1).
 - 아파트 겉모습: `data/overrides/apartments.json`의 `style`이 `js/styles.js`의 값을 덮는다.
 - 조사 기록: `docs/v34-survey.md`의 "36판" 절. 검사 결과: `docs/v34-verification.md`의 "36판" 절.
+
+## 37판(작업 가지 feature/v37-parklix-bridge, 아직 올리지 않음)
+- 두 동을 잇는 건물: `data/overrides/apartments.json`의 `bridges` → `D.bridges` → `js/world.js`의 `skyBridges`.
+- 큰길 횡단보도 묶기: `tools/build_data.py`가 마주 보는 두 토막을 한 줄로 맞추고 짝 번호(`D.cross`의 열째 값)를 적는다. `js/world.js`의 `c.mate`, `c.span`, `pairAt`(가운데 띠), `js/traffic.js`(보행 시간, 사람 있음 함께), `js/main.js`·`js/life.js`(가운데에서 멈추지 않음).
+- 길 높이 보정: `data/overrides/terrain.json`의 `road_grades` → `D.grade` → `js/world.js`의 `GRADE`.
+- 축대 설정(`building-sites.json`의 `wall`)에 `look:'stone'`(크림색 돌무늬), `net_zone`(그물 범위), `fence:'green'`이 더해졌다.

@@ -134,7 +134,7 @@ const cp=new T.Vector3(),look=new T.Vector3();let roadT=0,beaconT=0;const beacon
 let sigT=0,carT=0,lastCw=null,hudK='';
 function sigHud(){const TR=window.Traffic,el=$('sigHud');if(!TR||!el)return;let best=null,bd=16;for(const c of W.CW){const dx=P.x-c.x,dz=P.z-c.z;if(Math.abs(dx)>40||Math.abs(dz)>40)continue;const al=Math.abs(dx*c.ux+dz*c.uz),la=Math.abs(dz*c.ux-dx*c.uz),d=Math.max(al-c.dep/2,0)+Math.max(la-c.w/2,0);if(d<bd){bd=d;best=c;}}
   /* 횡단보도 위에 서 있는 동안에는(가만히 있어도) 차가 기다린다 */
-  if(W.rawRoad(P.x,P.z)){const c=W.cwAt(P.x,P.z);if(c)TR.occupy(c);}
+  if(W.rawRoad(P.x,P.z)){const c=W.cwAt(P.x,P.z);if(c)TR.occupy(c);}else if(W.pairAt){const g=W.pairAt(P.x,P.z);if(g)TR.occupy(g);}
   let k='';if(best){if(best.sig){const st=TR.get(best);k=(st.p===1?'g':st.p===2?'b':'r')+Math.ceil(st.rem);}else{k='n';if(bd<2.6&&!W.rawRoad(P.x,P.z))TR.want(best);}}
   if(carT&&performance.now()>carT){carT=0;if(lastCw&&Cars.list.some(c=>c.r&&Math.hypot(c.x-P.x,c.z-P.z)<32))toast('자동차가 멈췄는지 확인해요!');}
   if(k===hudK)return;hudK=k;if(!k){el.hidden=true;return;}el.hidden=false;const m=k[0],n=k.slice(1);el.className='glass sig-'+m;
@@ -148,14 +148,15 @@ function step(dt){
     /* 35판: 신호등이 있는 횡단보도는 보행 신호가 초록일 때만 들어설 수 있다(인도와 찻길의 경계에서 막는다).
        이미 횡단보도 위에 있으면 신호가 바뀌어도 막지 않는다(끝까지 건너가게 둔다) */
     const in0=W.onRoad(P.x,P.z),raw0=W.rawRoad(P.x,P.z),TR=window.Traffic;
-    const red=(x,z)=>{if(raw0||!TR||!W.rawRoad(x,z))return false;const c=W.cwAt(x,z);if(!c||TR.canEnter(c))return false;if(performance.now()-sigT>3200){sigT=performance.now();toast(TR.get(c).p===2?'초록불이 깜빡여요. 다음 신호를 기다려요!':'빨간불이에요. 인도에서 기다려요!');}return true;};
+    const pg=W.pairAt?W.pairAt(P.x,P.z):null;      /* 37판: 큰길 횡단보도의 가운데 띠에 서 있으면 나머지 절반도 그대로 건넌다 */
+    const red=(x,z)=>{if(raw0||!TR||!W.rawRoad(x,z))return false;const c=W.cwAt(x,z);if(!c||TR.canEnter(c))return false;if(pg&&(pg===c||pg.mate===c))return false;if(performance.now()-sigT>3200){sigT=performance.now();toast(TR.get(c).p===2?'초록불이 깜빡여요. 다음 신호를 기다려요!':'빨간불이에요. 인도에서 기다려요!');}return true;};
     const B=(x,z)=>W.blocked(x,z)||(!in0&&W.onRoad(x,z))||red(x,z);
     let left=sp*dt;while(left>0){const d=Math.min(.45,left);left-=d;const nx=P.x+vx*d,nz=P.z+vz*d;
       if(!in0&&W.onRoad(nx,nz)&&!W.blocked(nx,nz)&&performance.now()-roadT>5000){roadT=performance.now();const nc=W.nearCross(P.x,P.z);if(nc){beacon.position.set(nc.x,W.hillAt(nc.x,nc.z),nc.z);beacon.visible=true;beaconT=roadT+9000;toast('찻길이에요. 초록 기둥이 선 횡단보도로 건너요! (약 '+Math.round(nc.d/5)*5+'m)');}else toast('찻길이에요. 횡단보도로 건너요!');}
       if(!B(nx,nz)){P.x=nx;P.z=nz;}else if(!B(nx,P.z))P.x=nx;else if(!B(P.x,nz))P.z=nz;
       else{const e=.8;let ok=false;for(const a of[e,-e]){const q=P.x+(vx*Math.cos(a)-vz*Math.sin(a))*d*.6,w=P.z+(vx*Math.sin(a)+vz*Math.cos(a))*d*.6;if(!B(q,w)){P.x=q;P.z=w;ok=true;break;}}if(!ok)break;}}
     /* 횡단보도에 들어선 순간: 안내 말을 띄우고, 건너는 동안 차가 기다리도록 알린다 */
-    if(TR){const raw1=W.rawRoad(P.x,P.z),c=raw1?W.cwAt(P.x,P.z):null;if(c){TR.occupy(c);if(!raw0&&c!==lastCw){lastCw=c;sigT=performance.now();toast(c.sig?'초록불이에요. 양쪽을 살피고 건너요!':'신호등이 없는 횡단보도예요. 차가 멈췄는지 살피고 건너요!');carT=performance.now()+1500;}}else if(!raw1)lastCw=null;}
+    if(TR){const raw1=W.rawRoad(P.x,P.z),c=raw1?W.cwAt(P.x,P.z):null;if(c){TR.occupy(c);if(!raw0&&c!==lastCw&&c.mate===lastCw&&lastCw)lastCw=c;if(!raw0&&c!==lastCw){lastCw=c;sigT=performance.now();toast(c.sig?'초록불이에요. 양쪽을 살피고 건너요!':'신호등이 없는 횡단보도예요. 차가 멈췄는지 살피고 건너요!');carT=performance.now()+1500;}}else if(!raw1){const g=W.pairAt?W.pairAt(P.x,P.z):null;if(g)TR.occupy(g);else lastCw=null;}}
     if(Math.hypot(P.x,P.z)>D.r-3&&performance.now()-edge>6000){edge=performance.now();toast('여기까지가 탐험할 수 있는 곳이에요');}
     const t=Math.atan2(-vx,-vz);let q=t-P.face;q=Math.atan2(Math.sin(q),Math.cos(q));P.face+=q*Math.min(1,dt*12);}
   const y=W.hillAt(P.x,P.z);P.y+=(y-P.y)*(snap?1:Math.min(1,dt*14));

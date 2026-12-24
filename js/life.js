@@ -73,7 +73,7 @@ window.Life={
           /* 35판: 걷는 사람도 신호를 지킨다. 횡단보도가 아닌 찻길로는 들어서지 않고(돌아선다), 빨간불이면 인도에서 기다리고,
              신호 없는 횡단보도 앞에서는 잠깐 서서 살핀 뒤 건넌다. 건너는 동안에는 차가 기다리도록 알린다 */
           let go=true;const TR=window.Traffic;if(TR&&W.rawRoad){const st=c.v*dt*c.dir+c.dir*.9;at(c.r,Math.max(0,Math.min(c.r.len,c.s+st)),o2);const ax=o2.x-o2.dz*c.dir*c.lane,az=o2.z+o2.dx*c.dir*c.lane,in0=W.rawRoad(x,z),in1=W.rawRoad(ax,az),w0=in0?W.cwAt(x,z):null;
-            if(w0)TR.occupy(w0);
+            const pg=!in0&&W.pairAt?W.pairAt(x,z):null;if(w0)TR.occupy(w0);else if(pg)TR.occupy(pg);      /* 37판: 가운데 띠에 있는 동안에도 차가 기다린다 */
             /* 36판: 길 끝이 축대 위로 이어지면(땅 높이가 갑자기 바뀌면) 돌아선다 */
             if(Math.abs(W.hillAt(ax,az)-W.hillAt(x,z))>1){c.dir=-c.dir;go=false;}
             /* 길 가장자리를 따라 걷다가 옆으로 비킨 만큼 찻길에 걸치면 길 가운데로 붙는다 */
@@ -81,6 +81,7 @@ window.Life={
             /* 횡단보도가 아닌 찻길 위에 서 있게 되었으면 곧바로 돌아 나온다 */
             if(in0&&!w0){c.esc=(c.esc||0)+dt;if(c.esc>2.5){c.esc=0;c.wait=1;c.r=null;mt.makeScale(0,0,0);for(const m of[mBody,mHead,mLegL,mLegR])m.setMatrixAt(i,mt);continue;}}else c.esc=0;
             if(in1&&!in0){const w=W.cwAt(ax,az);if(!w){if(W.rawRoad(o2.x,o2.z)){c.dir=-c.dir;go=false;}}
+              else if(pg&&(pg===w||pg.mate===w)){}      /* 가운데 띠에서 나머지 절반으로: 멈추지 않는다 */
               else if(w.sig){if(!TR.canEnter(w))go=false;}
               else{if(c.lookW!==w){c.look=1.2+Math.random();c.lookW=w;}TR.want(w);if(c.look>0){c.look-=dt;go=false;}}
               /* 차가 가까이 달려오고 있으면 들어서지 않는다 */

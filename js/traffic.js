@@ -8,7 +8,8 @@
    - 보행 초록 길이는 길 폭으로 셈한다: 길 폭 ÷ 1.1m/초 + 4초(어른 걸음 기준, 11초보다 짧지 않고 30초보다 길지 않게). 마지막 4초는 깜빡임(새로 들어가지 않는다). */
 window.Traffic=(function(){
 let W,now=0;const groups=[],forced=new Map(),YEL=3,ALLR=2,BLINK=4,FREE={v:'G',p:1,rem:0,sig:false};
-const pedNeed=c=>Math.max(11,Math.min(30,Math.round(c.w/1.1+4)));
+/* 37판: 큰길의 두 토막을 하나로 묶은 횡단보도(c.mate)는 끝에서 끝까지의 길이(c.span)로 셈해 한 번에 건너게 한다 */
+const pedNeed=c=>Math.max(11,Math.min(34,Math.round((c.span||c.w)/1.1+4)));
 function init(w){W=w;groups.length=0;const S=W.CW.filter(c=>c.sig),par=S.map((_,i)=>i),find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;};
   for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++)if(Math.hypot(S[i].x-S[j].x,S[i].z-S[j].z)<40)par[find(i)]=find(j);
   const m=new Map();S.forEach((c,i)=>{const r=find(i);(m.get(r)||m.set(r,[]).get(r)).push(c);});
@@ -27,7 +28,7 @@ function get(id){const c=typeof id==='string'?W.cwById.get(id):id;if(!c||!c.sig)
 /* 시험용: 신호를 손으로 정한다(p 가 null 이면 풀어 준다) */
 function force(id,v,p){if(v==null)forced.delete(id);else forced.set(id,{v,p:p===true?1:p===false?0:p,rem:0,sig:true});}
 /* 건널목에 사람이 있다(occupy) / 신호 없는 건널목 앞에서 건너려고 기다린다(want). 차가 이것을 보고 멈춘다 */
-const occupy=c=>{c._busy=now;},want=c=>{c._want=now;},isBusy=c=>c._busy!==undefined&&now-c._busy<.4,isWanted=c=>c._want!==undefined&&now-c._want<.7;
+const occupy=c=>{c._busy=now;if(c.mate)c.mate._busy=now;},want=c=>{c._want=now;},isBusy=c=>c._busy!==undefined&&now-c._busy<.4,isWanted=c=>c._want!==undefined&&now-c._want<.7;
 /* 사람이 이 건널목에 새로 들어가도 되는가 */
 const canEnter=c=>!c.sig||get(c).p===1;
 return{init,tick(dt){now+=Math.min(.25,Math.max(0,dt));},get,stateAt,force,occupy,want,isBusy,isWanted,canEnter,groups,pedNeed,get now(){return now;},setTime(t){now=t;},

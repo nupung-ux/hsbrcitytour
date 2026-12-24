@@ -383,6 +383,31 @@ def _removed(i,x,z):
     for o in _xrm:
         if o.get('id')==i or ('at' in o and math.hypot(x-o['at'][0],z-o['at'][1])<o.get('radius_m',4)): return True
     return False
+# 37판: 마주 보는 두 토막(오가는 두 줄로 나뉜 큰길의 횡단보도)이 길 방향으로 어긋나 있으면 한 줄로 맞춘다. 실제로는 곧게 건너는 하나의 횡단보도다.
+# 조사해서 자리를 적은 것(src 2, set 의 at)은 그대로 두고 짝만 옮긴다
+_xc=[list(q) for q in _xc];_xl=[];_al=0
+for q in _xc:
+    Ls=[L for L,rr in _car if rr is q[2]];P_=Point(q[0],q[1]);L=q[5] if q[5] is not None else (min(Ls,key=lambda g:g.distance(P_)) if Ls else None)
+    if L is None: _xl.append(None);continue
+    d=_dir(L,L.project(P_));l=math.hypot(*d) or 1;_xl.append((L,d[0]/l,d[1]/l))
+for _it in range(4):   # 겹쳐 들어온 자료 때문에 한 번에 다 맞지 않아 몇 번 되풀이한다
+    for i,a in enumerate(_xc):
+        if _xl[i] is None or _removed(a[6],a[0],a[1]): continue
+        best=None
+        for j,b in enumerate(_xc):
+            if j==i or _xl[j] is None or a[2] is b[2] or _removed(b[6],b[0],b[1]): continue
+            ux,uz=_xl[i][1],_xl[i][2];dx,dz=b[0]-a[0],b[1]-a[1];al=dx*ux+dz*uz;ac=abs(-dx*uz+dz*ux)
+            if abs(ux*_xl[j][1]+uz*_xl[j][2])>.9 and abs(al)<6 and 1<ac<(a[2]['w']+b[2]['w'])/2+12 and (best is None or ac<best[0]): best=(ac,j,al)
+        if not best or best[1]<i or abs(best[2])<.4: continue
+        j=best[1];b=_xc[j];al=best[2];ux,uz=_xl[i][1],_xl[i][2]
+        fa=a[7]==2 or 'at' in _xset.get(a[6],{});fb=b[7]==2 or 'at' in _xset.get(b[6],{})
+        if fa and fb: continue
+        ma=0 if fa else (al if fb else al/2);mb=0 if fb else (-al if fa else -al/2)
+        for q,m,k in((a,ma,i),(b,mb,j)):
+            if not m: continue
+            L=_xl[k][0];pt=L.interpolate(L.project(Point(q[0]+ux*m,q[1]+uz*m)));q[0],q[1],q[5]=pt.x,pt.y,L
+        _al+=1
+print('한 줄로 맞춘 횡단보도 짝',_al)
 _done=[]
 for x,z,r,sig,n,L_,xid,src in sorted(_xc,key=lambda q:0 if q[7]==2 else 1):   # 조사해서 더한 것 먼저(겹치면 조사한 것이 남는다)
     if _removed(xid,x,z): continue
@@ -413,6 +438,27 @@ for x,z,r,sig,n,L_,xid,src in sorted(_xc,key=lambda q:0 if q[7]==2 else 1):   # 
     for sgn,o0,o1 in ([(1,-w/2,w/2)] if r['one'] else [(1,c,w/2),(-1,-w/2,c)]):
         sx,sz_=x-ux*sgn*(dep/2+2.5),z-uz*sgn*(dep/2+2.5)
         marks.append([2,enc([(sx+rx*(o0+.25),sz_+rz*(o0+.25)),(sx+rx*(o1-.25),sz_+rz*(o1-.25))])])
+
+# 37판: 큰길이 지도 자료에서 오가는 두 줄로 나뉘어 있으면 횡단보도도 두 토막으로 들어온다. 동탄에는 가운데에서 멈추는 횡단보도가 없으므로
+# 마주 보는 두 토막을 하나의 횡단보도로 묶는다(짝 번호를 적고, 한쪽이라도 신호가 있으면 둘 다 신호, 한쪽이 노랑이면 둘 다 노랑)
+_pair={}
+for i,a in enumerate(XWR):
+    best=None
+    for j,b in enumerate(XWR):
+        if i==j or a['r'] is b['r']: continue
+        dx,dz=b['x']-a['x'],b['z']-a['z'];al=abs(dx*a['ux']+dz*a['uz']);ac=abs(-dx*a['uz']+dz*a['ux'])
+        if abs(a['ux']*b['ux']+a['uz']*b['uz'])>.9 and al<6 and 1<ac<(a['r']['w']+b['r']['w'])/2+12 and (best is None or ac<best[0]): best=(ac,j)
+    if best: _pair[i]=best[1]
+_np=0
+for i,j in _pair.items():
+    if _pair.get(j)!=i: XW[i].append(-1);continue
+    XW[i].append(j)
+    if i<j:
+        _np+=1;f=(XW[i][4]|XW[j][4])&3;XW[i][4]|=f;XW[j][4]|=f
+        if f&1: XWR[i]['sig']=XWR[j]['sig']=True
+for i in range(len(XW)):
+    if len(XW[i])<10: XW[i].append(-1)
+print('마주 보는 횡단보도 짝',_np)
 
 # ---------- 건물 ----------
 resi=[(p,t.get('name'),i) for i,t,p in SH if t.get('landuse')=='residential']
@@ -731,7 +777,9 @@ for n,t in NT.items():
             road=(near[1]['n'] if near else None),shelter_tag=t.get('shelter'),bench_tag=t.get('bench'),source='OpenStreetMap',confidence='mid',needs_check=True))
 SG=[[round(N[n][0]*10),round(N[n][1]*10)] for n,t in NT.items() if t.get('highway')=='traffic_signals' and math.hypot(*N[n])<=RD]
 APT_OV=[dict(match=q['match'],**q['style']) for q in _ov('apartments.json').get('complexes',[]) if q.get('style')]
-D=dict(aptOv=APT_OV,r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,
+GRADE=[[q['half_width_m'],q['blend_m'],[v for pt in q['line'] for v in pt]] for q in _ov('terrain.json').get('road_grades',[])]
+BRIDGES=[{k:q[k] for k in ('id','a','b','depth_m','bottom_m','top_m','cap_m','tower') if k in q} for q in _ov('apartments.json').get('bridges',[])]
+D=dict(aptOv=APT_OV,bridges=BRIDGES,grade=GRADE,r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,
  treeCell=CELL,treeN=M,trees=base64.b64encode(np.packbits(tm).tobytes()).decode(),street=STREET,treeK=TREEK,treeKN=M3,treeTypes=[dict(OVT['types'][k],key=k) for k in TTN] if OVT.get('types') else [],poi=PO,stops=BS,signals=SG,school=encpoly(sch),
  rlamps=RLAMP,bumps=BUMPS,fences=FEN,red=RED,medians=MED,sigV=SGV,sigP=SGP,crossCand=[[round(c['x']*10),round(c['z']*10),{'motorway':0,'big':1,'mid':2,'small':3}[c['road_kind']]] for c in XCAND],crossFree=[[o['at'][0],o['at'][1],o.get('radius_m',3)] for o in OVX.get('allow_unmarked',[])],landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
 json.dump(dict(note='정류장 자리 자료. tools/build_data.py가 OpenStreetMap에서 만든다. wait는 기다리는 자리, stop은 버스가 서는 차로 위의 점, heading_deg는 버스가 가는 방향(동쪽 0, 남쪽 90). 모양(지붕, 의자)은 거리뷰로 확인하지 못했다.',stops=sorted(BSJ,key=lambda b:b['id'])),open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','bus-stops.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
