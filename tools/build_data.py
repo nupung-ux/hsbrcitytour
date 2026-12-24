@@ -30,7 +30,7 @@ OVD=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','overrid
 def _ov(n):
     f=os.path.join(OVD,n)
     return json.load(open(f,encoding='utf-8')) if os.path.exists(f) else {}
-OVI=_ov('intersections.json');OVR=_ov('roads.json');OVL=_ov('landmarks.json');OVT=_ov('tree-types.json');OVZ=_ov('zones.json')
+OVI=_ov('intersections.json');OVX=_ov('crosswalks.json');OVR=_ov('roads.json');OVL=_ov('landmarks.json');OVT=_ov('tree-types.json');OVZ=_ov('zones.json')
 ROV={}   # 길 id -> 보정 항목
 def _split():
     # 구간(range_m)이 있는 보정은 길을 가까운 꼭짓점에서 끊어 조각마다 따로 적용한다
@@ -343,7 +343,7 @@ for n,t in NT.items():
     sig=t.get('crossing')=='traffic_signals' or t.get('crossing:signals')=='yes'
     rs=[r for r in wayof.get(n,[])]
     if rs:
-        r=max(rs,key=lambda q:q['w']);_xc.append((N[n][0],N[n][1],r,sig,n,None));continue
+        r=max(rs,key=lambda q:q['w']);_xc.append((N[n][0],N[n][1],r,sig,n,None,'n%s'%n,0));continue
     # 인도나 자전거길에만 달린 건널목 표시: 그 길이 찻길을 건너는 자리를 찾아 찻길마다 하나씩 만든다(마주 보는 큰길은 두 개)
     P_=Point(N[n]);ws=[ids for ids,tt in W.values() if n in ids and tt.get('highway') in('footway','cycleway','path','pedestrian')]
     seen=set()
@@ -356,22 +356,49 @@ for n,t in NT.items():
             if q.is_empty: continue
             q=q if q.geom_type=='Point' else q.representative_point()
             if q.distance(P_)>r['w']/2+9: continue
-            seen.add(r['id']);_xc.append((q.x,q.y,r,sig,n,L))
-for o in OVI.get('add_crossings',[]):
-    P_=Point(o['at']);c_=[(L,r) for L,r in _car if str(r['id']).split('_')[0]==o['osm_way']]
+            seen.add(r['id']);_xc.append((q.x,q.y,r,sig,n,L,'n%s_%s'%(n,r['id']),1))
+# 35판: 선으로 그려진 건널목(footway=crossing)인데 건널목 점이 없는 것
+for wid,(ids,tt) in W.items():
+    if not(tt.get('footway')=='crossing' or (tt.get('highway') in('footway','cycleway','path') and tt.get('crossing') not in(None,'no'))): continue
+    if any(NT.get(q,{}).get('highway')=='crossing' for q in ids) or len(ids)<2: continue
+    seg=LineString([N[q] for q in ids]);sig=tt.get('crossing')=='traffic_signals' or tt.get('crossing:signals')=='yes'
+    for jj in _CT.query(seg.buffer(.5)):
+        L,r=_car[int(jj)];q=seg.intersection(L)
+        if q.is_empty: continue
+        q=q if q.geom_type=='Point' else q.representative_point()
+        if math.hypot(q.x,q.y)>RD: continue
+        _xc.append((q.x,q.y,r,sig,None,L,'w%s_%s'%(wid,r['id']),1))
+# 조사해서 더한 건널목(data/overrides/crosswalks.json 의 add, 예전 intersections.json 의 add_crossings)
+for o in list(OVI.get('add_crossings',[]))+list(OVX.get('add',[])):
+    P_=Point(o['at']);c_=[(L,r) for L,r in _car if str(r['id']).split('_')[0]==str(o.get('osm_way'))] or [min(_car,key=lambda q:q[0].distance(P_))]
     if c_:
-        L,r=min(c_,key=lambda q:q[0].distance(P_));q=L.interpolate(L.project(P_));_xc.append((q.x,q.y,r,bool(o.get('signal')),o['id'],L))
+        L,r=min(c_,key=lambda q:q[0].distance(P_));q=L.interpolate(L.project(P_));_xc.append((q.x,q.y,r,bool(o.get('signal')),None,L,o['id'],2))
+_xrm=OVX.get('remove',[]);_xset={o['id']:o for o in OVX.get('set',[])}
+def _removed(i,x,z):
+    for o in _xrm:
+        if o.get('id')==i or ('at' in o and math.hypot(x-o['at'][0],z-o['at'][1])<o.get('radius_m',4)): return True
+    return False
 _done=[]
-for x,z,r,sig,n,L_ in _xc:
+for x,z,r,sig,n,L_,xid,src in sorted(_xc,key=lambda q:0 if q[7]==2 else 1):   # 조사해서 더한 것 먼저(겹치면 조사한 것이 남는다)
+    if _removed(xid,x,z): continue
+    so=_xset.get(xid,{})
+    if 'at' in so:
+        L2=[L for L,rr in _car if rr is r];P_=Point(so['at'])
+        if L2: L_=min(L2,key=lambda q:q.distance(P_));q=L_.interpolate(L_.project(P_));x,z=q.x,q.y
+    if 'signal' in so: sig=bool(so['signal'])
     if any((math.hypot(x-a,z-b)<5 and rr is r) or math.hypot(x-a,z-b)<3 for a,b,rr in _done): continue
     _done.append((x,z,r))
     if L_ is None:
         j=r['ids'].index(n);a,b=N[r['ids'][max(0,j-1)]],N[r['ids'][min(len(r['ids'])-1,j+1)]];ux,uz=b[0]-a[0],b[1]-a[1]
     else: ux,uz=_dir(L_,L_.project(Point(x,z)))
     l=math.hypot(ux,uz) or 1;ux/=l;uz/=l;w=r['w'];dep=6 if w>=9 else 4
+    if 'angle_deg' in so: ux,uz=math.cos(math.radians(so['angle_deg'])),math.sin(math.radians(so['angle_deg']))
+    xw_w=so.get('width_m',w);dep=so.get('depth_m',dep)
     yel=bool(OVZ.get('school_zone',{}).get('yellow_crosswalk')) and SZP.contains(Point(x,z))
-    XW.append([round(x*10),round(z*10),round(math.degrees(math.atan2(uz,ux))),round(w*10),(1 if sig else 0)|(2 if yel else 0),dep*10])
-    XWR.append(dict(n=n,x=x,z=z,ux=ux,uz=uz,r=r,sig=sig,dep=dep,sz=SZP.contains(Point(x,z))))
+    if 'yellow' in so: yel=bool(so['yellow'])
+    # 건널목 하나: [x, z, 찻길 방향(도), 건너는 길이, 표시(1 신호, 2 노랑, 4 가운데 대기 자리), 줄무늬 깊이, 고유 이름, 근거(0 OSM 점, 1 OSM 인도 선, 2 조사)]
+    XW.append([round(x*10),round(z*10),round(math.degrees(math.atan2(uz,ux))),round(xw_w*10),(1 if sig else 0)|(2 if yel else 0)|(4 if so.get('island') else 0),round(dep*10),xid,src])
+    XWR.append(dict(n=n,id=xid,x=x,z=z,ux=ux,uz=uz,r=r,sig=sig,dep=dep,sz=SZP.contains(Point(x,z))))
     # 정지선: 건널목 앞 2.5m, 다가오는 쪽 차로만 가로지른다
     rx,rz=-uz,ux;c=r['c']
     for sgn,o0,o1 in ([(1,-w/2,w/2)] if r['one'] else [(1,c,w/2),(-1,-w/2,c)]):
@@ -603,10 +630,33 @@ for k_,c in enumerate(XWR):
         # sgn=1: 길 방향으로 다가오는 차. 기둥은 그 차의 오른쪽
         px,pz=c['x']-ux*sgn*(c['dep']/2+1.2)+rx*sgn*(w/2+.9),c['z']-uz*sgn*(c['dep']/2+1.2)+rz*sgn*(w/2+.9)
         lanes=max(1,round((o1-o0)/lw));arm=min(11,max(3,(o1-o0)-lw/2+.9))
-        SGV.append([round(px*10),round(pz*10),round(math.degrees(math.atan2(uz*sgn,ux*sgn))),round(arm*10),min(3,max(1,(lanes+1)//2)),sz|(1 if lanes>=3 else 0),k_])
+        SGV.append([round(px*10),round(pz*10),round(math.degrees(math.atan2(uz*sgn,ux*sgn))),round(arm*10),min(3,max(1,(lanes+1)//2)),sz|(1 if lanes>=3 else 0),c['id']])
     for sgn in(-1,1):
         px,pz=c['x']+rx*sgn*(w/2+1.3)+ux*sgn*(c['dep']/2-.6),c['z']+rz*sgn*(w/2+1.3)+uz*sgn*(c['dep']/2-.6)
-        SGP.append([round(px*10),round(pz*10),round(math.degrees(math.atan2(-rz*sgn,-rx*sgn))),sz,k_])
+        SGP.append([round(px*10),round(pz*10),round(math.degrees(math.atan2(-rz*sgn,-rx*sgn))),sz,c['id']])
+
+# ---------- 35판: 건널목 후보(조사할 자리). 인도·산책로가 찻길을 가로지르는데 건널목 표시가 없는 곳 ----------
+# 여기 나온 자리는 화면에 그리지 않는다. 실제로 횡단보도가 있는지 거리뷰·항공사진으로 본 뒤 crosswalks.json 의 add 에 옮겨 적는다.
+XCAND=[];_noauto=OVX.get('no_auto',[])
+for L,r in roadg:
+    if r['k'] not in('footway','path','cycleway','pedestrian','steps') or r['br']: continue
+    for jj in _CT.query(L):
+        L2,r2=_car[int(jj)]
+        if r2['br']: continue
+        q=L.intersection(L2)
+        if q.is_empty: continue
+        for g in (q.geoms if hasattr(q,'geoms') else [q]):
+            g=g if g.geom_type=='Point' else g.representative_point();x,z=g.x,g.y
+            if math.hypot(x,z)>RD or any(math.hypot(x-c['x'],z-c['z'])<max(9,c['r']['w']/2+4) for c in XWR): continue
+            if any(math.hypot(x-o['at'][0],z-o['at'][1])<o.get('radius_m',8) for o in _noauto): continue
+            if any(math.hypot(x-c['x'],z-c['z'])<8 for c in XCAND): continue
+            XCAND.append(dict(x=round(x,1),z=round(z,1),road=r2.get('n') or '',road_kind=KIND[kind(r2['k'])],road_w=round(r2['w'],1),path_kind=r['k'],osm_path=str(r['id']).split('_')[0],osm_road=str(r2['id']).split('_')[0],
+                dist_from_school=round(math.hypot(x,z)),lat=round(37.18215-z/110980,6),lon=round(127.13923+x/88690,6),status='미확인'))
+XCAND.sort(key=lambda c:c['dist_from_school'])
+for i,c in enumerate(XCAND): c['id']='cand-%03d'%(i+1);c['kakao_roadview']='https://map.kakao.com/link/roadview/%s,%s'%(c['lat'],c['lon'])
+json.dump(dict(note='건널목 후보(자동으로 찾은 것, 미확인). tools/build_data.py 가 다시 만들 때마다 새로 쓴다. 화면에는 그리지 않는다. 실제로 확인한 것만 data/overrides/crosswalks.json 의 add 에 옮긴다.',candidates=XCAND),
+    open(os.path.join(OVD,'..','crosswalk-candidates.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
+print('건널목',len(XW),'(OSM 점',sum(1 for c in XW if c[7]==0),', OSM 인도 선',sum(1 for c in XW if c[7]==1),', 조사',sum(1 for c in XW if c[7]==2),') 신호',sum(1 for c in XW if c[4]&1),'후보',len(XCAND))
 
 # ---------- 공원 의자와 가로등: 자리는 꾸민 것(산책로를 따라 일정한 간격) ----------
 PK=unary_union(G['park']) if G['park'] else Polygon()
@@ -673,7 +723,7 @@ for n,t in NT.items():
 SG=[[round(N[n][0]*10),round(N[n][1]*10)] for n,t in NT.items() if t.get('highway')=='traffic_signals' and math.hypot(*N[n])<=RD]
 D=dict(r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,
  treeCell=CELL,treeN=M,trees=base64.b64encode(np.packbits(tm).tobytes()).decode(),street=STREET,treeK=TREEK,treeKN=M3,treeTypes=[dict(OVT['types'][k],key=k) for k in TTN] if OVT.get('types') else [],poi=PO,stops=BS,signals=SG,school=encpoly(sch),
- rlamps=RLAMP,fences=FEN,red=RED,medians=MED,sigV=SGV,sigP=SGP,landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
+ rlamps=RLAMP,fences=FEN,red=RED,medians=MED,sigV=SGV,sigP=SGP,crossCand=[[round(c['x']*10),round(c['z']*10),{'motorway':0,'big':1,'mid':2,'small':3}[c['road_kind']]] for c in XCAND],crossFree=[[o['at'][0],o['at'][1],o.get('radius_m',3)] for o in OVX.get('allow_unmarked',[])],landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
 json.dump(dict(note='정류장 자리 자료. tools/build_data.py가 OpenStreetMap에서 만든다. wait는 기다리는 자리, stop은 버스가 서는 차로 위의 점, heading_deg는 버스가 가는 방향(동쪽 0, 남쪽 90). 모양(지붕, 의자)은 거리뷰로 확인하지 못했다.',stops=sorted(BSJ,key=lambda b:b['id'])),open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','bus-stops.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
 KEY=[['화성바른초등학교 교문',None,None]]
 for k,n,x,z,h in sorted(PO,key=lambda p:math.hypot(p[2],p[3])):

@@ -1,35 +1,5 @@
 {
- "note": "OSM에 없지만 사진에서 본 건널목을 더한다. at은 게임 좌표(m).",
- "add_crossings": [
-  {
-   "id": "xw-5gil-school-se-south",
-   "osm_way": "966200334",
-   "at": [
-    19.2,
-    125.1
-   ],
-   "signal": true,
-   "source": "선생님 제공 드론 사진",
-   "observed": "학교 남동 교차로 남쪽 팔의 노란 횡단보도",
-   "estimated": "정확한 자리(교차점에서 13m), 신호가 있다는 것(같은 교차로의 서쪽 건널목이 신호 건널목이라 그렇게 봄)",
-   "confidence": "mid",
-   "needs_check": true
-  },
-  {
-   "id": "xw-5gil-school-se-north",
-   "osm_way": "966200334",
-   "at": [
-    30.0,
-    101.4
-   ],
-   "signal": true,
-   "source": "선생님 제공 드론 사진",
-   "observed": "학교 남동 교차로 북쪽 팔의 노란 횡단보도",
-   "estimated": "정확한 자리, 신호 여부",
-   "confidence": "mid",
-   "needs_check": true
-  }
- ],
+ "note": "건널목 보정은 crosswalks.json 으로 옮겼다(35판). 여기에는 정류장 등 교차로 둘레의 다른 조사 값만 남긴다.",
  "shelter_seen": [
   "동탄9동행정복지센터"
  ],

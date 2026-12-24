@@ -4,7 +4,7 @@
    같은 모형을 300m 칸마다 한 묶음(InstancedMesh)으로 그리고, 멀어지면 묶음째 숨긴다. */
 window.Street=(function(){
 'use strict';
-const T=THREE,CELL=300;let W=null,D=null,scene=null;const sets=[],signals=[],lensSets=[];
+const T=THREE,CELL=300;let W=null,D=null,scene=null;const sets=[],signals=[],sigMap=new Map(),lensSets=[];
 const lin=new T.Color(),C=h=>{lin.set(h);return[lin.r,lin.g,lin.b];};
 /* 여러 도형을 색을 입혀 한 덩어리로 */
 class B{constructor(){this.p=[];this.n=[];this.c=[];this.i=[];this.m=new T.Matrix4();this.e=new T.Euler();this.q=new T.Quaternion();this.v=new T.Vector3();this.s=new T.Vector3(1,1,1);}
@@ -54,15 +54,15 @@ function signGeo(){const b=new B(),f=C('#5c6369'),bl=C('#2b66b1'),wh=C('#eef1f3'
 const ON={r:[1.5,.16,.1],y:[1.5,.95,.1],g:[.12,1.35,.5],a:[.12,1.35,.5],pr:[1.5,.16,.1],pg:[.12,1.35,.5]},OFF={r:[.2,.04,.04],y:[.2,.15,.03],g:[.03,.16,.08],a:[.03,.16,.08],pr:[.2,.04,.04],pg:[.03,.16,.08]};
 /* 신호 상태를 불빛에 옮긴다. v: 'G' 'Y' 'R', p: true면 보행 신호 초록 */
 function paint(s){for(const L of s.lens){const on=L.k==='r'?s.v==='R':L.k==='y'?s.v==='Y':(L.k==='g'||L.k==='a')?s.v==='G':L.k==='pg'?s.p:!s.p,c=on?ON[L.k]:OFF[L.k];L.ref[0].setColorAt(L.ref[1],col.setRGB(c[0],c[1],c[2]));L.ref[0].instanceColor.needsUpdate=true;}}
-/* 정해 준 신호로 바꾼다(나중에 차와 사람이 신호를 따르게 할 때 쓴다). id는 D.cross의 순번 */
-function setSignal(id,v,p){const s=signals[id];if(!s)return;s.v=v;s.p=!!p;s.manual=true;paint(s);}
+/* 시험용: 정해 준 신호로 바꾼다. id는 건널목의 고유 이름(D.cross 의 7번째 값) */
+function setSignal(id,v,p){if(window.Traffic)Traffic.force(id,v,p);const s=sigMap.get(id);if(s){s.v=v;s.p=!!p;paint(s);}}
 
 function init(sc_,world){scene=sc_;W=world;D=W.D;const H=W.hillAt,mat=new T.MeshLambertMaterial({vertexColors:true}),lmat=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,toneMapped:false});
   /* 찻길 가로등: 팔이 찻길 쪽을 본다 */
   for(const two of[0,1]){const L=(D.rlamps||[]).filter(s=>(s[3]||0)===two).map(s=>{const x=s[0]/10,z=s[1]/10;return{x,y:H(x,z),z,yaw:Math.PI-s[2]*Math.PI/180};});if(L.length)inst(lampGeo(two),mat,L,420,false);}
   /* 신호등 */
   const lens=[],lk=[];
-  const sigOf=k=>signals[k]||(signals[k]={id:k,x:D.cross[k]?D.cross[k][0]/10:0,z:D.cross[k]?D.cross[k][1]/10:0,v:'G',p:false,lens:[],off:(k*7.3)%40,manual:false,veh:[],ped:[]});
+  const sigOf=k=>{let q=sigMap.get(k);if(!q){const c=W.cwById.get(k);q={id:k,x:c?c.x:0,z:c?c.z:0,v:'G',p:false,lens:[],veh:[],ped:[]};sigMap.set(k,q);signals.push(q);}return q;};
   for(const yel of[0,1]){const poles=[],arms=[],h3=[],h4=[];
     for(const s of D.sigV||[]){if(((s[5]&2)?1:0)!==yel)continue;const x=s[0]/10,z=s[1]/10,y=H(x,z),a=s[2]*Math.PI/180,yaw=Math.PI/2-a,arm=s[3]/10,n=s[4],four=s[5]&1,tx=Math.cos(a),tz=Math.sin(a),ax=tz,az=-tx,S=sigOf(s[6]||0);
       poles.push({x,y,z,yaw});arms.push({x,y,z,yaw,sx:arm});S.veh.push({x,z,dir:[tx,tz]});
@@ -78,10 +78,10 @@ function init(sc_,world){scene=sc_;W=world;D=W.D;const H=W.hillAt,mat=new T.Mesh
   {const A=[],Bp=[];for(const s of D.stops||[]){const x=s[0]/10,z=s[1]/10,it={x,y:H(x,z),z,yaw:s[2]*Math.PI/180+Math.PI};(s[8]?A:Bp).push(it);}
     if(A.length)inst(shelterGeo(),mat,A,520,true);if(Bp.length)inst(signGeo(),mat,Bp,420,true);}
 }
-/* 보여 주기용 신호 주기(실제 신호 시간이 아니다): 40초에 한 바퀴. 차량 초록 20초, 노랑 3초, 빨강 17초, 보행 초록은 빨강 가운데 11초 */
+/* 신호 불빛: 신호의 논리는 js/traffic.js 가 맡고, 여기서는 가까운 신호등의 불빛만 그 상태에 맞춘다(0.5초마다). 보행 초록의 끝 4초는 깜빡인다 */
 let last=-1;
 function cull(x,z){for(const s of sets)s.m.visible=Math.hypot(s.cx-x,s.cz-z)-s.rad<s.far;
-  const t=Math.floor(performance.now()/500);if(t===last)return;last=t;const sec=t/2;
-  for(const s of signals){if(!s||s.manual||Math.hypot(s.x-x,s.z-z)>330)continue;const u=(sec+s.off)%40,v=u<20?'G':u<23?'Y':'R',p=u>=25&&u<36;if(v!==s.v||p!==s.p){s.v=v;s.p=p;paint(s);}}}
-return{init,cull,signals,setSignal,note:'신호 주기는 보여 주기용이며 실제 신호 시간과 다르다'};
+  const t=Math.floor(performance.now()/500);if(t===last||!window.Traffic)return;last=t;
+  for(const s of signals){if(Math.hypot(s.x-x,s.z-z)>330)continue;const st=Traffic.get(s.id),v=st.v,p=st.p===1||(st.p===2&&t%2===0);if(v!==s.v||p!==s.p){s.v=v;s.p=p;paint(s);}}}
+return{init,cull,signals,setSignal,note:'신호 시간은 수업용이며 실제 신호 시간과 다르다'};
 })();

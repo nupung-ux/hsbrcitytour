@@ -1,0 +1,44 @@
+{
+ "note": "건널목(횡단보도) 보정 자료. tools/build_data.py 가 읽는다. 건널목마다 고유 이름(id)이 있다: OSM 건널목 점은 n<점 번호>, 인도 선에서 온 것은 n<점>_<길> 또는 w<선>_<길>, 조사해서 더한 것은 여기 적은 id. 신호등은 이 id 로 건널목과 이어진다(순번이 바뀌어도 끊기지 않는다).",
+ "how": {
+  "add": "없는데 실제로 있는 건널목을 더한다: id, at[x,z], osm_way(놓일 찻길, 없으면 가장 가까운 찻길), signal(신호등 있음), source, observed, estimated, confidence, needs_check",
+  "remove": "자료에는 있지만 실제로 없는 건널목을 지운다: id 또는 at+radius_m, reason, source",
+  "set": "자리나 모양을 고친다: id, at(옮길 자리), angle_deg(찻길 방향), width_m(건너는 길이), depth_m(줄무늬 깊이), signal, yellow, island(가운데 대기 자리)",
+  "no_auto": "후보 목록(crosswalk-candidates.json)에서 빼 둘 자리: at, radius_m, reason",
+  "allow_unmarked": "횡단보도는 없지만 건너갈 수 있게 둘 자리(줄무늬는 그리지 않는다): at, radius_m, reason"
+ },
+ "add": [
+  {
+   "id": "xw-5gil-school-se-south",
+   "osm_way": "966200334",
+   "at": [
+    19.2,
+    125.1
+   ],
+   "signal": true,
+   "source": "선생님 제공 드론 사진",
+   "observed": "학교 남동 교차로 남쪽 팔의 노란 횡단보도",
+   "estimated": "정확한 자리(교차점에서 13m), 신호가 있다는 것(같은 교차로의 서쪽 건널목이 신호 건널목이라 그렇게 봄)",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "xw-5gil-school-se-north",
+   "osm_way": "966200334",
+   "at": [
+    30.0,
+    101.4
+   ],
+   "signal": true,
+   "source": "선생님 제공 드론 사진",
+   "observed": "학교 남동 교차로 북쪽 팔의 노란 횡단보도",
+   "estimated": "정확한 자리, 신호 여부",
+   "confidence": "mid",
+   "needs_check": true
+  }
+ ],
+ "remove": [],
+ "set": [],
+ "no_auto": [],
+ "allow_unmarked": []
+}

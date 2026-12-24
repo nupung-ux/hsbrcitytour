@@ -751,18 +751,21 @@ for(const r of roads){if(!isCar(r))continue;const all=r.k<=2||(r.fl&2);for(let i
   if(all){rAdd(a,b,c,d,h);continue;}
   const l=Math.hypot(c-a,d-b),n=Math.max(1,Math.ceil(l/8));for(let k=0;k<n;k++){const x0=a+(c-a)*k/n,z0=b+(d-b)*k/n,x1=a+(c-a)*(k+1)/n,z1=b+(d-b)*(k+1)/n;if(Math.hypot((x0+x1)/2,(z0+z1)/2)<NEAR)rAdd(x0,z0,x1,z1,h);}}}
 function rawRoad(x,z){const l=rSeg.get(rkey(x,z));if(!l)return false;for(const s of l)if(segD(x,z,s[0],s[1],s[2],s[3])[0]<s[4]-.15)return true;return false;}
-const okAdd=(x,z,ux,uz,al,la)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=(Math.floor(x/RC)+i)+','+(Math.floor(z/RC)+j);(okPt.get(k)||okPt.set(k,[]).get(k)).push([x,z,ux,uz,al,la]);}};
-/* 산책로가 큰 찻길을 가로지르는 곳에도 횡단보도를 그려 넣는다(지도 자료에 횡단보도 표시가 빠진 곳) */
-{const has=(x,z)=>D.cross.some(c=>Math.hypot(c[0]/10-x,c[1]/10-z)<9);
-  for(const r of roads){if(r.k<5||r.br)continue;let run=null;const flush=()=>{if(run&&run.n>=2){const x=(run.a[0]+run.b[0])/2,z=(run.a[1]+run.b[1])/2,L=Math.hypot(run.b[0]-run.a[0],run.b[1]-run.a[1]);if(L>4&&L<40&&!has(x,z)){let ang=Math.atan2(-(run.b[0]-run.a[0]),run.b[1]-run.a[1]),len=L;
-      /* 산책로가 비스듬히 건너도 줄무늬는 찻길 방향에 맞춘다 */
-      let bs=null;for(const s of rSeg.get(rkey(x,z))||[]){const d=segD(x,z,s[0],s[1],s[2],s[3])[0];if(!bs||d<bs.d)bs={d,s};}
-      if(bs){const ra=Math.atan2(bs.s[3]-bs.s[1],bs.s[2]-bs.s[0]);let df=ra-ang;df=Math.atan2(Math.sin(df),Math.cos(df));if(Math.abs(df)>Math.PI/2)df-=Math.sign(df)*Math.PI;if(Math.abs(df)<.8){ang+=df;len=Math.max(4,L*Math.cos(df));}}
-      D.cross.push([Math.round(x*10),Math.round(z*10),Math.round(ang*180/Math.PI),Math.round((len+1)*10),Math.hypot(x,z)<NEAR+40?2:0]);}}run=null;};
-    for(let i=0;i+3<r.p.length;i+=2){const a=r.p[i],b=r.p[i+1],c=r.p[i+2],d=r.p[i+3],l=Math.hypot(c-a,d-b);for(let t=0;t<=l;t+=1.2){const x=a+(c-a)*t/l,z=b+(d-b)*t/l;if(rawRoad(x,z)){if(!run)run={a:[x,z],n:0};run.b=[x,z];run.n++;}else flush();}}flush();}}
+const okAdd=(x,z,ux,uz,al,la,ref)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=(Math.floor(x/RC)+i)+','+(Math.floor(z/RC)+j);(okPt.get(k)||okPt.set(k,[]).get(k)).push([x,z,ux,uz,al,la,ref]);}};
+/* 35판: 산책로가 찻길과 겹친다는 것만으로는 횡단보도를 만들지 않는다. 그런 자리는 조사 후보(D.crossCand, data/crosswalk-candidates.json)로만 남기고,
+   실제로 확인해서 data/overrides/crosswalks.json 에 적은 것만 그린다. 건널목마다 고유 이름(c[6])이 있고 신호등은 그 이름으로 이어진다 */
+const CW=D.cross.map(c=>{const a=c[2]*Math.PI/180;return{id:c[6]||('x'+c[0]+'_'+c[1]),x:c[0]/10,z:c[1]/10,ux:Math.cos(a),uz:Math.sin(a),w:c[3]/10,dep:(c[5]||40)/10,sig:!!(c[4]&1),yel:!!(c[4]&2),isl:!!(c[4]&4),src:c[7]||0};}),cwById=new Map(CW.map(c=>[c.id,c]));
 const nearCross=(x,z)=>{let best=null;for(const c of D.cross){const d=Math.hypot(c[0]/10-x,c[1]/10-z);if(!best||d<best.d)best={x:c[0]/10,z:c[1]/10,d};}return best;};
-for(const c of D.cross){const a=c[2]*Math.PI/180;okAdd(c[0]/10,c[1]/10,Math.cos(a),Math.sin(a),3.4,c[3]/20+2);}
-for(const r of roads){if(r.k<5||r.br)continue;let was=false;for(let i=0;i+3<r.p.length;i+=2){const a=r.p[i],b=r.p[i+1],c=r.p[i+2],d=r.p[i+3],l=Math.hypot(c-a,d-b);for(let t=0;t<=l;t+=1.2){const x=a+(c-a)*t/l,z=b+(d-b)*t/l;if(rawRoad(x,z))okAdd(x,z,1,0,2.2,2.2);}}}
+/* 건너도 되는 자리 = 그려진 줄무늬와 같은 자료에서: 찻길 방향으로 줄무늬 깊이의 반 + 0.4m, 건너는 방향으로 찻길 폭의 반 + 2m(인도에 닿게) */
+for(const c of CW)okAdd(c.x,c.z,c.ux,c.uz,c.dep/2+.4,c.w/2+2,c);
+/* 신호등이 있는 건널목 둘레 30m는 작은 찻길이라도 막는다(신호를 피해 바로 옆으로 건너지 못하게) */
+{const S=CW.filter(c=>c.sig);for(const r of roads){if(!isCar(r)||r.k<=2||(r.fl&2))continue;const near=S.filter(c=>c.x>r.b[0]-34&&c.x<r.b[2]+34&&c.z>r.b[1]-34&&c.z<r.b[3]+34);if(!near.length)continue;
+    for(let i=0;i+3<r.p.length;i+=2){const a=r.p[i],b=r.p[i+1],c=r.p[i+2],d=r.p[i+3],l=Math.hypot(c-a,d-b),n=Math.max(1,Math.ceil(l/8));for(let k=0;k<n;k++){const x0=a+(c-a)*k/n,z0=b+(d-b)*k/n,x1=a+(c-a)*(k+1)/n,z1=b+(d-b)*(k+1)/n,mx=(x0+x1)/2,mz=(z0+z1)/2;
+        if(Math.hypot(mx,mz)>=NEAR&&near.some(q=>Math.hypot(q.x-mx,q.z-mz)<30))rAdd(x0,z0,x1,z1,r.w/2);}}}}
+/* 횡단보도는 없지만 건너도 되는 것으로 따로 적어 둔 자리(crosswalks.json 의 allow_unmarked) */
+for(const f of D.crossFree||[])okAdd(f[0],f[1],1,0,f[2],f[2]);
+/* 이 자리를 덮는 건널목(없으면 null) */
+function cwAt(x,z){const l=okPt.get(rkey(x,z));if(!l)return null;for(const q of l){if(!q[6])continue;const dx=x-q[0],dz=z-q[1];if(Math.abs(dx*q[2]+dz*q[3])<=q[4]&&Math.abs(dz*q[2]-dx*q[3])<=q[5])return q[6];}return null;}
 function crossing(x,z){const l=okPt.get(rkey(x,z));if(!l)return false;for(const q of l){const dx=x-q[0],dz=z-q[1];if(Math.abs(dx*q[2]+dz*q[3])<=q[4]&&Math.abs(dz*q[2]-dx*q[3])<=q[5])return true;}return false;}
 /* 보행자 울타리: 건널목 앞은 틔우고, 남은 칸은 지나가지 못하게 막는다 */
 const rails=[],railG=new Map();
@@ -775,5 +778,5 @@ atRail=(x,z)=>{const l=railG.get(rkey(x,z));if(!l)return false;for(const q of l)
 function onRoad(x,z){return rawRoad(x,z)&&!crossing(x,z);}
 
 const LMAPI={T,C,rand,hillAt,segD,roads,tex,scene:null};
-window.World={LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,crossing,onRoad,nearCross,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
+window.World={CW,cwById,cwAt,LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,crossing,onRoad,nearCross,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
 })();
