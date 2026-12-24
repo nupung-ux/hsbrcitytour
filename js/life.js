@@ -1,4 +1,5 @@
-/* 풀 포기와 꽃, 길을 걷는 사람들. 모두 꾸민 것이다(실제 사람이나 꽃밭 자리가 아니다) */
+/* 풀 포기와 꽃, 길을 걷는 사람들. 모두 꾸민 것이다(실제 사람이나 꽃밭 자리가 아니다).
+   38판: 심을 자리 판정을 plantAt 하나로 모았다(갈대는 진짜 물가에만). 걷는 사람은 js/avatars.js 풍의 둥근 모형으로 바꿨다 */
 (function(){
 const T=THREE;let W,grass,reed,flower,GN=3000,RN=500,FN=420,lx=1e9,lz=1e9;
 const rnd=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
@@ -29,6 +30,25 @@ function spawn(c,P){const near=paths.filter(r=>P.x>r.b[0]-170&&P.x<r.b[2]+170&&P
   for(let k=0;k<10;k++){const r=near[Math.floor(Math.random()*near.length)],s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(c.first?12:55)||d>180||(W.rawRoad&&W.rawRoad(q.x,q.z)))continue;c.r=r;c.s=s;c.dir=Math.random()<.5?1:-1;c.first=false;return;}c.r=null;}
 function next(c){const r=c.r,i=c.dir>0?r.p.length-2:0,l=(ends.get(ek(r.p[i],r.p[i+1]))||[]).filter(e=>e.r!==r);if(!l.length){c.dir=-c.dir;c.s=Math.max(0,Math.min(r.len,c.s));return;}const e=l[Math.floor(Math.random()*l.length)];c.r=e.r;c.dir=e.end?-1:1;c.s=e.end?e.r.len:0;}
 const mt=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),xa=new T.Vector3(1,0,0),col=new T.Color(),o={},o2={},off=new T.Vector3(),nv=new T.Vector3();
+/* ---- 풀·꽃·갈대를 심을 자리인가(38판: 한 곳에서 판정한다. 개발자 검사 DevTools.plants 도 이 함수를 쓴다) ----
+   - 갈대는 진짜 물(하천, 연못)에서 4m 안에만 선다. 예전에는 '지나갈 수 없는 곳' 옆이면 물가로 보아 안전 울타리 옆 인도에도 갈대가 났다.
+   - 찻길, 인도, 자전거길, 산책길, 데크, 비워 둘 자리(차 드나드는 앞마당), 건물 바로 앞에는 아무것도 심지 않는다.
+   - 풀은 무리 지어 나고(작은 잡음), 넓게 비는 잔디밭이 생기며(큰 잡음), 무리마다 크기와 색이 조금씩 다르다. 길 가장자리 쪽은 낮다 */
+function wetAt(x,z){const I=W.inWater;if(!I)return false;for(const[u,v]of[[3.5,0],[-3.5,0],[0,3.5],[0,-3.5],[2,2],[-2,2],[2,-2],[-2,-2]])if(I(x+u,z+v))return true;return false;}
+function plantAt(x,z,gx,gz,h){if(W.blocked(x,z))return null;if(W.rawRoad(x,z))return null;if(W.inClear&&W.inClear(x,z))return null;if(W.deckAt&&W.deckAt(x,z)!==undefined)return null;
+  const k=kindAt(x,z),wet=reed&&Math.hypot(x,z)<W.D.r-8&&(k===''||k==='resi'||k==='marsh'||k==='park'||k==='grass')&&wetAt(x,z);
+  if(k!=='park'&&k!=='grass'&&k!=='wood'&&!wet)return null;
+  const nr=W.nearRoad(x,z,14);let edge=9;if(nr){const r=nr.r,m=r.k<=3?r.w/2+Math.max(3.6,(Math.max(r.sl||0,r.sr||0))+1.1):r.k===4?r.w/2+1.6:r.w/2+.75;if(nr.d<m)return null;edge=nr.d-m;}
+  if(W.inBuilding(x,z,1.5))return null;
+  if(wet){const cl=vn(x*.21,z*.21);if(h>.25+cl*.6)return null;return{k:'reed',s:(.7+.6*rnd(gz,gx))*(.8+cl*.5),l:.86+.22*rnd(gx,gz+9)};}
+  /* 큰 잡음: 탁 트인 잔디밭. 작은 잡음: 풀 무리. 무리 한가운데도 다 채우지 않는다 */
+  const open=vn(x*.021+11,z*.021+5),cl=vn(x*.09,z*.09)*.6+vn(x*.31+7,z*.31)*.4,dens=Math.max(0,Math.min(.62,(cl-.34)*2.6))*(open<.42?0:Math.min(1,(open-.42)*5));
+  if(h>dens)return null;
+  const big=rnd(gx+3,gz+8)>.93?1.5:1,near=Math.min(1,.55+edge*.2),s=(.5+.62*rnd(gz,gx))*(.78+cl*.6)*big*near;
+  if(k==='park'&&rnd(Math.floor(gx/6),Math.floor(gz/6))<.2&&h<dens*.6)return{k:'flower',s};
+  /* 색: 무리마다 누런 풀, 짙은 풀, 푸른 풀로 조금씩 다르다 */
+  const l=.84+.26*rnd(gx,gz+9),tone=vn(x*.047+3,z*.047),dry=tone>.62?.16:0,blue=tone<.3?.08:0;
+  return{k:'grass',s,r:l*(1+dry-blue),g:l,b:l*(.9-dry+blue*.6)};}
 window.Life={
   init(scene,w){W=w;const keys=W.D.groundKeys;for(const a of W.areas){for(let x=Math.floor(a.b[0]/CELL);x<=Math.floor(a.b[2]/CELL);x++)for(let z=Math.floor(a.b[1]/CELL);z<=Math.floor(a.b[3]/CELL);z++){const k=x+','+z;(grid.get(k)||grid.set(k,[]).get(k)).push(a);}}
     for(const l of grid.values())l.sort((a,b)=>keys.indexOf(a.k)-keys.indexOf(b.k));
@@ -49,21 +69,18 @@ window.Life={
     const shirts=['#e4574d','#3f7fc8','#f2c744','#4aa66a','#f2f2ee','#8e63c2','#ef8d3c','#39424e','#e88fb0','#5fb8c9'],pants=['#2f3a4f','#4a4f57','#6b5b4a','#27303a','#8a8f96'];
     for(let i=0;i<NP;i++){const kid=i%3===0;people.push({r:null,first:true,wait:Math.random()*3,v:(kid?1.5:1.15)+Math.random()*.35,h:kid?.78+Math.random()*.09:.98+Math.random()*.08,ph:Math.random()*6,lane:.5+Math.random()*.7});
       mBody.setColorAt(i,col.set(shirts[(i*7)%shirts.length]));mLegL.setColorAt(i,col.set(pants[i%pants.length]));mLegR.setColorAt(i,col.set(pants[i%pants.length]));}
-    this.kindAt=kindAt;},
+    this.kindAt=kindAt;this.plantAt=plantAt;},
   update(dt,P,now){
     /* 풀과 꽃: 발밑 둘레에만 심는다. 고르게 깔지 않고 무리 지어 나게 하며, 길과 찻길 가장자리는 비운다.
        포기는 땅 기울기에 맞춰 눕히고 뿌리를 땅속으로 조금 묻는다. 물가에는 갈대를 세운다 */
     if(Math.hypot(P.x-lx,P.z-lz)>8){lx=P.x;lz=P.z;let a=0,b=0,c=0;const S=1.1,R=38,x0=Math.floor((P.x-R)/S),z0=Math.floor((P.z-R)/S),n=Math.ceil(2*R/S),H=W.hillAt;
       for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const gx=x0+i,gz=z0+j,h=rnd(gx,gz),x=(gx+rnd(gx+.5,gz))*S,z=(gz+rnd(gx,gz+.5))*S,d=Math.hypot(x-P.x,z-P.z);if(d>R||(d>24&&h>.55))continue;
-        const cl=vn(x*.09,z*.09)*.6+vn(x*.31+7,z*.31)*.4;if(h>(cl-.3)*3.2)continue;
-        if(W.blocked(x,z))continue;const wet=reed&&(W.blocked(x+3.5,z)||W.blocked(x-3.5,z)||W.blocked(x,z+3.5)||W.blocked(x,z-3.5))&&!W.inBuilding(x+3.5,z)&&!W.inBuilding(x-3.5,z)&&!W.inBuilding(x,z+3.5)&&!W.inBuilding(x,z-3.5)&&Math.hypot(x,z)<W.D.r-8;
-        const k=kindAt(x,z);if(k!=='park'&&k!=='grass'&&k!=='wood'&&!(wet&&(k===''||k==='resi'||k==='marsh')))continue;if(W.rawRoad(x,z))continue;const nr=W.nearRoad(x,z,12);if(nr&&nr.d<nr.r.w/2+(nr.r.k<=4?3.6:1.1))continue;   /* 35판: 찻길 위에는 풀이 나지 않는다 */
+        const pl=plantAt(x,z,gx,gz,h);if(!pl)continue;
         const y=H(x,z),sx=(H(x+.5,z)-H(x-.5,z)),sz=(H(x,z+.5)-H(x,z-.5));if(Math.abs(sx)>.45||Math.abs(sz)>.45)continue;
-        nv.set(-sx,1,-sz).normalize();q.setFromUnitVectors(up,nv);q2.setFromAxisAngle(up,h*40);q.multiply(q2);
-        const fl=!wet&&k==='park'&&rnd(Math.floor(gx/6),Math.floor(gz/6))<.2&&h<.25,s=(.62+.5*rnd(gz,gx))*(.8+cl*.55);ps.set(x,y-.035*s,z);sc.set(s,s*(.85+.4*rnd(gx+2,gz)),s);mt.compose(ps,q,sc);
-        const l=.86+.22*rnd(gx,gz+9),dry=vn(x*.05+3,z*.05)>.62?.14:0;
-        if(wet){if(c<RN){reed.setMatrixAt(c,mt);reed.setColorAt(c++,col.setRGB(l,l,l*.9));}}
-        else if(fl){if(b<FN)flower.setMatrixAt(b++,mt);}else if(a<GN){grass.setMatrixAt(a,mt);grass.setColorAt(a++,col.setRGB(l*(1+dry),l,l*(.9-dry)));}}
+        nv.set(-sx,1,-sz).normalize();q.setFromUnitVectors(up,nv);q2.setFromAxisAngle(up,h*40+rnd(gz,gx)*6.3);q.multiply(q2);
+        const s=pl.s;ps.set(x,y-.035*s,z);sc.set(s*(.85+.35*rnd(gx+5,gz)),s*(.8+.5*rnd(gx+2,gz)),s*(.85+.35*rnd(gx,gz+5)));mt.compose(ps,q,sc);
+        if(pl.k==='reed'){if(c<RN){reed.setMatrixAt(c,mt);reed.setColorAt(c++,col.setRGB(pl.l,pl.l,pl.l*.9));}}
+        else if(pl.k==='flower'){if(b<FN)flower.setMatrixAt(b++,mt);}else if(a<GN){grass.setMatrixAt(a,mt);grass.setColorAt(a++,col.setRGB(pl.r,pl.g,pl.b));}}
       grass.count=a;flower.count=b;grass.instanceMatrix.needsUpdate=flower.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
       if(reed){reed.count=c;reed.instanceMatrix.needsUpdate=true;if(reed.instanceColor)reed.instanceColor.needsUpdate=true;}}
     for(let i=0;i<NP;i++){const c=people[i];let vis=false;

@@ -35,6 +35,17 @@ function crosswalks(){const W=window.World,D=W.D,out=[],add=(type,id,x,z,v,sev)=
     if(!c.sig&&(sp.get(c.id)||sv.get(c.id)))add('신호 없는 횡단보도에 신호등이 달림',c.id,c.x,c.z,0,3);}
   for(const k of sv.keys())if(!W.cwById.get(k))add('차량 신호등이 없는 횡단보도를 가리킴',k,0,0,0,3);for(const k of sp.keys())if(!W.cwById.get(k))add('보행 신호등이 없는 횡단보도를 가리킴',k,0,0,0,3);
   out.sort((a,b)=>b.sev-a.sev);return out;}
+/* 풀·꽃·갈대 자리 검사(38판): 심는 규칙(Life.plantAt)이 심겠다고 한 자리를, 규칙과 따로 적은 '심으면 안 되는 곳' 목록으로 다시 본다.
+   rad: 학교에서 이 거리 안을 본다(기본 1300m). step: 몇 칸마다 하나씩 볼지(기본 2: 2.2m 간격). 돌려주는 값: {seen, planted, reed, bad:{종류:건수}, list:[앞 60건]} */
+function plants(rad=1300,step=2){const W=window.World,L=window.Life,S=1.1,out={seen:0,planted:0,reed:0,grass:0,flower:0,bad:{},list:[]},rnd=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);},n=Math.ceil(rad/S),
+    add=(t,k,x,z)=>{out.bad[t]=(out.bad[t]||0)+1;if(out.list.length<60)out.list.push({type:t,kind:k,x:+x.toFixed(1),z:+z.toFixed(1)});},PAVED={parking:1,plaza:1,school:1,pitch:1,rubber:1,rubberD:1,rubber2:1,rubberR:1,sand:1,play:1,deck:1,dirt:1,comm:1,indus:1,water:1,isle:0};
+  for(let gx=-n;gx<=n;gx+=step)for(let gz=-n;gz<=n;gz+=step){const h=rnd(gx,gz),x=(gx+rnd(gx+.5,gz))*S,z=(gz+rnd(gx,gz+.5))*S;if(x*x+z*z>rad*rad)continue;out.seen++;const p=L.plantAt(x,z,gx,gz,h);if(!p)continue;out.planted++;out[p.k]++;
+    if(W.rawRoad(x,z))add('찻길 위',p.k,x,z);const nr=W.nearRoad(x,z,16);
+    if(nr){const r=nr.r;if(r.k<=3&&nr.d<r.w/2+Math.max(r.sl||0,r.sr||0)+.3)add('인도·자전거길 위',p.k,x,z);else if(r.k>=4&&nr.d<r.w/2)add(r.deck?'데크·계단 위':'산책길·골목 위',p.k,x,z);}
+    const k=L.kindAt(x,z);if(PAVED[k])add('포장된 곳('+k+')',p.k,x,z);if(W.inClear(x,z))add('차 드나드는 앞마당',p.k,x,z);if(W.deckAt(x,z)!==undefined)add('데크·계단 위',p.k,x,z);if(W.inBuilding(x,z,.8))add('건물 벽 바로 앞',p.k,x,z);if(W.cwAt(x,z))add('횡단보도 위',p.k,x,z);
+    for(const s of W.D.stops||[])if(Math.abs(s[0]/10-x)<2.5&&Math.abs(s[1]/10-z)<2.5){add('정류장',p.k,x,z);break;}
+    if(p.k==='reed'){let wet=false;for(let a=0;a<12&&!wet;a++)for(const d of[2,4,5.2])if(W.inWater(x+Math.cos(a*.5236)*d,z+Math.sin(a*.5236)*d)){wet=true;break;}if(!wet)add('물가가 아닌 곳의 갈대',p.k,x,z);}}
+  return out;}
 try{if(new URLSearchParams(location.search).get('dev')==='terrain'){const t=setInterval(()=>{if(window.Explore){clearInterval(t);setTimeout(()=>show(Explore.scene),800);}},300);}}catch(e){}
-return{terrain,crosswalks,summary,show};
+return{terrain,crosswalks,plants,summary,show};
 })();

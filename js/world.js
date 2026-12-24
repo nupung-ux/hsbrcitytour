@@ -61,6 +61,8 @@ const inWater=(x,z)=>{let wet=false;for(const a of gW.at(x,z))if(inPoly(a.g,x,z)
 const atFence=(x,z)=>{if(Math.abs(x)>80||z<-70||z>120)return false;if(Math.hypot(x-gate.x,z-gate.z)<4.6)return false;for(let i=0;i+3<fence.length;i+=2)if(segD(x,z,fence[i],fence[i+1],fence[i+2],fence[i+3])[0]<.5)return true;return false;};
 /* 가장 가까운 물길(하천)과 그 물 높이 */
 const waterNear=(x,z,r)=>{let b=null;for(const s of gL.near(x,z,r)){const q=segD(x,z,s.a,s.b,s.c,s.d);if(q[0]<r&&(!b||q[0]<b.d))b={d:q[0],x:q[1],z:q[2]};}if(b)b.y=hillAt(b.x,b.z);return b;};
+/* 38판: 비워 둘 자리(차가 드나드는 앞마당 같은 곳). 가로수, 가로등, 풀을 놓지 않는다. 정밀 건물이 지어질 때 적어 넣는다 */
+const CLEAR=[],inClear=(x,z)=>{for(const c of CLEAR){const dx=x-c.x,dz=z-c.z,a=dx*c.ux+dz*c.uz,d=dx*c.nx+dz*c.nz;if(Math.abs(a)<c.hw&&d>-1&&d<c.d)return true;}return false;};
 let atRail=()=>false;
 const blocked=(x,z)=>x*x+z*z>D.r*D.r||!!inBuilding(x,z)||atFence(x,z)||atRail(x,z)||inWater(x,z);
 /* 땅 높이: 80m 격자를 세모꼴로 나눠 그대로 잇는다(바닥 그림과 한 치도 어긋나지 않게) */
@@ -889,7 +891,7 @@ function scenery(scene,X){
   /* 33판: 나무 유형(data/overrides/tree-types.json). 가로수는 유형마다 키와 잎 폭이 다르고, 숲과 공원의 큰 나무는 32판 크기 그대로 둔다 */
   const TT=D.treeTypes||[],tIdx=k=>TT.findIndex(t=>t.key===k),TY=TT.map(t=>({h:t.h,cr:t.crown,stake:!!t.stake,mods:Object.entries(t.models||{}),keep:t.key==='forest'||t.key==='park_big'}));
   const tPath=tIdx('park_path'),CLS2=[tIdx('forest'),tIdx('park_big'),tIdx('apt'),tIdx('civic')],KB=D.treeK?Uint8Array.from(atob(D.treeK),c=>c.charCodeAt(0)):null,M3=D.treeKN||0;
-  const st=new Map();{const put=(x,z,t)=>{const k=Math.floor(x/100)*1000+Math.floor(z/100);let a=st.get(k);if(!a)st.set(k,a=[]);if(Math.hypot(x-gate.x,z-gate.z)>11)a.push(x,z,t);};
+  const st=new Map();{const put=(x,z,t)=>{const k=Math.floor(x/100)*1000+Math.floor(z/100);let a=st.get(k);if(!a)st.set(k,a=[]);if(Math.hypot(x-gate.x,z-gate.z)>11&&!inClear(x,z))a.push(x,z,t);};
     if(D.street.length&&Array.isArray(D.street[0]))for(const[t,fl]of D.street){let x=0,z=0;for(let i=0;i<fl.length;i+=2){x+=fl[i];z+=fl[i+1];put(x,z,t);}}
     else{let x=0,z=0;for(let i=0;i<D.street.length;i+=2){x+=D.street[i];z+=D.street[i+1];put(x,z,-1);}}}
   const tg=new Geo();{const br=C('#7a5f48');tg.box(0,0,0,.24,2,.24,br);const s=new T.IcosahedronGeometry(1,1),p=s.attributes.position;for(const[x,y,z,r,c]of[[0,3.6,0,1.75,'#7fae56'],[.7,2.9,.4,1.2,'#6c9c4a'],[-.6,3,-.5,1.25,'#729f4d']]){const col=C(c);for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),d=p.getZ(i),k=tg.v(x+a*r,y+b*r*1.08,z+d*r,a,b,d,0,0,col.map(q=>q*(.78+.22*b)));tg.i.push(k);}}}
@@ -1116,6 +1118,6 @@ atRail=(x,z)=>{const k=rkey(x,z),l=railG.get(k),m=wallG.get(k);if(l)for(const q 
 /* 찻길 한가운데(건널 수 없는 곳)인가 */
 function onRoad(x,z){return rawRoad(x,z)&&!crossing(x,z);}
 
-const LMAPI={T,C,rand,hillAt,segD,roads,tex,scene:null};
-window.World={CW,cwById,cwAt,pairAt,lowAt,deckAt:(x,z)=>deckAt(x,z),DECKS,CULV,hillG,LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,crossing,onRoad,nearCross,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
+const LMAPI={T,C,rand,hillAt,segD,roads,tex,scene:null,clear:CLEAR};
+window.World={CW,cwById,cwAt,pairAt,inClear,lowAt,deckAt:(x,z)=>deckAt(x,z),DECKS,CULV,hillG,LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,crossing,onRoad,nearCross,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
 })();

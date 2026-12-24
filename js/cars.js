@@ -5,6 +5,7 @@
    - 앞차와 간격을 두고 줄을 선다. 부드럽게 줄이고 부드럽게 출발한다.
    - 교차로에서 다른 차가 바로 앞을 가로지르면 기다린다(서로 기다리다 굳지 않게 6초가 지나면 천천히 나아간다).
    - 37판: 길 한가운데에서 다른 길을 가로지르는 자리(r.ix)에서는 먼저 닿는 차가 먼저 간다. 길목 바로 앞에는 차가 새로 나타나지 않는다.
+   - 38판: 차 모양을 js/vehicles.js 로 옮겼다(세단, SUV, 승합차, 작은 화물차, 작은 전기차, 순찰차). 차 길이의 반(c.hl)을 정지선·앞차 간격 셈에 쓴다.
    길을 따라가는 틀(road, s, dir, lane)과 멈춤 판단(plan)은 나중에 버스에도 그대로 쓸 수 있게 따로 두었다. */
 (function(){
 const T=THREE,N=14,cars=[];let W,list=[],ends=new Map();
@@ -13,11 +14,16 @@ function prep(r){if(r.cum)return;r.cum=[0];for(let i=0;i+3<r.p.length;i+=2)r.cum
 function at(r,s,out){const c=r.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=(i-1)*2,l=c[i]-c[i-1]||1,t=(s-c[i-1])/l,p=r.p;out.x=p[a]+(p[a+2]-p[a])*t;out.z=p[a+1]+(p[a+3]-p[a+1])*t;out.dx=(p[a+2]-p[a])/l;out.dz=(p[a+3]-p[a+1])/l;return out;}
 /* 길 위에서 점과 가장 가까운 자리(길 따라 잰 거리와 떨어진 거리) */
 function proj(r,x,z){let best=1e9,bs=0;for(let i=0;i+3<r.p.length;i+=2){const a=r.p[i],b=r.p[i+1],u=r.p[i+2]-a,v=r.p[i+3]-b,l=u*u+v*v;let t=l?((x-a)*u+(z-b)*v)/l:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(x-a-u*t,z-b-v*t);if(d<best){best=d;bs=r.cum[i/2]+Math.sqrt(l)*t;}}return[bs,best];}
-function make(col){const g=new T.Group(),m=new T.MeshLambertMaterial({color:col}),d=new T.MeshLambertMaterial({color:0x22262b}),gl=new T.MeshLambertMaterial({color:0x9fb9cc}),rd=new T.MeshBasicMaterial({color:0x5a1210});
-  const b=new T.Mesh(new T.BoxGeometry(1.8,.75,4.2),m);b.position.y=.72;g.add(b);const c=new T.Mesh(new T.BoxGeometry(1.6,.62,2.2),gl);c.position.set(0,1.38,-.15);g.add(c);const r=new T.Mesh(new T.BoxGeometry(1.62,.08,2.22),m);r.position.set(0,1.72,-.15);g.add(r);
-  for(const z of[-1.3,1.3]){const w=new T.Mesh(new T.BoxGeometry(1.9,.62,.7),d);w.position.set(0,.33,z);g.add(w);}
-  /* 브레이크등: 멈추려고 줄일 때 밝아진다 */
-  const bl=new T.Mesh(new T.BoxGeometry(1.5,.14,.06),rd);bl.position.set(0,.86,-2.12);g.add(bl);g.userData.brake=rd;return g;}
+/* 38판: 차 모양은 js/vehicles.js 에서 만든다(기운 앞유리, 둥근 바퀴, 등, 문 틈). 차 한 대는 세 덩어리:
+   칠(차 색, 반짝임), 잔 것(유리·바퀴·등, 모든 차가 한 재료를 같이 씀), 브레이크등(멈추려 할 때 밝아짐). 바닥에는 옅은 그늘 한 장 */
+let dMat=null,sTex=null;
+function make(kind,col){const V=window.Vehicles.geos(kind),g=new T.Group();
+  if(!dMat){dMat=new T.MeshPhongMaterial({vertexColors:true,specular:0x3a4046,shininess:70});
+    const cv=document.createElement('canvas');cv.width=cv.height=64;const q=cv.getContext('2d'),gr=q.createRadialGradient(32,32,6,32,32,31);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(.55,'rgba(0,0,0,.36)');gr.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=gr;q.fillRect(0,0,64,64);sTex=new T.CanvasTexture(cv);}
+  const pm=new T.MeshPhongMaterial({color:col,vertexColors:true,specular:0x55595e,shininess:55}),rd=new T.MeshBasicMaterial({color:0x5a1210,vertexColors:false});
+  const a=new T.Mesh(V.paint,pm),b=new T.Mesh(V.detail,dMat),k=new T.Mesh(V.brake,rd);a.castShadow=true;g.add(a,b,k);
+  const sh=new T.Mesh(new T.PlaneGeometry(V.W+1.1,V.L+1.2),new T.MeshBasicMaterial({map:sTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));sh.rotation.x=-Math.PI/2;sh.position.y=.04;sh.renderOrder=1;g.add(sh);
+  g.userData.brake=rd;g.userData.hl=V.L/2;g.userData.kind=kind;return g;}
 const laneOf=(r,old)=>r.one?(r.w>6?Math.sign(old||(Math.random()<.5?-1:1))*r.w/4:0):r.w/4;
 function pick(r,dir){/* 이 길 끝에서 이어 갈 다음 길을 미리 고른다(앞의 건널목을 내다보려고) */
   const i=dir>0?r.p.length-2:0,x=r.p[i],z=r.p[i+1],o=at(r,dir>0?r.len:0,{}),hx=o.dx*dir,hz=o.dz*dir;let best=null,bs=-.2;
@@ -38,8 +44,8 @@ function ahead(c,look,f){const r=c.r;for(const w of r.xw){const d=(w.s-c.s)*c.di
 /* 이 차가 지금 낼 수 있는 가장 큰 속도를 정한다 */
 function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vmax,6.5):c.vmax,why='';const TR=window.Traffic;
   const stopAt=(d,tag)=>{const q=d<=.4?0:Math.sqrt(2*2.6*(d-.4));if(q<v){v=q;why=tag;}};
-  if(TR)ahead(c,48,(cw,d)=>{const line=d-(cw.dep/2+2.5)-2.4;      /* 차 앞머리가 정지선에 닿을 때까지 남은 거리 */
-      if(line<-1.2){if(d>-cw.dep/2-2.4&&d<cw.dep/2+2.4&&TR.isBusy(cw)&&c.v<1.5)v=Math.min(v,0),why='ped';return;}          /* 이미 정지선을 넘었다: 그대로 빠져나간다(막 출발하려던 참이면 사람을 기다린다) */
+  if(TR)ahead(c,48,(cw,d)=>{const line=d-(cw.dep/2+2.5)-(c.hl+.3);      /* 차 앞머리가 정지선에 닿을 때까지 남은 거리 */
+      if(line<-1.2){if(d>-cw.dep/2-(c.hl+.3)&&d<cw.dep/2+2.4&&TR.isBusy(cw)&&c.v<1.5)v=Math.min(v,0),why='ped';return;}          /* 이미 정지선을 넘었다: 그대로 빠져나간다(막 출발하려던 참이면 사람을 기다린다) */
       const g=cw.grp,toward=!g||g.list.length<2||((g.x-cw.x)*hx+(g.z-cw.z)*hz)>-2;                 /* 교차로로 들어가는 쪽의 건널목인가(나가는 쪽은 신호를 보지 않는다) */
       if(TR.isBusy(cw)||(!cw.sig&&TR.isWanted(cw))){stopAt(line,'ped');return;}
       if(cw.sig&&toward){const st=TR.get(cw);if(st.v==='R')stopAt(line,'red');else if(st.v==='Y'&&(line>c.v*c.v/7||line/Math.max(c.v,.5)>st.vr-.2))stopAt(line,'yellow');}      /* 노란불: 설 수 있으면 서고, 빨강이 되기 전에 정지선을 넘지 못할 것 같아도 선다 */
@@ -50,8 +56,8 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
     if(al>-2&&al<=4.4&&Math.hypot(dx,dz)<3.4&&q.i<c.i&&!(c.push>0)){v=0;why='cross';continue;}      /* 두 길에서 한 자리로 나란히 끼어들 때: 번호가 늦은 차가 양보 */
     if(al<=0||al>26)continue;const lat=Math.abs(dz*hx-dx*hz),same=q.hx*hx+q.hz*hz;
     /* 37판: 가로로 선 차는 길이(4.2m)만큼 내 길을 막는다. 옆 여유 = 내 차 반 폭 + 그 차가 내 길을 가로지르는 반 길이 */
-    const L=1+2.1*Math.sqrt(Math.max(0,1-same*same))+.9*Math.abs(same);
-    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<9.5&&lat<Math.max(1.9,L)&&q.v<=.8){stopAt(al-6,'car');if(why==='car')why='carx';}      /* 바로 앞을 가로막고 서 있는 차 */
+    const L=1+q.hl*Math.sqrt(Math.max(0,1-same*same))+.9*Math.abs(same);
+    if(same>.35){if(lat<2.1)stopAt(al-(2+c.hl+q.hl),'car');}else if(al<9.5&&lat<Math.max(1.9,L)&&q.v<=.8){stopAt(al-(3.9+c.hl),'car');if(why==='car')why='carx';}      /* 바로 앞을 가로막고 서 있는 차 */
     else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');
     else if(c.push>0&&al<7&&lat<Math.max(2.2,L)&&!(q.push>0&&q.i>c.i))stopAt(al-5,'car');}      /* 오래 기다리다 밀고 나갈 때도 바로 앞의 차와는 겹치지 않는다 */
   /* 같은 길목으로 모여드는 다른 길의 차: 길목에 더 가까운 차가 먼저 가고, 나는 길목 6m 앞에서 기다린다(같이 들어가 겹치지 않게) */
@@ -78,8 +84,8 @@ window.Cars={
       for(let i=0;i+3<A.p.length;i+=2)for(let j=0;j+3<B.p.length;j+=2){const ax=A.p[i],az=A.p[i+1],ux=A.p[i+2]-ax,uz=A.p[i+3]-az,bx=B.p[j],bz=B.p[j+1],vx=B.p[j+2]-bx,vz=B.p[j+3]-bz,den=ux*vz-uz*vx;if(Math.abs(den)<1e-6)continue;
         const t=((bx-ax)*vz-(bz-az)*vx)/den,u=((bx-ax)*uz-(bz-az)*ux)/den;if(t<0||t>1||u<0||u>1)continue;const sa=A.cum[i/2]+Math.hypot(ux,uz)*t,sb=B.cum[j/2]+Math.hypot(vx,vz)*u;
         if(sa<4||sa>A.len-4||sb<4||sb>B.len-4)continue;if((A.ix||[]).some(k=>k.o===B&&Math.abs(k.s-sa)<3))continue;(A.ix=A.ix||[]).push({s:sa,o:B,so:sb});(B.ix=B.ix||[]).push({s:sb,o:A,so:sa});}}
-    list=list.filter(r=>r.len>40);const cols=[0xf2f2f0,0xf2f2f0,0x2b2e33,0x8a9096,0xc0c4c8,0xb8322c,0x2f5fa8,0x3c4a58];
-    for(let i=0;i<N;i++){const g=make(cols[i%cols.length]);g.visible=false;scene.add(g);cars.push({i,g,r:null,wait:Math.random()*4,v:0,x:0,z:0,hx:0,hz:1,stuck:0});}},
+    list=list.filter(r=>r.len>40);const cols=[0xf2f2f0,0xe9eaec,0x3a3f46,0x8a9096,0xc0c4c8,0xb8322c,0x2f5fa8,0x4a5868,0xf2f2f0,0xd8d2c4,0x6f7f8c,0xf4f4f2,0x2f6f58,0xf2f2f0],kinds=['sedan','suv','sedan2','van','sedan','ev','suv','sedan2','truck','sedan','suv','police','ev','van'];
+    for(let i=0;i<N;i++){const g=make(kinds[i%kinds.length],cols[i%cols.length]);g.visible=false;scene.add(g);cars.push({i,g,hl:g.userData.hl,kind:g.userData.kind,r:null,wait:Math.random()*4,v:0,x:0,z:0,hx:0,hz:1,stuck:0});}},
   update(dt,P){for(const c of cars)if(c.r){const r=c.r,ei=c.dir>0?r.p.length-2:0;c.ex=r.p[ei];c.ez=r.p[ei+1];c.rest=c.dir>0?r.len-c.s:c.s;}
     for(const c of cars){if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=1+Math.random()*4;spawn(c,P,false);}continue;}
       at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(P.x-x,P.z-z);c.x=x;c.z=z;c.hx=hx;c.hz=hz;
