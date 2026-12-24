@@ -1,0 +1,14 @@
+{
+ "school_zone": {
+  "id": "hsbr-school-zone",
+  "around": "화성바른초등학교 터",
+  "buffer_m": 140,
+  "yellow_crosswalk": true,
+  "yellow_signal": true,
+  "source": "선생님 제공 드론 사진(학교 남동 교차로와 큰길 교차로의 횡단보도가 노란색), 예전 사진 메모(노란 신호등 기둥)",
+  "observed": "학교 둘레 두 교차로의 노란 횡단보도",
+  "estimated": "구역의 정확한 범위(터에서 140m로 잡음)",
+  "confidence": "mid",
+  "needs_check": true
+ }
+}

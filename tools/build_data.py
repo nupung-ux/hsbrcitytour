@@ -24,6 +24,31 @@ for f in sorted(glob.glob(sys.argv[1]+'/*.osm')):
         elif e.tag=='way': W[i]=([x.get('ref') for x in e.findall('nd')],t)
         elif e.tag=='relation': REL[i]=([(m.get('type'),m.get('ref'),m.get('role')) for m in e.findall('member')],t)
 CIRC=Point(0,0).buffer(RD,64)
+# ---------- 조사해서 고친 값(data/overrides) ----------
+import os
+OVD=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','overrides')
+def _ov(n):
+    f=os.path.join(OVD,n)
+    return json.load(open(f,encoding='utf-8')) if os.path.exists(f) else {}
+OVI=_ov('intersections.json');OVR=_ov('roads.json');OVL=_ov('landmarks.json');OVT=_ov('tree-types.json');OVZ=_ov('zones.json')
+ROV={}   # 길 id -> 보정 항목
+def _split():
+    # 구간(range_m)이 있는 보정은 길을 가까운 꼭짓점에서 끊어 조각마다 따로 적용한다
+    by=defaultdict(list)
+    for o in OVR.get('ways',[]):
+        if 'osm_way' in o and o['osm_way'] in W: by[o['osm_way']].append(o)
+    for wid,os_ in by.items():
+        ids,t=W[wid];pts=[N[n] for n in ids];S=[0]
+        for k in range(1,len(pts)): S.append(S[-1]+math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]))
+        near=lambda d:min(range(len(S)),key=lambda k:abs(S[k]-d))
+        cuts=sorted({0,len(ids)-1}|{near(v) for o in os_ for v in o.get('range_m',[0,S[-1]])})
+        del W[wid]
+        for a,b in zip(cuts,cuts[1:]):
+            nid='%s_%d'%(wid,a);W[nid]=(ids[a:b+1],t)
+            for o in os_:
+                ra=o.get('range_m',[0,S[-1]])
+                if near(ra[0])<=a and b<=near(ra[1]): ROV[nid]=dict(o,_s0=S[a]);break
+_split()
 line=lambda ids:[N[n] for n in ids if n in N]
 def polys(g):
     if g.is_empty: return []
@@ -206,13 +231,83 @@ for i,(ids,t) in W.items():
     except Exception: ln=0
     if ln and k in CAR: w=max(w if k=='service' else 3.2,min(ln,8)*3.2)
     elif k in('secondary','primary') and not one: w=13
+    ov=ROV.get(i);lf=None
+    if ov is None:
+        for o in OVR.get('ways',[]):
+            if (o.get('name_match') and t.get('name')==o['name_match'] and k in o.get('kinds',[k])) or i in o.get('osm_ways',[]): ov=o;break
+    if ov and ov.get('lanes'):
+        ln=int(ov['lanes']);w=ov.get('width_m') or ln*OVR['defaults'].get('lane_m',3.2);lf=ov.get('lanes_forward')
     if k in CAR and k!='service':
         for n in set(ids): use[n]+=1 if n in(ids[0],ids[-1]) else 2
-    roads.append(dict(id=i,ids=ids,k=k,w=w,one=one,foot=t.get('footway'),n=t.get('name'),ln=ln,layer=int(t.get('layer','0')) if t.get('layer','0').lstrip('-').isdigit() else 0,br='bridge' in t))
+    roads.append(dict(id=i,ids=ids,k=k,w=w,one=one,ov=ov,lf=lf,foot=t.get('footway'),n=t.get('name'),ln=ln,layer=int(t.get('layer','0')) if t.get('layer','0').lstrip('-').isdigit() else 0,br='bridge' in t))
 wayof=defaultdict(list)
 for r in roads:
     if r['k'] in CAR and r['k']!='service':
         for n in r['ids']: wayof[n].append(r)
+# ---------- 33판: 길 양쪽 인도, 마주 보는 길(중앙분리대), 보정 구역 ----------
+from shapely.ops import substring as _sub
+RDEF=OVR.get('defaults',{});SCHP=[p for i,t,p in SH if i==SCHOOL][0]
+SZP=SCHP.buffer(OVZ.get('school_zone',{}).get('buffer_m',0)) if OVZ.get('school_zone') else Polygon()
+for r in roads:
+    l=line(r['ids']);r['L']=LineString(l) if len(l)>1 else None;r['med']=0;r['gap']=0
+for o in OVR.get('ways',[]):
+    if 'near' not in o: continue
+    P_=Point(o['near'])
+    for r in roads:
+        if r['ov'] is None and r['L'] is not None and r['k'] in o.get('kinds',[]) and r['L'].distance(P_)<3: r['ov']=o
+def _dir(L,d):
+    p,q=L.interpolate(max(0,d-.5)),L.interpolate(min(L.length,d+.5));dx,dz=q.x-p.x,q.y-p.y;l=math.hypot(dx,dz) or 1
+    return dx/l,dz/l
+_ow=[r for r in roads if r['one'] and r['k'] in('primary','secondary','tertiary') and r['L'] is not None]
+_OT=STRtree([r['L'] for r in _ow]) if _ow else None
+for r in _ow:
+    L=r['L'];votes=[];gaps=[]
+    for f in(.2,.5,.8):
+        d=L.length*f;p=L.interpolate(d);dx,dz=_dir(L,d);best=None
+        for j in _OT.query(p.buffer(26)):
+            o=_ow[int(j)]
+            if o is r: continue
+            dd=o['L'].distance(p)
+            if dd<4 or dd>26: continue
+            e=o['L'].project(p);q=o['L'].interpolate(e);ox,oz=_dir(o['L'],e)
+            if ox*dx+oz*dz>-.5: continue
+            if best is None or dd<best[0]: best=(dd,q)
+        if best: votes.append(1 if (best[1].x-p.x)*(-dz)+(best[1].y-p.y)*dx>0 else -1);gaps.append(best[0])
+    if len(votes)>=2: r['med']=1 if sum(votes)>0 else -1;r['gap']=statistics.median(gaps)
+_cyc=[LineString(line(ids)) for ids,t in W.values() if t.get('highway')=='cycleway' and len(line(ids))>1];_CY=STRtree(_cyc)
+for r in _ow:   # 조사한 화단 폭보다 두 길 사이가 좁으면 길을 조금 바깥으로 옮긴다
+    ov=r['ov'] or {}
+    if r['med'] and ov.get('median_m'):
+        need=r['w']+ov['median_m']+.6
+        if r['gap']<need:
+            o=r['L'].offset_curve(-r['med']*(need-r['gap'])/2)
+            if o.geom_type=='LineString' and len(o.coords)>1:
+                if Point(o.coords[0]).distance(Point(r['L'].coords[0]))>Point(o.coords[-1]).distance(Point(r['L'].coords[0])): o=LineString(list(o.coords)[::-1])
+                r['Ls']=o;r['L']=o;r['gap']=need
+def _cls(r):
+    if r['one'] and r['k'] in('primary','secondary'): return RDEF.get('secondary_oneway',{})
+    if r['k']=='tertiary': return RDEF.get('tertiary',{})
+    if r['k'] in('residential','unclassified','living_street'): return RDEF.get('residential',{})
+    return {}
+for r in roads:
+    ov=r['ov'] or {};c=_cls(r);base=ov.get('sidewalk_m',c.get('sidewalk_m',2.9)) if r['k'] in SIDE else 0
+    sl=ov.get('sidewalk_left_m',base) if r['k'] in SIDE else 0;sr=ov.get('sidewalk_right_m',base) if r['k'] in SIDE else 0
+    if r['med']==-1: sl=0
+    if r['med']==1: sr=0
+    r['sl'],r['sr']=sl,sr
+    if not r['ln'] and c.get('lanes') and r['k'] in CAR: r['ln']=c['lanes']
+    r['nl']=r['ln'] if (r['ln'] and r['k'] in CAR) else max(1,round(r['w']/3.2))
+    r['bike']=bool(ov.get('bike',c.get('bike'))) and max(sl,sr)>=4
+    if r['bike'] and r['L'] is not None:   # 자전거길이 지도에 따로 그려진 곳은 겹쳐 그리지 않는다
+        n_=sum(1 for f in(.25,.5,.75) if any(_cyc[int(j)].distance(r['L'].interpolate(r['L'].length*f))<r['w']/2+9 for j in _CY.query(r['L'].interpolate(r['L'].length*f).buffer(r['w']/2+9))))
+        if n_>=2: r['bike']=False
+    r['sz']=bool(ov.get('school_zone'));r['fence']=bool(ov.get('fence'))
+    r['tt']=ov.get('tree_type') or c.get('tree_type') or ('street' if r['k'] in('primary','secondary','tertiary') else 'street_new')
+    r['ts']=ov.get('tree_spacing_m') or c.get('tree_spacing_m') or (11 if r['k']!='residential' else 15)
+    r['lamp']=bool(c.get('lamps')) or r['k'] in('primary','secondary','tertiary')
+    # 가운데선 자리(+는 길 방향의 오른쪽). 한쪽으로만 가는 길은 없음
+    lw=r['w']/r['nl'];nf=r['lf'] if r['lf'] else r['nl']/2
+    r['c']=None if r['one'] else r['w']/2-nf*lw
 roads.sort(key=lambda r:(r['layer'],r['w']))
 RO=[];names=[];nidx={};marks=[];roadg=[];cars=[]
 KIND=['motorway','big','mid','small','service','foot','cycle','path','steps']
@@ -222,11 +317,12 @@ def kind(k):
     if k.startswith('tertiary'):return 2
     if k in('residential','unclassified','living_street','busway'):return 3
     return {'service':4,'footway':5,'pedestrian':5,'cycleway':6,'path':7,'track':7,'steps':8}[k]
+MK=[]
 for r in roads:
-    l=line(r['ids'])
+    l=list(r['Ls'].coords) if r.get('Ls') is not None else line(r['ids'])
     if len(l)<2: continue
     L=LineString(l)
-    roadg.append((L,r))
+    roadg.append((L,r));MK.append((L,r))
     c=L.simplify(0.15).intersection(CIRC)
     for g in ([c] if c.geom_type=='LineString' else getattr(c,'geoms',[])):
         if g.geom_type!='LineString' or g.length<0.5: continue
@@ -234,38 +330,53 @@ for r in roads:
         if r['n']:
             if r['n'] not in nidx: nidx[r['n']]=len(names);names.append(r['n'])
             ni=nidx[r['n']]
-        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0])
-    # 차선: 교차로 근처는 비운다
-    if r['k'] in CAR and r['k'] not in('service','living_street') and r['w']>=5.5:
-        big=[n for n in r['ids'] if use[n]>2]
-        cut=unary_union([Point(N[n]).buffer(max(q['w'] for q in wayof[n])/2+5) for n in big]) if big else Polygon()
-        cl=L.intersection(CIRC).difference(cut)
-        nl=max(1,round(r['w']/3.2)); 
-        def add(off,ty):
-            for g in ([cl] if cl.geom_type=='LineString' else getattr(cl,'geoms',[])):
-                if g.geom_type!='LineString' or g.length<6: continue
-                o=g if abs(off)<.01 else g.offset_curve(off)
-                for q in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])):
-                    if q.length>4: marks.append([ty,enc(q.simplify(0.1).coords)])
-        if r['one']:
-            for a in range(1,nl): add(-r['w']/2+a*r['w']/nl,1)
-        else:
-            add(0,0)
-            if nl>=4:
-                for a in range(1,nl):
-                    if abs(a-nl/2)>.4: add(-r['w']/2+a*r['w']/nl,1)
+        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0),round(r['gap']*10)])
 cgeo=[(L.buffer(r['w']/2,cap_style=2),r) for L,r in roadg if r['k'] in CAR]
 wgeo=[(L.buffer(r['w']/2+.3,cap_style=2),r) for L,r in roadg]
 WT=STRtree([g for g,_ in wgeo])
 # 횡단보도: 찻길 위 점마다 방향과 폭
-XW=[]
+XW=[];XWR=[]
+_car=[(L,r) for L,r in roadg if r['k'] in CAR and r['k']!='service'];_CT=STRtree([L for L,r in _car])
+_xc=[]   # 건널목 후보: (x,z,길,길 위 거리,신호 여부)
 for n,t in NT.items():
     if t.get('highway')!='crossing' or math.hypot(*N[n])>RD: continue
+    sig=t.get('crossing')=='traffic_signals' or t.get('crossing:signals')=='yes'
     rs=[r for r in wayof.get(n,[])]
-    if not rs: continue
-    r=max(rs,key=lambda q:q['w']);j=r['ids'].index(n)
-    a,b=N[r['ids'][max(0,j-1)]],N[r['ids'][min(len(r['ids'])-1,j+1)]]
-    XW.append([round(N[n][0]*10),round(N[n][1]*10),round(math.degrees(math.atan2(b[1]-a[1],b[0]-a[0]))),round(r['w']*10)])
+    if rs:
+        r=max(rs,key=lambda q:q['w']);_xc.append((N[n][0],N[n][1],r,sig,n,None));continue
+    # 인도나 자전거길에만 달린 건널목 표시: 그 길이 찻길을 건너는 자리를 찾아 찻길마다 하나씩 만든다(마주 보는 큰길은 두 개)
+    P_=Point(N[n]);ws=[ids for ids,tt in W.values() if n in ids and tt.get('highway') in('footway','cycleway','path','pedestrian')]
+    seen=set()
+    for ids in ws:
+        k=ids.index(n);seg=LineString([N[q] for q in ids[max(0,k-6):k+7]])
+        for jj in _CT.query(seg.buffer(.5)):
+            L,r=_car[int(jj)]
+            if r['id'] in seen: continue
+            q=seg.intersection(L)
+            if q.is_empty: continue
+            q=q if q.geom_type=='Point' else q.representative_point()
+            if q.distance(P_)>r['w']/2+9: continue
+            seen.add(r['id']);_xc.append((q.x,q.y,r,sig,n,L))
+for o in OVI.get('add_crossings',[]):
+    P_=Point(o['at']);c_=[(L,r) for L,r in _car if str(r['id']).split('_')[0]==o['osm_way']]
+    if c_:
+        L,r=min(c_,key=lambda q:q[0].distance(P_));q=L.interpolate(L.project(P_));_xc.append((q.x,q.y,r,bool(o.get('signal')),o['id'],L))
+_done=[]
+for x,z,r,sig,n,L_ in _xc:
+    if any((math.hypot(x-a,z-b)<5 and rr is r) or math.hypot(x-a,z-b)<3 for a,b,rr in _done): continue
+    _done.append((x,z,r))
+    if L_ is None:
+        j=r['ids'].index(n);a,b=N[r['ids'][max(0,j-1)]],N[r['ids'][min(len(r['ids'])-1,j+1)]];ux,uz=b[0]-a[0],b[1]-a[1]
+    else: ux,uz=_dir(L_,L_.project(Point(x,z)))
+    l=math.hypot(ux,uz) or 1;ux/=l;uz/=l;w=r['w'];dep=6 if w>=9 else 4
+    yel=bool(OVZ.get('school_zone',{}).get('yellow_crosswalk')) and SZP.contains(Point(x,z))
+    XW.append([round(x*10),round(z*10),round(math.degrees(math.atan2(uz,ux))),round(w*10),(1 if sig else 0)|(2 if yel else 0),dep*10])
+    XWR.append(dict(n=n,x=x,z=z,ux=ux,uz=uz,r=r,sig=sig,dep=dep,sz=SZP.contains(Point(x,z))))
+    # 정지선: 건널목 앞 2.5m, 다가오는 쪽 차로만 가로지른다
+    rx,rz=-uz,ux;c=r['c']
+    for sgn,o0,o1 in ([(1,-w/2,w/2)] if r['one'] else [(1,c,w/2),(-1,-w/2,c)]):
+        sx,sz_=x-ux*sgn*(dep/2+2.5),z-uz*sgn*(dep/2+2.5)
+        marks.append([2,enc([(sx+rx*(o0+.25),sz_+rz*(o0+.25)),(sx+rx*(o1-.25),sz_+rz*(o1-.25))])])
 
 # ---------- 건물 ----------
 resi=[(p,t.get('name'),i) for i,t,p in SH if t.get('landuse')=='residential']
@@ -320,7 +431,7 @@ for b in B:
     fh={'apt':2.9,'house':3,'comm':3.9,'office':3.8,'school':3.7,'mine':3.7,'indus':3.6,'green':3,'park':3.6}[b['k']]
     b['h']=b['H'] or b['lv']*fh+(1.5 if b['k']=='apt' else .6)
 TY=['apt','house','comm','office','school','mine','indus','green','park']
-BO=[];CN=[]
+BO=[];CN=[];_LM={o['osm_way']:o['key'] for o in OVL.get('items',[])}
 def cidx(b):
     n=(b['sn'] if b['k']=='school' else None) or (resi[b['comp']][1] if b['comp'] is not None else None)
     if not n: return -1
@@ -331,7 +442,7 @@ for b in B:
     if not s.is_valid or s.geom_type!='Polygon': s=b['p']
     tint=h32(resi[b['comp']][2] if b['comp'] is not None else (round(b['c'].x/250),round(b['c'].y/250)) if b['k']=='apt' else b['id'])%8
     if b['k']=='park': tint=1 if b['blue'] else 0
-    BO.append([TY.index(b['k']),round(b['h']*10),tint,b['n'] or 0,encpoly(s),cidx(b)])
+    BO.append([TY.index(b['k']),round(b['h']*10),tint,b['n'] or 0,encpoly(s),cidx(b)]+([_LM[b['id']]] if b['id'] in _LM else []))
 bg=[b['p'] for b in B];BT=STRtree(bg)
 # 파크릭스: 가까이 붙은 동 사이를 잇는 통로(선생님 사진에서 앞 동들이 중간에서 이어져 있다)
 from shapely.ops import nearest_points as _np
@@ -368,26 +479,126 @@ def mask(gs,buf=0):
     return m
 rng=np.random.default_rng(7);rr=rng.random(X.shape)
 apt=[p for p,_,_ in resi]
-want=(mask(G['wood'])&(rr<.85))|(mask(G['park'])&(rr<.4))|(mask(apt)&(rr<.28))|(mask(G['grass'])&(rr<.12))|(mask([sch])&(rr<.12))
+_mw,_mp,_ma=mask(G['wood']),mask(G['park']),mask(apt)
+want=(_mw&(rr<.85))|(_mp&(rr<.4))|(_ma&(rr<.28))|(mask(G['grass'])&(rr<.12))|(mask([sch])&(rr<.12))
+# 33판: 나무 유형을 고르기 위한 거친 구역 표(27m 칸, 2비트: 0 숲, 1 공원, 2 아파트, 3 그 밖)
+_kc=np.full(X.shape,3,np.uint8);_kc[_ma]=2;_kc[_mp]=1;_kc[_mw]=0
+M3=-(-M//3);_ix=np.minimum(M-1,np.arange(M3)*3+1);_k3=_kc[np.ix_(_ix,_ix)].ravel();_k3=np.concatenate([_k3,np.zeros((-len(_k3))%4,np.uint8)])
+TREEK=base64.b64encode((_k3[0::4]|(_k3[1::4]<<2)|(_k3[2::4]<<4)|(_k3[3::4]<<6)).astype(np.uint8).tobytes()).decode()
 bad=mask([g for g,_ in wgeo],2.6)|mask(bg,3.4)|mask(G['water'],2)|mask(WLP,1)|mask(G['pitch'],2)|mask(G['play'],1)|mask(G['plaza'],1)|mask(G['rubber'],2)|mask(G['rubber2'],2)|mask(G['rubberR'],2)|mask(G['deck'],1)|mask(TREEYARD)|mask([LineString([(d[0],d[1]),(d[2],d[3])]).buffer(d[4]/2+1) for d in DECKS])|mask(G['parking'],1)|mask(G['farm'])|(X**2+Z**2>RD*RD)
 tm=want&~bad
-ST_=[]
+# 차선: 교차로와 건널목 근처는 비운다
+for L,r in MK:
+    if r['k'] in CAR and r['k'] not in('service','living_street') and r['w']>=5.5:
+        big=[n for n in r['ids'] if use[n]>2]
+        cut=unary_union([Point(N[n]).buffer(max(q['w'] for q in wayof[n])/2+5) for n in big]+[Point(c['x'],c['z']).buffer(c['dep']/2+3) for c in XWR if c['r'] is r])
+        cl=L.intersection(CIRC).difference(cut)
+        nl=r['nl'];lw=r['w']/nl
+        def add(off,ty):
+            for g in ([cl] if cl.geom_type=='LineString' else getattr(cl,'geoms',[])):
+                if g.geom_type!='LineString' or g.length<6: continue
+                o=g if abs(off)<.01 else g.offset_curve(off)
+                for q in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])):
+                    if q.length>4: marks.append([ty,enc(q.simplify(0.1).coords)])
+        if r['one']:
+            for a in range(1,nl): add(-r['w']/2+a*lw,1)
+        else:
+            c=r['c']
+            if nl>=4: add(c-.13,0);add(c+.13,0)
+            else: add(c,0)
+            if nl>=3:
+                for a in range(1,nl):
+                    o=-r['w']/2+a*lw
+                    if abs(o-c)>.4: add(o,1)
+# ---------- 33판: 길가 시설(가로수 유형, 가로등, 울타리, 붉은 포장, 중앙분리대, 신호등, 정류장) ----------
+TTN=list(OVT.get('types',{}).keys()) or ['street']
+_xp=[Point(c['x'],c['z']) for c in XWR]
+_bs=[Point(N[n]) for n,t in NT.items() if t.get('highway')=='bus_stop']
+_jn=[(Point(N[n]),max(q['w'] for q in wayof[n])/2+6) for n in use if use[n]>2 and n in wayof]
+_svc={n for ids,t in W.values() if t.get('highway')=='service' for n in ids}
+_dw=[Point(N[n]) for n in wayof if n in _svc]
+def _zone(xw,bs,jn,dw):
+    g=[p.buffer(xw) for p in _xp]+[p.buffer(bs) for p in _bs]+[p.buffer(d+jn) for p,d in _jn]+[p.buffer(dw) for p in _dw]
+    return shapely.prepared.prep(unary_union(g)) if g else None
+import shapely.prepared
+_ZT=_zone(8,9,0,6.5);_ZF=_zone(5,7,-2.5,5);_ZL=_zone(4,4,-4,3)
+_ZFg=unary_union([p.buffer(5) for p in _xp]+[p.buffer(7) for p in _bs]+[p.buffer(d-2.5) for p,d in _jn]+[p.buffer(5) for p in _dw])
+STT=defaultdict(set);RLAMP=[];FEN=[];RED=[];MED=[];_MD=[]
+_MCUT=unary_union([p.buffer(7) for p in _xp]+[p.buffer(d+2) for p,d in _jn])
+def _side(L,d,o):
+    p=L.interpolate(d);dx,dz=_dir(L,d);return p.x-dz*o,p.y+dx*o,dx,dz
 for L,r in roadg:
-    if r['k'] not in('primary','secondary','tertiary','residential') or r['br'] or L.length<25: continue
-    step=11 if r['k']!='residential' else 15
-    for s in(-1,1):
-        d=7
-        while d<L.length-6:
-            p,q=L.interpolate(d),L.interpolate(d+.5);d+=step
-            dx,dz=q.x-p.x,q.y-p.y;l=math.hypot(dx,dz) or 1;o=s*(r['w']/2+1.1)
-            x,z=p.x-dz/l*o,p.y+dx/l*o
-            if x*x+z*z>RD*RD: continue
-            pt=Point(x,z)
-            if any(wgeo[j][0].distance(pt)<.5 for j in WT.query(pt.buffer(1))): continue
-            if len(BT.query(pt.buffer(3),predicate='intersects')): continue
-            ST_.append((round(x),round(z)))
-ST_=sorted(set(ST_));fl=[];px=pz=0
-for x,z in ST_: fl+=[x-px,z-pz];px,pz=x,z
+    if r['br']: continue
+    w=r['w'];ov=r['ov'] or {}
+    if r['k'] in('primary','secondary','tertiary','residential') and L.length>=25:
+        step=r['ts'];ti=TTN.index(r['tt']) if r['tt'] in TTN else 0
+        for s_,sw in((-1,r['sl']),(1,r['sr'])):
+            if sw<1.8: continue
+            d=7+(h32((r['id'],s_))%int(step))
+            while d<L.length-6:
+                x,z,dx,dz=_side(L,d,s_*(w/2+1.0));d+=step
+                if x*x+z*z>RD*RD: continue
+                pt=Point(x,z)
+                if _ZT.contains(pt): continue
+                if any(wgeo[j][0].distance(pt)<.5 for j in WT.query(pt.buffer(1))): continue
+                if len(BT.query(pt.buffer(3),predicate='intersects')): continue
+                STT[ti].add((round(x),round(z)))
+    # 큰길 가로등: 인도 쪽 가장자리에 36m마다(자리는 어림)
+    if r['lamp'] and r['k'] in('primary','secondary','tertiary') and L.length>=30:
+        for s_,sw in((-1,r['sl']),(1,r['sr'])):
+            if sw<1.8: continue
+            d=12+(h32((r['id'],s_,'l'))%18)
+            while d<L.length-8:
+                x,z,dx,dz=_side(L,d,s_*(w/2+.55));d+=36
+                if x*x+z*z>RD*RD or _ZL.contains(Point(x,z)): continue
+                RLAMP.append([round(x*10),round(z*10),round(math.degrees(math.atan2(dx*s_,-dz*s_)))])
+    # 보행자 울타리: 조사해서 적어 둔 길에만
+    if r['fence']:
+        for s_,sw in((-1,r['sl']),(1,r['sr'])):
+            if sw<1: continue
+            o=L.offset_curve(s_*(w/2+.35)).intersection(CIRC).difference(_ZFg)
+            for q in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])):
+                if q.geom_type=='LineString' and q.length>3: FEN.append(enc(q.simplify(.1).coords))
+    # 붉은 포장
+    for a,b in ov.get('red_pavement_m',[]) if 'osm_way' in ov else []:
+        a-=ov.get('_s0',0);b-=ov.get('_s0',0);a,b=max(0,a),min(L.length,b)
+        if b-a>2: RED.append([round((w-.5)*10),enc(_sub(L,a,b).coords)])
+    if ov.get('red_near_m') and 'near' in ov:
+        e=L.project(Point(ov['near']));a,b=max(0,e-ov['red_near_m']),min(L.length,e+ov['red_near_m'])
+        if b-a>2: RED.append([round((w-.5)*10),enc(_sub(L,a,b).coords)])
+    # 중앙분리대: 마주 보는 길과의 사이(교차로와 건널목에서는 끊는다). 번호가 작은 길이 맡는다
+    if r['med'] and r['gap']>w+1.5:
+        mw=r['gap']-w-.6
+        if 1.0<mw<14:
+            o=L.offset_curve(r['med']*r['gap']/2).intersection(CIRC).difference(_MCUT)
+            if _MD: o=o.difference(unary_union(_MD))
+            for q in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])):
+                if q.geom_type=='LineString' and q.length>8:
+                    MED.append([round(mw*10),enc(q.simplify(.2).coords)]);_MD.append(q.buffer(2.5))
+                    ti=TTN.index('median') if 'median' in TTN else 0;d=4
+                    while d<q.length-3:
+                        p_=q.interpolate(d);d+=16
+                        if mw>=1.2: STT[ti].add((round(p_.x),round(p_.y)))
+ST_=sorted(set().union(*STT.values())) if STT else []
+STREET=[]
+for ti in sorted(STT):
+    fl=[];px=pz=0
+    for x,z in sorted(STT[ti]): fl+=[x-px,z-pz];px,pz=x,z
+    STREET.append([ti,fl])
+fl=[]
+# 신호등: 신호가 있는 건널목마다. 차량 신호는 다가오는 쪽 오른편 기둥에서 차로 위로 팔을 뻗고, 보행 신호는 건널목 양 끝에 선다(자리는 표준 배치로 어림)
+SGV=[];SGP=[]
+for k_,c in enumerate(XWR):
+    if not c['sig']: continue
+    r=c['r'];w=r['w'];ux,uz=c['ux'],c['uz'];rx,rz=-uz,ux;lw=w/r['nl'];sz=2 if c['sz'] else 0
+    for sgn,o0,o1 in ([(1,-w/2,w/2)] if r['one'] else [(1,r['c'],w/2),(-1,-w/2,r['c'])]):
+        # sgn=1: 길 방향으로 다가오는 차. 기둥은 그 차의 오른쪽
+        px,pz=c['x']-ux*sgn*(c['dep']/2+1.2)+rx*sgn*(w/2+.9),c['z']-uz*sgn*(c['dep']/2+1.2)+rz*sgn*(w/2+.9)
+        lanes=max(1,round((o1-o0)/lw));arm=min(11,max(3,(o1-o0)-lw/2+.9))
+        SGV.append([round(px*10),round(pz*10),round(math.degrees(math.atan2(uz*sgn,ux*sgn))),round(arm*10),min(3,max(1,(lanes+1)//2)),sz|(1 if lanes>=3 else 0),k_])
+    for sgn in(-1,1):
+        px,pz=c['x']+rx*sgn*(w/2+1.3)+ux*sgn*(c['dep']/2-.6),c['z']+rz*sgn*(w/2+1.3)+uz*sgn*(c['dep']/2-.6)
+        SGP.append([round(px*10),round(pz*10),round(math.degrees(math.atan2(-rz*sgn,-rx*sgn))),sz,k_])
 
 # ---------- 공원 의자와 가로등: 자리는 꾸민 것(산책로를 따라 일정한 간격) ----------
 PK=unary_union(G['park']) if G['park'] else Polygon()
@@ -434,7 +645,7 @@ for q in PO:
     if q[1]=='동탄9동 행정복지센터': q[4]=15
     if q[1] in('동탄3지구대','목동119안전센터'): q[4]=13
     if q[1]=='남동탄우체국': q[4]=19  # 사진으로 3층 건물임을 확인
-BS=[]
+BS=[];BSJ=[];SHEL=set(OVI.get('shelter_seen',[]))
 for n,t in NT.items():
     if t.get('highway')=='bus_stop' and math.hypot(*N[n])<=RD:
         x,z=N[n];near=min(((L,r) for L,r in roadg if r['k'] in CAR and L.distance(Point(x,z))<30),key=lambda a:a[0].distance(Point(x,z)),default=None)
@@ -444,10 +655,18 @@ for n,t in NT.items():
             if l>.3:
                 a=math.degrees(math.atan2(dx,dz))
                 if l<near[1]['w']/2+1.8: k=(near[1]['w']/2+1.8)/l;x,z=q.x+dx*k,q.y+dz*k
-        BS.append([round(x*10),round(z*10),round(a),(t.get('name') or '버스정류장').replace('(임시)','').strip()])
+        nm_=(t.get('name') or '버스정류장').replace('(임시)','').strip();sx=sz_=None;hd=None
+        if near:
+            L_,r_=near;e_=L_.project(Point(x,z));q=L_.interpolate(e_);dx_,dz_=_dir(L_,e_);sd=1 if (x-q.x)*(-dz_)+(z-q.y)*dx_>0 else -1
+            sx,sz_=q.x-dz_*sd*(r_['w']/2-1.6),q.y+dx_*sd*(r_['w']/2-1.6);hd=math.degrees(math.atan2(dz_*sd,dx_*sd))
+        BS.append([round(x*10),round(z*10),round(a),nm_,t.get('ref') or 0,round(sx*10) if sx is not None else 0,round(sz_*10) if sx is not None else 0,round(hd) if hd is not None else 0,1 if (t.get('shelter')=='yes' or nm_ in SHEL) else 0])
+        BSJ.append(dict(id='bus-'+(t.get('ref') or n),osm_node=n,name=nm_,ref=t.get('ref'),wait=[round(x,1),round(z,1)],stop=[round(sx,1),round(sz_,1)] if sx is not None else None,heading_deg=round(hd) if hd is not None else None,
+            road=(near[1]['n'] if near else None),shelter_tag=t.get('shelter'),bench_tag=t.get('bench'),source='OpenStreetMap',confidence='mid',needs_check=True))
 SG=[[round(N[n][0]*10),round(N[n][1]*10)] for n,t in NT.items() if t.get('highway')=='traffic_signals' and math.hypot(*N[n])<=RD]
 D=dict(r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,
- treeCell=CELL,treeN=M,trees=base64.b64encode(np.packbits(tm).tobytes()).decode(),street=fl,poi=PO,stops=BS,signals=SG,school=encpoly(sch))
+ treeCell=CELL,treeN=M,trees=base64.b64encode(np.packbits(tm).tobytes()).decode(),street=STREET,treeK=TREEK,treeKN=M3,treeTypes=[dict(OVT['types'][k],key=k) for k in TTN] if OVT.get('types') else [],poi=PO,stops=BS,signals=SG,school=encpoly(sch),
+ rlamps=RLAMP,fences=FEN,red=RED,medians=MED,sigV=SGV,sigP=SGP,landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
+json.dump(dict(note='정류장 자리 자료. tools/build_data.py가 OpenStreetMap에서 만든다. wait는 기다리는 자리, stop은 버스가 서는 차로 위의 점, heading_deg는 버스가 가는 방향(동쪽 0, 남쪽 90). 모양(지붕, 의자)은 거리뷰로 확인하지 못했다.',stops=sorted(BSJ,key=lambda b:b['id'])),open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','bus-stops.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
 KEY=[['화성바른초등학교 교문',None,None]]
 for k,n,x,z,h in sorted(PO,key=lambda p:math.hypot(p[2],p[3])):
     if math.hypot(x,z)<=R and (k=='public' or n in('동탄다올공원','다올공원 보호수')) and n not in [q[0] for q in KEY]: KEY.append([n,x,z])

@@ -1,0 +1,25 @@
+{
+ "note": "여기 적힌 건물은 자동 건물을 만들지 않고 js/landmarks.js가 따로 짓는다. 부딪힘 판정과 지도는 OSM 윤곽을 그대로 쓴다.",
+ "items": [
+  {"id": "civic-dongtan9", "osm_way": "1191287750", "key": "civic", "name": "동탄9동 행정복지센터", "floors": 3,
+   "source": "선생님 제공 드론 사진, OSM 윤곽, 뉴스서울 기사(지하1·지상3층, 연면적 8,436㎡, 지상주차장 143면, 2023-07 개청)", "streetview_date": null,
+   "observed": "3층 사무동(큰길 쪽으로 긴 건물), 뒤·동쪽 주차 건물과 옥상 태양광 지붕, 남동쪽 둥근 진입 램프, 흰 판 벽과 붉은 갈색 판, 2층 띠창, 동쪽 덩어리의 유리 면, 현수막과 붉은 띠 간판, 앞마당과 진입 포장길",
+   "estimated": "층 높이(4.3m), 창 개수와 간격, 출입문과 차양의 세부, 간판 글자, 뒷면과 서쪽 옆면",
+   "confidence": "mid", "needs_check": true},
+  {"id": "fire-mokdong119", "osm_way": "1240795765", "key": "fire", "name": "목동119안전센터", "floors": 3,
+   "source": "OSM 윤곽과 이름뿐", "streetview_date": null,
+   "observed": "위치, 윤곽(약 46×25m)",
+   "estimated": "층수, 차고 문 수와 색, 외벽, 간판, 앞마당 전부(119안전센터의 흔한 모습으로 어림)",
+   "confidence": "low", "needs_check": true},
+  {"id": "post-namdongtan", "osm_way": "1240759878", "key": "post", "name": "남동탄우체국", "floors": 3,
+   "source": "OSM 윤곽과 이름, 예전 작업 메모(사진으로 3층 확인, 연두·흰 마름모 판과 유리 띠, 붉은 간판)", "streetview_date": null,
+   "observed": "위치, 윤곽, 3층",
+   "estimated": "창 배열, 출입구, 차양, 간판 위치, 주차장",
+   "confidence": "low", "needs_check": true},
+  {"id": "police-dongtan3", "osm_way": "1240759807", "key": "police", "name": "동탄3지구대", "floors": 2,
+   "source": "OSM 윤곽과 이름뿐", "streetview_date": null,
+   "observed": "위치, 윤곽(약 28×15m)",
+   "estimated": "층수, 외벽, 간판, 출입구 전부(지구대의 흔한 모습으로 어림)",
+   "confidence": "low", "needs_check": true}
+ ]
+}

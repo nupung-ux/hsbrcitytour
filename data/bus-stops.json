@@ -1,0 +1,1874 @@
+{
+ "note": "정류장 자리 자료. tools/build_data.py가 OpenStreetMap에서 만든다. wait는 기다리는 자리, stop은 버스가 서는 차로 위의 점, heading_deg는 버스가 가는 방향(동쪽 0, 남쪽 90). 모양(지붕, 의자)은 거리뷰로 확인하지 못했다.",
+ "stops": [
+  {
+   "id": "bus-11548581564",
+   "osm_node": "11548581564",
+   "name": "호수공원행복주택.부영6차",
+   "ref": null,
+   "wait": [
+    -1937.7,
+    1665.7
+   ],
+   "stop": [
+    -1943.0,
+    1660.8
+   ],
+   "heading_deg": -48,
+   "road": "동탄순환대로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548581565",
+   "osm_node": "11548581565",
+   "name": "부영6차.호수공원행복주택",
+   "ref": null,
+   "wait": [
+    -1969.0,
+    1642.1
+   ],
+   "stop": [
+    -1965.0,
+    1645.7
+   ],
+   "heading_deg": 132,
+   "road": "동탄순환대로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548581566",
+   "osm_node": "11548581566",
+   "name": "호수공원행복주택",
+   "ref": null,
+   "wait": [
+    -1796.3,
+    1609.9
+   ],
+   "stop": [
+    -1796.0,
+    1605.5
+   ],
+   "heading_deg": 6,
+   "road": "동탄순환대로10길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548581567",
+   "osm_node": "11548581567",
+   "name": "호수공원행복주택",
+   "ref": null,
+   "wait": [
+    -1816.7,
+    1593.1
+   ],
+   "stop": [
+    -1817.5,
+    1597.3
+   ],
+   "heading_deg": -169,
+   "road": "동탄순환대로10길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548581568",
+   "osm_node": "11548581568",
+   "name": "호수부영1차",
+   "ref": null,
+   "wait": [
+    -1793.4,
+    1356.2
+   ],
+   "stop": [
+    -1799.6,
+    1354.7
+   ],
+   "heading_deg": -76,
+   "road": "동탄순환대로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615969",
+   "osm_node": "11548615969",
+   "name": "호수부영1차",
+   "ref": null,
+   "wait": [
+    -1833.4,
+    1349.3
+   ],
+   "stop": [
+    -1826.4,
+    1351.1
+   ],
+   "heading_deg": 104,
+   "road": "동탄순환대로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615970",
+   "osm_node": "11548615970",
+   "name": "서희스타힐스.단독주택",
+   "ref": null,
+   "wait": [
+    -1745.4,
+    979.2
+   ],
+   "stop": [
+    -1737.3,
+    981.2
+   ],
+   "heading_deg": 103,
+   "road": "동탄순환대로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615971",
+   "osm_node": "11548615971",
+   "name": "서희스타힐스.단독주택",
+   "ref": null,
+   "wait": [
+    -1699.9,
+    964.9
+   ],
+   "stop": [
+    -1706.9,
+    963.3
+   ],
+   "heading_deg": -77,
+   "road": "동탄순환대로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615972",
+   "osm_node": "11548615972",
+   "name": "쎈트럴써밋",
+   "ref": null,
+   "wait": [
+    -1583.7,
+    888.9
+   ],
+   "stop": [
+    -1585.1,
+    896.3
+   ],
+   "heading_deg": -169,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615973",
+   "osm_node": "11548615973",
+   "name": "쎈트럴써밋",
+   "ref": null,
+   "wait": [
+    -1583.4,
+    932.1
+   ],
+   "stop": [
+    -1581.7,
+    922.7
+   ],
+   "heading_deg": 10,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615974",
+   "osm_node": "11548615974",
+   "name": "호반3차.창의고",
+   "ref": null,
+   "wait": [
+    -1742.8,
+    284.0
+   ],
+   "stop": [
+    -1741.5,
+    275.2
+   ],
+   "heading_deg": 8,
+   "road": "동탄신리천로1길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615976",
+   "osm_node": "11548615976",
+   "name": "창의고",
+   "ref": null,
+   "wait": [
+    -1525.8,
+    48.6
+   ],
+   "stop": [
+    -1520.1,
+    49.9
+   ],
+   "heading_deg": 103,
+   "road": "동탄순환대로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615977",
+   "osm_node": "11548615977",
+   "name": "창의고",
+   "ref": null,
+   "wait": [
+    -1483.6,
+    34.2
+   ],
+   "stop": [
+    -1488.1,
+    33.1
+   ],
+   "heading_deg": -77,
+   "road": "동탄순환대로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615980",
+   "osm_node": "11548615980",
+   "name": "힐스테이트.호반5차",
+   "ref": null,
+   "wait": [
+    -1447.4,
+    -310.5
+   ],
+   "stop": [
+    -1436.0,
+    -307.8
+   ],
+   "heading_deg": 103,
+   "road": "동탄순환대로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615981",
+   "osm_node": "11548615981",
+   "name": "한신더휴",
+   "ref": null,
+   "wait": [
+    -1358.7,
+    -475.9
+   ],
+   "stop": [
+    -1374.3,
+    -478.5
+   ],
+   "heading_deg": -80,
+   "road": "동탄순환대로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615982",
+   "osm_node": "11548615982",
+   "name": "동원로얄듀크2차.목동초",
+   "ref": null,
+   "wait": [
+    -1420.3,
+    -727.9
+   ],
+   "stop": [
+    -1410.5,
+    -730.5
+   ],
+   "heading_deg": 75,
+   "road": "동탄순환대로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615983",
+   "osm_node": "11548615983",
+   "name": "베라체아파트",
+   "ref": null,
+   "wait": [
+    -1449.0,
+    -925.4
+   ],
+   "stop": [
+    -1456.6,
+    -921.1
+   ],
+   "heading_deg": -119,
+   "road": "동탄순환대로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615984",
+   "osm_node": "11548615984",
+   "name": "목동초.베라체",
+   "ref": null,
+   "wait": [
+    -1268.8,
+    -889.5
+   ],
+   "stop": [
+    -1272.1,
+    -899.8
+   ],
+   "heading_deg": -18,
+   "road": "동탄순환대로20길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548615985",
+   "osm_node": "11548615985",
+   "name": "베라체.목동초",
+   "ref": null,
+   "wait": [
+    -1348.0,
+    -879.2
+   ],
+   "stop": [
+    -1346.7,
+    -876.0
+   ],
+   "heading_deg": 157,
+   "road": "동탄순환대로20길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548974821",
+   "osm_node": "11548974821",
+   "name": "행복주택35단지",
+   "ref": null,
+   "wait": [
+    -1602.3,
+    1684.1
+   ],
+   "stop": [
+    -1603.2,
+    1687.9
+   ],
+   "heading_deg": -166,
+   "road": "동탄순환대로10길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548974822",
+   "osm_node": "11548974822",
+   "name": "행복주택35단지",
+   "ref": null,
+   "wait": [
+    -1591.3,
+    1698.4
+   ],
+   "stop": [
+    -1590.9,
+    1695.0
+   ],
+   "heading_deg": 7,
+   "road": "동탄순환대로10길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548974823",
+   "osm_node": "11548974823",
+   "name": "세정초남측",
+   "ref": null,
+   "wait": [
+    -1316.2,
+    1735.4
+   ],
+   "stop": [
+    -1315.0,
+    1732.2
+   ],
+   "heading_deg": 20,
+   "road": "동탄순환대로10길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548974824",
+   "osm_node": "11548974824",
+   "name": "세정초남측",
+   "ref": null,
+   "wait": [
+    -1348.0,
+    1713.6
+   ],
+   "stop": [
+    -1348.9,
+    1716.9
+   ],
+   "heading_deg": -165,
+   "road": "동탄순환대로10길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548974825",
+   "osm_node": "11548974825",
+   "name": "반도10차",
+   "ref": null,
+   "wait": [
+    -1060.5,
+    1737.8
+   ],
+   "stop": [
+    -1057.4,
+    1739.4
+   ],
+   "heading_deg": 117,
+   "road": "동탄순환대로10길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548974826",
+   "osm_node": "11548974826",
+   "name": "반도10차",
+   "ref": null,
+   "wait": [
+    -1052.0,
+    1747.0
+   ],
+   "stop": [
+    -1055.1,
+    1745.5
+   ],
+   "heading_deg": -63,
+   "road": "동탄순환대로10길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548974827",
+   "osm_node": "11548974827",
+   "name": "세정초.하우스디",
+   "ref": null,
+   "wait": [
+    -1264.1,
+    1616.0
+   ],
+   "stop": [
+    -1262.4,
+    1611.7
+   ],
+   "heading_deg": 21,
+   "road": "동탄순환대로12길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548974828",
+   "osm_node": "11548974828",
+   "name": "세정초.하우스디",
+   "ref": null,
+   "wait": [
+    -1312.9,
+    1582.7
+   ],
+   "stop": [
+    -1314.3,
+    1587.3
+   ],
+   "heading_deg": -163,
+   "road": "동탄순환대로12길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548975017",
+   "osm_node": "11548975017",
+   "name": "호수부영1차.서희스타힐스",
+   "ref": null,
+   "wait": [
+    -1949.0,
+    1162.2
+   ],
+   "stop": [
+    -1948.1,
+    1158.5
+   ],
+   "heading_deg": 13,
+   "road": "동탄산척로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11548975018",
+   "osm_node": "11548975018",
+   "name": "서희스타힐스.호수부영1차",
+   "ref": null,
+   "wait": [
+    -1944.0,
+    1133.9
+   ],
+   "stop": [
+    -1944.8,
+    1137.2
+   ],
+   "heading_deg": -166,
+   "road": "동탄산척로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11659024731",
+   "osm_node": "11659024731",
+   "name": "디루체",
+   "ref": null,
+   "wait": [
+    -1183.6,
+    920.5
+   ],
+   "stop": [
+    -1183.5,
+    911.4
+   ],
+   "heading_deg": 1,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11659024757",
+   "osm_node": "11659024757",
+   "name": "금강펜테리움.힐스테이트",
+   "ref": null,
+   "wait": [
+    -89.0,
+    890.1
+   ],
+   "stop": [
+    -92.1,
+    881.7
+   ],
+   "heading_deg": -20,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-11659024827",
+   "osm_node": "11659024827",
+   "name": "현민초등학교",
+   "ref": null,
+   "wait": [
+    -959.2,
+    93.1
+   ],
+   "stop": [
+    -957.0,
+    88.1
+   ],
+   "heading_deg": 24,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-12209996580",
+   "osm_node": "12209996580",
+   "name": "A58",
+   "ref": null,
+   "wait": [
+    129.5,
+    1033.9
+   ],
+   "stop": [
+    127.8,
+    1029.1
+   ],
+   "heading_deg": -20,
+   "road": "동탄신리천로8길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-13208827208",
+   "osm_node": "13208827208",
+   "name": "동탄파크릭스",
+   "ref": null,
+   "wait": [
+    264.2,
+    -962.4
+   ],
+   "stop": [
+    261.1,
+    -957.8
+   ],
+   "heading_deg": -146,
+   "road": "동탄신리천로5길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-13208827246",
+   "osm_node": "13208827246",
+   "name": "동탄파크릭스",
+   "ref": null,
+   "wait": [
+    242.0,
+    -963.9
+   ],
+   "stop": [
+    244.9,
+    -966.3
+   ],
+   "heading_deg": 51,
+   "road": "동탄신리천로5길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-13233753184",
+   "osm_node": "13233753184",
+   "name": "동탄아테라파밀리에",
+   "ref": null,
+   "wait": [
+    -635.3,
+    -160.3
+   ],
+   "stop": [
+    -635.6,
+    -164.6
+   ],
+   "heading_deg": -4,
+   "road": "동탄신리천로3길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-13653370552",
+   "osm_node": "13653370552",
+   "name": "디루체",
+   "ref": null,
+   "wait": [
+    -1170.3,
+    878.2
+   ],
+   "stop": [
+    -1170.7,
+    887.4
+   ],
+   "heading_deg": -178,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-13653370553",
+   "osm_node": "13653370553",
+   "name": "호반써밋동탄",
+   "ref": null,
+   "wait": [
+    -529.7,
+    983.4
+   ],
+   "stop": [
+    -528.2,
+    991.2
+   ],
+   "heading_deg": 169,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-13653370554",
+   "osm_node": "13653370554",
+   "name": "호반써밋동탄",
+   "ref": null,
+   "wait": [
+    -490.1,
+    1015.1
+   ],
+   "stop": [
+    -491.3,
+    1009.0
+   ],
+   "heading_deg": -11,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-13653370555",
+   "osm_node": "13653370555",
+   "name": "힐스테이트.금강펜테리움",
+   "ref": null,
+   "wait": [
+    -113.6,
+    857.8
+   ],
+   "stop": [
+    -111.7,
+    863.4
+   ],
+   "heading_deg": 161,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14158960374",
+   "osm_node": "14158960374",
+   "name": "55단지",
+   "ref": null,
+   "wait": [
+    156.5,
+    -137.8
+   ],
+   "stop": [
+    150.3,
+    -138.3
+   ],
+   "heading_deg": -86,
+   "road": "동탄신리천로5길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14158960375",
+   "osm_node": "14158960375",
+   "name": "55단지",
+   "ref": null,
+   "wait": [
+    140.2,
+    -173.3
+   ],
+   "stop": [
+    149.1,
+    -172.6
+   ],
+   "heading_deg": 94,
+   "road": "동탄신리천로5길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14158960376",
+   "osm_node": "14158960376",
+   "name": "행복주택",
+   "ref": null,
+   "wait": [
+    190.6,
+    -534.1
+   ],
+   "stop": [
+    196.7,
+    -529.8
+   ],
+   "heading_deg": 126,
+   "road": "동탄신리천로5길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14158960377",
+   "osm_node": "14158960377",
+   "name": "행복주택",
+   "ref": null,
+   "wait": [
+    220.8,
+    -582.8
+   ],
+   "stop": [
+    215.2,
+    -583.2
+   ],
+   "heading_deg": -86,
+   "road": "동탄신리천로5길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14158960378",
+   "osm_node": "14158960378",
+   "name": "e편한세상동탄파크아너스",
+   "ref": null,
+   "wait": [
+    604.6,
+    652.6
+   ],
+   "stop": [
+    606.1,
+    649.6
+   ],
+   "heading_deg": 26,
+   "road": null,
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263824879",
+   "osm_node": "14263824879",
+   "name": "만의사.마을회관",
+   "ref": null,
+   "wait": [
+    -35.7,
+    -2527.3
+   ],
+   "stop": [
+    -31.0,
+    -2523.4
+   ],
+   "heading_deg": 130,
+   "road": "풀무골로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263824880",
+   "osm_node": "14263824880",
+   "name": "상록골프장.신나는교회",
+   "ref": null,
+   "wait": [
+    -466.6,
+    -2338.9
+   ],
+   "stop": [
+    -466.4,
+    -2335.5
+   ],
+   "heading_deg": 177,
+   "road": "풀무골로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263824881",
+   "osm_node": "14263824881",
+   "name": "상록골프장.신나는교회",
+   "ref": null,
+   "wait": [
+    -466.0,
+    -2325.6
+   ],
+   "stop": [
+    -466.3,
+    -2330.7
+   ],
+   "heading_deg": -3,
+   "road": "풀무골로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263824882",
+   "osm_node": "14263824882",
+   "name": "일진정공",
+   "ref": null,
+   "wait": [
+    -872.6,
+    -2307.0
+   ],
+   "stop": [
+    -872.5,
+    -2313.2
+   ],
+   "heading_deg": 1,
+   "road": "풀무골로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263824883",
+   "osm_node": "14263824883",
+   "name": "일진정공",
+   "ref": null,
+   "wait": [
+    -878.5,
+    -2321.5
+   ],
+   "stop": [
+    -878.6,
+    -2318.1
+   ],
+   "heading_deg": -179,
+   "road": "풀무골로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263832923",
+   "osm_node": "14263832923",
+   "name": "A58",
+   "ref": null,
+   "wait": [
+    14.7,
+    1058.0
+   ],
+   "stop": [
+    16.8,
+    1064.0
+   ],
+   "heading_deg": 160,
+   "road": "동탄신리천로8길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849523",
+   "osm_node": "14263849523",
+   "name": "동탄로렌하우스",
+   "ref": null,
+   "wait": [
+    529.3,
+    170.5
+   ],
+   "stop": [
+    528.2,
+    166.0
+   ],
+   "heading_deg": -14,
+   "road": "동탄신리천로6길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849524",
+   "osm_node": "14263849524",
+   "name": "동탄로렌하우스",
+   "ref": null,
+   "wait": [
+    523.5,
+    158.9
+   ],
+   "stop": [
+    524.5,
+    163.0
+   ],
+   "heading_deg": 166,
+   "road": "동탄신리천로6길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849525",
+   "osm_node": "14263849525",
+   "name": "우6",
+   "ref": null,
+   "wait": [
+    229.5,
+    242.7
+   ],
+   "stop": [
+    225.9,
+    238.9
+   ],
+   "heading_deg": -44,
+   "road": "동탄신리천로6길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849526",
+   "osm_node": "14263849526",
+   "name": "D15",
+   "ref": null,
+   "wait": [
+    190.4,
+    258.9
+   ],
+   "stop": [
+    194.7,
+    263.4
+   ],
+   "heading_deg": 136,
+   "road": "동탄신리천로6길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849527",
+   "osm_node": "14263849527",
+   "name": "동탄숨마데시앙",
+   "ref": null,
+   "wait": [
+    -469.5,
+    87.0
+   ],
+   "stop": [
+    -460.5,
+    87.1
+   ],
+   "heading_deg": 90,
+   "road": "동탄신리천로3길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849528",
+   "osm_node": "14263849528",
+   "name": "동탄숨마데시앙",
+   "ref": null,
+   "wait": [
+    -444.4,
+    42.9
+   ],
+   "stop": [
+    -455.6,
+    42.9
+   ],
+   "heading_deg": -90,
+   "road": "동탄신리천로3길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849529",
+   "osm_node": "14263849529",
+   "name": "동탄아테라파밀리에",
+   "ref": null,
+   "wait": [
+    -557.6,
+    -158.0
+   ],
+   "stop": [
+    -560.1,
+    -151.9
+   ],
+   "heading_deg": -159,
+   "road": "동탄신리천로3길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849530",
+   "osm_node": "14263849530",
+   "name": "현민초등학교",
+   "ref": null,
+   "wait": [
+    -930.0,
+    62.3
+   ],
+   "stop": [
+    -934.9,
+    72.4
+   ],
+   "heading_deg": -155,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849531",
+   "osm_node": "14263849531",
+   "name": "목동중.금강4차",
+   "ref": null,
+   "wait": [
+    -1083.4,
+    -802.1
+   ],
+   "stop": [
+    -1072.4,
+    -804.6
+   ],
+   "heading_deg": 77,
+   "road": "동탄순환대로20길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849532",
+   "osm_node": "14263849532",
+   "name": "목동중.금강4차",
+   "ref": null,
+   "wait": [
+    -1070.2,
+    -831.1
+   ],
+   "stop": [
+    -1073.5,
+    -830.3
+   ],
+   "heading_deg": -103,
+   "road": "동탄순환대로20길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849533",
+   "osm_node": "14263849533",
+   "name": "e편한세상동탄",
+   "ref": null,
+   "wait": [
+    -1116.0,
+    -887.1
+   ],
+   "stop": [
+    -1117.9,
+    -884.2
+   ],
+   "heading_deg": -146,
+   "road": "동탄순환대로20길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-14263849534",
+   "osm_node": "14263849534",
+   "name": "e편한세상동탄",
+   "ref": null,
+   "wait": [
+    -1202.7,
+    -903.0
+   ],
+   "stop": [
+    -1202.9,
+    -912.6
+   ],
+   "heading_deg": -1,
+   "road": "동탄순환대로20길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-37072",
+   "osm_node": "12419704402",
+   "name": "금강1차.왕배초",
+   "ref": "37072",
+   "wait": [
+    -2483.3,
+    207.2
+   ],
+   "stop": [
+    -2477.4,
+    200.5
+   ],
+   "heading_deg": 41,
+   "road": "동탄대로12길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-37112",
+   "osm_node": "12419704401",
+   "name": "왕배초.금강1차",
+   "ref": "37112",
+   "wait": [
+    -2470.8,
+    191.8
+   ],
+   "stop": [
+    -2474.8,
+    196.4
+   ],
+   "heading_deg": -139,
+   "road": "동탄대로12길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-4641968576",
+   "osm_node": "4641968576",
+   "name": "예솔초.호반2차.대원2차",
+   "ref": null,
+   "wait": [
+    -1820.2,
+    -1563.2
+   ],
+   "stop": [
+    -1824.8,
+    -1560.6
+   ],
+   "heading_deg": -120,
+   "road": "동탄순환대로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-4641968582",
+   "osm_node": "4641968582",
+   "name": "청목초.신안1차",
+   "ref": null,
+   "wait": [
+    -1757.1,
+    -1384.8
+   ],
+   "stop": [
+    -1754.0,
+    -1386.6
+   ],
+   "heading_deg": 60,
+   "road": "동탄순환대로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-4642100343",
+   "osm_node": "4642100343",
+   "name": "치동천힐링마을",
+   "ref": null,
+   "wait": [
+    -1202.8,
+    -2218.4
+   ],
+   "stop": [
+    -1203.5,
+    -2214.0
+   ],
+   "heading_deg": -170,
+   "road": "동탄치동천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55027",
+   "osm_node": "12311435936",
+   "name": "힐스테이트동탄",
+   "ref": "55027",
+   "wait": [
+    -1642.5,
+    -109.8
+   ],
+   "stop": [
+    -1643.4,
+    -105.7
+   ],
+   "heading_deg": -168,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55401",
+   "osm_node": "12419680499",
+   "name": "호반베르디움3차",
+   "ref": "55401",
+   "wait": [
+    -2150.7,
+    274.8
+   ],
+   "stop": [
+    -2148.9,
+    281.7
+   ],
+   "heading_deg": 166,
+   "road": "동탄신리천로1길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55402",
+   "osm_node": "12419680498",
+   "name": "호반베르디움3차",
+   "ref": "55402",
+   "wait": [
+    -2246.8,
+    306.0
+   ],
+   "stop": [
+    -2247.0,
+    301.3
+   ],
+   "heading_deg": -2,
+   "road": "동탄대로12길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55445",
+   "osm_node": "11548615975",
+   "name": "호반3차.창의고",
+   "ref": "55445",
+   "wait": [
+    -1721.4,
+    269.8
+   ],
+   "stop": [
+    -1721.9,
+    273.2
+   ],
+   "heading_deg": -172,
+   "road": "동탄신리천로1길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55512",
+   "osm_node": "11548615978",
+   "name": "호반5차.르파비스",
+   "ref": "55512",
+   "wait": [
+    -1386.0,
+    -18.1
+   ],
+   "stop": [
+    -1385.2,
+    -21.5
+   ],
+   "heading_deg": 13,
+   "road": "동탄신리천로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55513",
+   "osm_node": "12311435934",
+   "name": "호반5차.르파비스",
+   "ref": "55513",
+   "wait": [
+    -1400.8,
+    -54.2
+   ],
+   "stop": [
+    -1401.6,
+    -50.9
+   ],
+   "heading_deg": -167,
+   "road": "동탄신리천로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55558",
+   "osm_node": "12311435932",
+   "name": "호반베르디움5차",
+   "ref": "55558",
+   "wait": [
+    -1239.6,
+    -189.5
+   ],
+   "stop": [
+    -1226.5,
+    -187.0
+   ],
+   "heading_deg": 101,
+   "road": "동탄순환대로20길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55559",
+   "osm_node": "12311435933",
+   "name": "르파비스",
+   "ref": "55559",
+   "wait": [
+    -1221.9,
+    -153.5
+   ],
+   "stop": [
+    -1228.0,
+    -154.7
+   ],
+   "heading_deg": -79,
+   "road": "동탄순환대로20길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55566",
+   "osm_node": "11548975013",
+   "name": "정현초.청림중",
+   "ref": "55566",
+   "wait": [
+    -2327.2,
+    1087.5
+   ],
+   "stop": [
+    -2326.8,
+    1083.8
+   ],
+   "heading_deg": 5,
+   "road": "동탄산척로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55569",
+   "osm_node": "11548975014",
+   "name": "정현초.청림중",
+   "ref": "55569",
+   "wait": [
+    -2326.7,
+    1053.7
+   ],
+   "stop": [
+    -2327.0,
+    1061.1
+   ],
+   "heading_deg": -178,
+   "road": "동탄산척로",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55577",
+   "osm_node": "12419680497",
+   "name": "금강펜테리움2차",
+   "ref": "55577",
+   "wait": [
+    -2193.4,
+    521.9
+   ],
+   "stop": [
+    -2198.7,
+    524.2
+   ],
+   "heading_deg": -114,
+   "road": "동탄산척로2길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55578",
+   "osm_node": "12222634837",
+   "name": "금강펜테리움2차",
+   "ref": "55578",
+   "wait": [
+    -2209.2,
+    527.8
+   ],
+   "stop": [
+    -2203.4,
+    525.3
+   ],
+   "heading_deg": 66,
+   "road": "동탄산척로2길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55665",
+   "osm_node": "11548975015",
+   "name": "중흥클래스에듀",
+   "ref": "55665",
+   "wait": [
+    -2241.3,
+    1007.9
+   ],
+   "stop": [
+    -2237.9,
+    1007.9
+   ],
+   "heading_deg": 90,
+   "road": "동탄산척로2길",
+   "shelter_tag": "no",
+   "bench_tag": "no",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55666",
+   "osm_node": "11548975016",
+   "name": "중흥클래스에듀",
+   "ref": "55666",
+   "wait": [
+    -2229.5,
+    976.1
+   ],
+   "stop": [
+    -2232.9,
+    976.1
+   ],
+   "heading_deg": -90,
+   "road": "동탄산척로2길",
+   "shelter_tag": "yes",
+   "bench_tag": "yes",
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55704",
+   "osm_node": "12311435935",
+   "name": "힐스테이트동탄",
+   "ref": "55704",
+   "wait": [
+    -1663.4,
+    -81.5
+   ],
+   "stop": [
+    -1662.7,
+    -84.8
+   ],
+   "heading_deg": 12,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55801",
+   "osm_node": "13240066020",
+   "name": "제일풍경채.행복주택40단지",
+   "ref": "55801",
+   "wait": [
+    221.3,
+    606.6
+   ],
+   "stop": [
+    209.5,
+    603.1
+   ],
+   "heading_deg": -72,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55802",
+   "osm_node": "13240066019",
+   "name": "제일풍경채.행복주택40단지",
+   "ref": "55802",
+   "wait": [
+    193.7,
+    539.7
+   ],
+   "stop": [
+    200.2,
+    540.7
+   ],
+   "heading_deg": 99,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55817",
+   "osm_node": "13240066016",
+   "name": "동탄9동행정복지센터",
+   "ref": "55817",
+   "wait": [
+    -109.7,
+    239.8
+   ],
+   "stop": [
+    -110.0,
+    235.5
+   ],
+   "heading_deg": -3,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55818",
+   "osm_node": "13240066015",
+   "name": "동탄9동행정복지센터",
+   "ref": "55818",
+   "wait": [
+    -132.6,
+    207.6
+   ],
+   "stop": [
+    -132.0,
+    213.6
+   ],
+   "heading_deg": 175,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55914",
+   "osm_node": "13240066017",
+   "name": "C10",
+   "ref": "55914",
+   "wait": [
+    -549.2,
+    261.6
+   ],
+   "stop": [
+    -552.6,
+    272.9
+   ],
+   "heading_deg": -163,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-55915",
+   "osm_node": "13240066018",
+   "name": "C10",
+   "ref": "55915",
+   "wait": [
+    -565.1,
+    300.0
+   ],
+   "stop": [
+    -563.4,
+    294.1
+   ],
+   "heading_deg": 15,
+   "road": "동탄신리천로",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  }
+ ]
+}
