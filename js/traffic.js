@@ -23,12 +23,14 @@ function init(w){W=w;groups.length=0;const S=W.CW.filter(c=>c.sig),par=S.map((_,
 /* 건널목 하나의 지금 신호. v: 차 신호 'G' 'Y' 'R' / p: 보행 신호 0 빨강, 1 초록, 2 초록 깜빡임 / rem: 보행 신호가 바뀔 때까지 남은 초 */
 function stateAt(c,t){const g=c.grp;if(!g)return FREE;const u=((t+g.off)%g.T+g.T)%g.T,two=g.B.length>0;let v,ps,pe=0;
   if(!two||c.cls===0){v=u<g.gA?'G':u<g.gA+YEL?'Y':'R';ps=g.s1;}else{v=u>=g.s1&&u<g.s1+g.gB?'G':u>=g.s1+g.gB&&u<g.s1+g.gB+YEL?'Y':'R';ps=0;}
-  pe=ps+c.ped;const p=u>=ps&&u<pe?(u>=pe-BLINK?2:1):0,rem=p?pe-u:(u<ps?ps-u:g.T-u+ps);return{v,p,rem,sig:true};}
+  pe=ps+c.ped;const p=u>=ps&&u<pe?(u>=pe-BLINK?2:1):0,rem=p?pe-u:(u<ps?ps-u:g.T-u+ps);
+  /* 37판: 노란불이 끝날 때까지 남은 초(vr). 차가 '빨강이 되기 전에 정지선을 넘을 수 있는가'를 셈하는 데 쓴다 */
+  const vr=v==='Y'?((!two||c.cls===0)?g.gA+YEL-u:g.s1+g.gB+YEL-u):undefined;return{v,p,rem,vr,sig:true};}
 function get(id){const c=typeof id==='string'?W.cwById.get(id):id;if(!c||!c.sig)return FREE;const f=forced.get(c.id);if(f)return f;if(c._t!==now){c._t=now;c._s=stateAt(c,now);}return c._s;}
 /* 시험용: 신호를 손으로 정한다(p 가 null 이면 풀어 준다) */
 function force(id,v,p){if(v==null)forced.delete(id);else forced.set(id,{v,p:p===true?1:p===false?0:p,rem:0,sig:true});}
 /* 건널목에 사람이 있다(occupy) / 신호 없는 건널목 앞에서 건너려고 기다린다(want). 차가 이것을 보고 멈춘다 */
-const occupy=c=>{c._busy=now;if(c.mate)c.mate._busy=now;},want=c=>{c._want=now;},isBusy=c=>c._busy!==undefined&&now-c._busy<.4,isWanted=c=>c._want!==undefined&&now-c._want<.7;
+const occupy=c=>{c._busy=now;if(c.mate)c.mate._busy=now;},want=c=>{c._want=now;if(c.mate)c.mate._want=now;},isBusy=c=>c._busy!==undefined&&now-c._busy<.4,isWanted=c=>c._want!==undefined&&now-c._want<.7;
 /* 사람이 이 건널목에 새로 들어가도 되는가 */
 const canEnter=c=>!c.sig||get(c).p===1;
 return{init,tick(dt){now+=Math.min(.25,Math.max(0,dt));},get,stateAt,force,occupy,want,isBusy,isWanted,canEnter,groups,pedNeed,get now(){return now;},setTime(t){now=t;},

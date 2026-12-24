@@ -4,6 +4,7 @@
    - 신호 없는 건널목: 다가가며 속도를 줄이고, 건너려는 사람이 있으면 선다.
    - 앞차와 간격을 두고 줄을 선다. 부드럽게 줄이고 부드럽게 출발한다.
    - 교차로에서 다른 차가 바로 앞을 가로지르면 기다린다(서로 기다리다 굳지 않게 6초가 지나면 천천히 나아간다).
+   - 37판: 길 한가운데에서 다른 길을 가로지르는 자리(r.ix)에서는 먼저 닿는 차가 먼저 간다. 길목 바로 앞에는 차가 새로 나타나지 않는다.
    길을 따라가는 틀(road, s, dir, lane)과 멈춤 판단(plan)은 나중에 버스에도 그대로 쓸 수 있게 따로 두었다. */
 (function(){
 const T=THREE,N=14,cars=[];let W,list=[],ends=new Map();
@@ -27,7 +28,9 @@ function spawn(c,P,first){const near=list.filter(r=>P.x>r.b[0]-380&&P.x<r.b[2]+3
   for(let k=0;k<12;k++){const r=near[Math.floor(Math.random()*near.length)],dir=r.one||Math.random()<.5?1:-1,s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(first?25:110)||d>420)continue;
     /* 다른 차 바로 곁이나 건널목 위에는 나타나지 않는다 */
     if(cars.some(o=>o.r&&Math.hypot(o.x-q.x,o.z-q.z)<14)||r.xw.some(w=>Math.abs(w.s-s)<36))continue;
-    c.r=r;c.dir=dir;c.s=s;c.lane=laneOf(r,0);c.vmax=9+Math.random()*4;c.v=c.vmax*.8;c.nx=pick(r,dir);c.stuck=0;c.yaw=null;c.x=q.x;c.z=q.z;c.g.visible=true;return;}c.g.visible=false;c.r=null;}
+    /* 37판: 길이 끝나는 길목이나 다른 길을 가로지르는 자리 바로 앞에도 나타나지 않는다(다음 길의 빨간불 앞에서 설 거리가 모자라지 않게) */
+    if((dir>0?r.len-s:s)<34||(r.ix||[]).some(k=>Math.abs(k.s-s)<30))continue;
+    c.r=r;c.dir=dir;c.s=s;c.lane=laneOf(r,0);c.vmax=9+Math.random()*4;c.v=Math.min(c.vmax*.8,(r.fl&2)||Math.hypot(q.x,q.z)<260?6.5:99);c.nx=pick(r,dir);c.stuck=0;c.yaw=null;c.x=q.x;c.z=q.z;c.g.visible=true;return;}c.g.visible=false;c.r=null;}
 const o={},o2={};
 /* 앞으로 look 미터 안의 건널목을 차례로 본다(지금 길, 그리고 미리 골라 둔 다음 길까지). f(건널목, 건널목 가운데까지 거리) */
 function ahead(c,look,f){const r=c.r;for(const w of r.xw){const d=(w.s-c.s)*c.dir;if(d>-8&&d<look)f(w.c,d);}
@@ -39,20 +42,28 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
       if(line<-1.2){if(d>-cw.dep/2-2.4&&d<cw.dep/2+2.4&&TR.isBusy(cw)&&c.v<1.5)v=Math.min(v,0),why='ped';return;}          /* 이미 정지선을 넘었다: 그대로 빠져나간다(막 출발하려던 참이면 사람을 기다린다) */
       const g=cw.grp,toward=!g||g.list.length<2||((g.x-cw.x)*hx+(g.z-cw.z)*hz)>-2;                 /* 교차로로 들어가는 쪽의 건널목인가(나가는 쪽은 신호를 보지 않는다) */
       if(TR.isBusy(cw)||(!cw.sig&&TR.isWanted(cw))){stopAt(line,'ped');return;}
-      if(cw.sig&&toward){const st=TR.get(cw);if(st.v==='R')stopAt(line,'red');else if(st.v==='Y'&&line>c.v*c.v/7)stopAt(line,'yellow');}
+      if(cw.sig&&toward){const st=TR.get(cw);if(st.v==='R')stopAt(line,'red');else if(st.v==='Y'&&(line>c.v*c.v/7||line/Math.max(c.v,.5)>st.vr-.2))stopAt(line,'yellow');}      /* 노란불: 설 수 있으면 서고, 빨강이 되기 전에 정지선을 넘지 못할 것 같아도 선다 */
       else if(!cw.sig&&d<22&&d>0)v=Math.min(v,5.5);});
   for(const b of c.r.bp||[]){const d=(b-c.s)*c.dir;if(d>-3&&d<14)v=Math.min(v,3.6);}      /* 과속방지턱 앞에서는 천천히 */
   /* 앞차: 같은 쪽으로 가는 차와는 간격을 두고, 바로 앞을 가로지르는 차는 기다린다 */
   for(const q of cars){if(q===c||!q.r)continue;const dx=q.x-c.x,dz=q.z-c.z,al=dx*hx+dz*hz;
     if(al>-2&&al<=4.4&&Math.hypot(dx,dz)<3.4&&q.i<c.i&&!(c.push>0)){v=0;why='cross';continue;}      /* 두 길에서 한 자리로 나란히 끼어들 때: 번호가 늦은 차가 양보 */
     if(al<=0||al>26)continue;const lat=Math.abs(dz*hx-dx*hz),same=q.hx*hx+q.hz*hz;
-    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<9.5&&lat<1.9&&q.v<=.8)stopAt(al-6,'car');      /* 바로 앞을 가로막고 서 있는 차 */
+    /* 37판: 가로로 선 차는 길이(4.2m)만큼 내 길을 막는다. 옆 여유 = 내 차 반 폭 + 그 차가 내 길을 가로지르는 반 길이 */
+    const L=1+2.1*Math.sqrt(Math.max(0,1-same*same))+.9*Math.abs(same);
+    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<9.5&&lat<Math.max(1.9,L)&&q.v<=.8){stopAt(al-6,'car');if(why==='car')why='carx';}      /* 바로 앞을 가로막고 서 있는 차 */
     else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');
-    else if(c.push>0&&al<7&&lat<2.2&&!(q.push>0&&q.i>c.i))stopAt(al-5,'car');}      /* 오래 기다리다 밀고 나갈 때도 바로 앞의 차와는 겹치지 않는다 */
+    else if(c.push>0&&al<7&&lat<Math.max(2.2,L)&&!(q.push>0&&q.i>c.i))stopAt(al-5,'car');}      /* 오래 기다리다 밀고 나갈 때도 바로 앞의 차와는 겹치지 않는다 */
   /* 같은 길목으로 모여드는 다른 길의 차: 길목에 더 가까운 차가 먼저 가고, 나는 길목 6m 앞에서 기다린다(같이 들어가 겹치지 않게) */
   if(c.rest<30&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.rest>30||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)continue;if(q.rest<c.rest-1||(Math.abs(q.rest-c.rest)<=1&&q.i<c.i)){stopAt(c.rest-7,'cross');break;}}
   /* 내 길이 끝나는 길목(큰길에 붙는 곳)으로 다른 길의 차가 지나가는 중이면 길목 앞에서 기다린다 */
   if(c.rest<26&&c.rest>5&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.v<.5)continue;const dx=c.ex-q.x,dz=c.ez-q.z,dd=Math.hypot(dx,dz);if(dd<9+q.v*2.4&&Math.hypot(q.ex-c.ex,q.ez-c.ez)>3&&dx*q.hx+dz*q.hz>-4&&Math.abs(dz*q.hx-dx*q.hz)<7){stopAt(c.rest-7,'cross');break;}}
+  /* 37판: 길 한가운데에서 다른 길을 가로지를 때: 그 자리에 먼저 닿는 차가 있으면 가로지르기 전에 기다린다(먼저 닿는 차가 먼저, 비슷하면 번호가 빠른 차가 먼저) */
+  if(!(c.push>0)){const chk=(k,d)=>{const hw=(k.o.w||7)/2+2.6;if(d<hw-1.5||d>30)return false;const tm=d/Math.max(c.v,2);
+      for(const q of cars){if(q===c||!q.r)continue;let dq;if(q.r===k.o)dq=(k.so-q.s)*q.dir;else if(q.nx&&q.nx.r===k.o&&q.rest<30)dq=q.rest+(q.nx.dir>0?k.so:k.o.len-k.so);else continue;      /* 그 길에 있거나 곧 그 길로 들어설 차 */
+        if(dq<-6||dq>10+q.v*3)continue;const tq=Math.max(0,dq)/Math.max(q.v,2);if(dq<k.hq-1.5||tq<tm-.3||(Math.abs(tq-tm)<=.3&&q.i<c.i)){stopAt(d-hw,'cross');return true;}}return false;};
+    let hit=false;if(c.r.ix)for(const k of c.r.ix){k.hq=(c.r.w||7)/2+2.6;if(chk(k,(k.s-c.s)*c.dir)){hit=true;break;}}
+    if(!hit&&c.nx&&c.nx.r.ix&&c.rest<30)for(const k of c.nx.r.ix){k.hq=(c.nx.r.w||7)/2+2.6;if(chk(k,c.rest+(c.nx.dir>0?k.s:c.nx.r.len-k.s)))break;}}
   /* 건널목이 아닌 곳이라도 사람이 바로 앞에 있으면 선다 */
   {const px=P.x-c.x,pz=P.z-c.z,al=px*hx+pz*hz;if(al>0&&al<13&&Math.abs(pz*hx-px*hz)<2.6)stopAt(al-4.5,'ped');}
   c.why=why;return v;}
@@ -62,6 +73,11 @@ window.Cars={
     /* 길마다 그 위에 놓인 건널목과 자리(길 따라 잰 거리) */
     for(const b of W.D.bumps||[])for(const r of list){const x=b[0]/10,z=b[1]/10;if(x<r.b[0]-3||x>r.b[2]+3||z<r.b[1]-3||z>r.b[3]+3)continue;const q=proj(r,x,z);if(q[1]<2.5)(r.bp=r.bp||[]).push(q[0]);}
     for(const c of W.CW||[])for(const r of list){if(c.x<r.b[0]-3||c.x>r.b[2]+3||c.z<r.b[1]-3||c.z>r.b[3]+3)continue;const q=proj(r,c.x,c.z);if(q[1]>2.5)continue;at(r,q[0],o2);if(Math.abs(o2.dx*c.ux+o2.dz*c.uz)>.75)r.xw.push({c,s:q[0]});}
+    /* 37판: 끝이 아닌 자리에서 서로 가로지르는 두 길(작은 길이 큰길의 한쪽 줄을 건너는 곳)을 찾아 둔다. ix: [내 길 위 자리, 상대 길, 상대 길 위 자리] */
+    for(let a=0;a<list.length;a++)for(let b=a+1;b<list.length;b++){const A=list[a],B=list[b];if(A.b[0]>B.b[2]||B.b[0]>A.b[2]||A.b[1]>B.b[3]||B.b[1]>A.b[3])continue;
+      for(let i=0;i+3<A.p.length;i+=2)for(let j=0;j+3<B.p.length;j+=2){const ax=A.p[i],az=A.p[i+1],ux=A.p[i+2]-ax,uz=A.p[i+3]-az,bx=B.p[j],bz=B.p[j+1],vx=B.p[j+2]-bx,vz=B.p[j+3]-bz,den=ux*vz-uz*vx;if(Math.abs(den)<1e-6)continue;
+        const t=((bx-ax)*vz-(bz-az)*vx)/den,u=((bx-ax)*uz-(bz-az)*ux)/den;if(t<0||t>1||u<0||u>1)continue;const sa=A.cum[i/2]+Math.hypot(ux,uz)*t,sb=B.cum[j/2]+Math.hypot(vx,vz)*u;
+        if(sa<4||sa>A.len-4||sb<4||sb>B.len-4)continue;if((A.ix||[]).some(k=>k.o===B&&Math.abs(k.s-sa)<3))continue;(A.ix=A.ix||[]).push({s:sa,o:B,so:sb});(B.ix=B.ix||[]).push({s:sb,o:A,so:sa});}}
     list=list.filter(r=>r.len>40);const cols=[0xf2f2f0,0xf2f2f0,0x2b2e33,0x8a9096,0xc0c4c8,0xb8322c,0x2f5fa8,0x3c4a58];
     for(let i=0;i<N;i++){const g=make(cols[i%cols.length]);g.visible=false;scene.add(g);cars.push({i,g,r:null,wait:Math.random()*4,v:0,x:0,z:0,hx:0,hz:1,stuck:0});}},
   update(dt,P){for(const c of cars)if(c.r){const r=c.r,ei=c.dir>0?r.p.length-2:0;c.ex=r.p[ei];c.ez=r.p[ei+1];c.rest=c.dir>0?r.len-c.s:c.s;}
@@ -69,7 +85,7 @@ window.Cars={
       at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(P.x-x,P.z-z);c.x=x;c.z=z;c.hx=hx;c.hz=hz;
       if(d>460){c.r=null;c.g.visible=false;continue;}
       const tv=plan(c,P,hx,hz),dv=tv-c.v;c.v+=dv>0?Math.min(dv,2.4*dt):Math.max(dv,-(tv<.1&&c.v>3?8:5)*dt);if(c.v<.03)c.v=0;
-      if(c.push>0)c.push-=dt;if(c.v<.2&&c.why==='cross'){c.stuck+=dt;if(c.stuck>6){c.push=4;c.stuck=0;}}else c.stuck=0;
+      if(c.push>0)c.push-=dt;if(c.v<.2&&c.why==='cross'){c.stuck+=dt;if(c.stuck>6){c.push=4;c.stuck=0;}}else if(c.v<.2&&c.why==='carx'){c.stuck+=dt;if(c.stuck>40){c.push=4;c.stuck=0;}}else c.stuck=0;
       c.g.userData.brake.color.setHex(dv<-.4||c.v===0?0xff2a1e:0x5a1210);
       c.s+=c.v*dt*c.dir;c.g.position.set(x,W.hillAt(x,z),z);
       /* 방향은 부드럽게 돌린다(길이 바뀔 때 홱 돌지 않게) */

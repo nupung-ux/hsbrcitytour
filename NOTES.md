@@ -158,3 +158,4 @@
 - 큰길 횡단보도 묶기: `tools/build_data.py`가 마주 보는 두 토막을 한 줄로 맞추고 짝 번호(`D.cross`의 열째 값)를 적는다. `js/world.js`의 `c.mate`, `c.span`, `pairAt`(가운데 띠), `js/traffic.js`(보행 시간, 사람 있음 함께), `js/main.js`·`js/life.js`(가운데에서 멈추지 않음).
 - 길 높이 보정: `data/overrides/terrain.json`의 `road_grades` → `D.grade` → `js/world.js`의 `GRADE`.
 - 축대 설정(`building-sites.json`의 `wall`)에 `look:'stone'`(크림색 돌무늬), `net_zone`(그물 범위), `fence:'green'`이 더해졌다.
+- 차(`js/cars.js`) 37판 손질: `r.ix`(길 한가운데에서 다른 길을 가로지르는 자리, init에서 찾음)와 그 자리의 양보 규칙, `spawn`이 길 끝 34m·가로지르는 자리 30m 안을 피함, 노란불은 `Traffic.get(c).vr`(노란불이 끝날 때까지 남은 초)로 판단, 가로로 선 차는 `carx`로 따로 세어 40초 뒤에야 밀고 나감.
