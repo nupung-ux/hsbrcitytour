@@ -237,6 +237,11 @@ function build(scene,ani,onStep){
   /* 보행자 울타리(검은 난간): 조사해서 적어 둔 길에만 */
   {const fc=C('#2e2724'),fy=C('#f0c52a');for(const f of D.fences||[]){const p=dec(f);for(let i=0;i+3<p.length;i+=2){const a=p[i],b=p[i+1],l=Math.hypot(p[i+2]-a,p[i+3]-b);if(l<.3)continue;const ux=(p[i+2]-a)/l,uz=(p[i+3]-b)/l,yaw=-Math.atan2(uz,ux),n=Math.max(1,Math.round(l/2));
     for(let k=0;k<n;k++){const d0=k*l/n,sl=l/n,mx=a+ux*(d0+sl/2),mz=b+uz*(d0+sl/2),g=G('plain',mx,mz);g.box(mx,1.02,mz,sl,.06,.05,fc,yaw);g.box(mx,.18,mz,sl,.05,.04,fc,yaw);g.box(a+ux*d0,0,b+uz*d0,.07,1.1,.07,fc,yaw);if((i/2+k)%4===1)g.box(mx,.5,mz,.9,.34,.07,fy,yaw);for(let v=1;v<5;v++)g.box(a+ux*(d0+sl*v/5),.2,b+uz*(d0+sl*v/5),.03,.82,.03,fc,yaw);}}}}
+  /* 다올공원 들머리의 나무 바닥 쉼 자리(로드뷰에서 본 것): 인도 높이의 갈색 나무 바닥과 난간, 동쪽으로 계단이 내려간다. 크기는 어림 */
+  {const wd=C('#8a6240'),wd2=C('#6f4d31'),x0=-30.2,x1=-24,z0=238.6,z1=246.8,g=G('plain',-27,242),y=hillAt(-27,238.6)+.1;g.base=y;
+    for(let x=x0+.31;x<x1;x+=.62)g.box(x,-.5,(z0+z1)/2,.58,.5,z1-z0,(Math.round(x*10)%3)?wd:wd2);
+    const rail=(ax,az,bx,bz)=>{const l=Math.hypot(bx-ax,bz-az),yaw=-Math.atan2(bz-az,bx-ax),n=Math.max(1,Math.round(l/1.4));g.box((ax+bx)/2,1.02,(az+bz)/2,l,.08,.1,wd2,yaw);g.box((ax+bx)/2,.5,(az+bz)/2,l,.06,.06,wd2,yaw);for(let k=0;k<=n;k++)g.box(ax+(bx-ax)*k/n,0,az+(bz-az)*k/n,.1,1.06,.1,wd2,yaw);};
+    rail(x0,z0,x0,z1);rail(x0,z1,x1,z1);rail(x1,z0,x1,244);g.base=null;}
   /* 건물 */
   for(const b of blds)if(!(SC&&b.t==='mine'))building(b,G);
   if(SC)schoolModel(SC,G,mats,lam);
