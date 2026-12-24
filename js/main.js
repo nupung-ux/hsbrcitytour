@@ -51,7 +51,7 @@ function tune(dt){ft+=dt;fn++;if(ft<1.5)return;const a=ft/fn,now=performance.now
 /* 입력 */
 const keys={};let jx=0,jz=0;
 const typing=()=>!$('mapPanel').hidden||!$('setPanel').hidden;
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'){closeMap();closeSet();if(photo)setPhoto(false);}if(on&&!e.repeat&&$('setPanel').hidden){if(e.code==='KeyM')$('mapPanel').hidden?openMap():closeMap();else if(e.code==='KeyV')$('btnView').click();else if(e.code==='KeyP')setPhoto(!photo);}if(on&&e.code.startsWith('Arrow'))e.preventDefault();});
+addEventListener('keydown',e=>{if(!$('shotPanel').hidden&&e.code!=='Escape')return;keys[e.code]=true;if(e.code==='Escape'){if(!$('shotPanel').hidden){closeShot();return;}closeMap();closeSet();if(photo)setPhoto(false);}if(on&&!e.repeat&&$('setPanel').hidden){if(e.code==='KeyM')$('mapPanel').hidden?openMap():closeMap();else if(e.code==='KeyV')$('btnView').click();else if(e.code==='KeyP')setPhoto(!photo);else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();takeShot();}}if(on&&e.code.startsWith('Arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;jx=jz=0;$('knob').style.transform='';});
 {const j=$('joy'),k=$('knob');let id=null;const mv=e=>{const b=j.getBoundingClientRect(),r=b.width/2;let x=(e.clientX-b.left-r)/(r*.8),z=(e.clientY-b.top-r)/(r*.8);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}jx=l<.14?0:x;jz=l<.14?0:z;k.style.transform=`translate(${x*r*.62}px,${z*r*.62}px)`;};
   j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);mv(e);});j.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
@@ -76,8 +76,27 @@ for(const b of $('segTime').children)b.onclick=()=>{Gfx.setTime(b.dataset.v);sho
 for(const b of $('segQ').children)b.onclick=()=>setMode(b.dataset.v);
 for(const b of $('segShow').children)b.onclick=()=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);if(b.dataset.v==='label'){showLabels=v;tick=0;}else if(b.dataset.v==='decor')Decor.show(v);else document.body.classList.toggle('hideWhere',!v);};
 /* 사진 찍기 모드: 단추를 모두 감춘다. 화면을 톡 누르면 돌아온다 */
-function setPhoto(v){photo=v;document.body.classList.toggle('photo',v);closeSet();hideActs();tick=0;if(v)toast('화면을 톡 누르면 단추가 돌아와요');}
+function setPhoto(v){photo=v;document.body.classList.toggle('photo',v);closeSet();hideActs();tick=0;if(v)toast('흰 동그라미를 누르면 찰칵! 화면을 톡 누르면 단추가 돌아와요');}
 $('btnPhoto').onclick=()=>setPhoto(true);
+/* 38판: 사진 찍기. 지금 화면(3D 그림)을 그대로 찍고 아래에 장소 이름과 날짜를 적은 띠를 붙인다.
+   사진은 이 기기 안에서만 만들어지고(어디로도 보내지 않는다), 저장 단추를 눌러야 파일로 남는다. 이번에 찍은 사진은 8장까지 다시 볼 수 있다 */
+const shots=[];let shotT=0;
+function takeShot(){if(!on||!$('shotPanel').hidden||performance.now()-shotT<700)return;shotT=performance.now();
+  try{Gfx.render();const cv=R.domElement,w=cv.width,h=cv.height,band=Math.round(Math.max(40,Math.min(w,h)*.085)),o=document.createElement('canvas');o.width=w;o.height=h+band;const g=o.getContext('2d');g.drawImage(cv,0,0);
+    g.fillStyle='#fffaf0';g.fillRect(0,h,w,band);g.fillStyle='#ffd34d';g.fillRect(0,h,w,Math.max(3,band*.07));
+    const d=new Date(),p2=n=>String(n).padStart(2,'0'),day=d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.',name=placeName()||'우리 동네',F='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    g.textBaseline='middle';g.fillStyle='#1b2540';g.font='800 '+Math.round(band*.42)+'px '+F;g.textAlign='left';g.fillText(name,band*.4,h+band*.56,w*.55);
+    g.font='600 '+Math.round(band*.27)+'px '+F;g.textAlign='right';g.fillStyle='#55607a';g.fillText(day+'  화성바른초 우리 동네 3D 탐험',w-band*.4,h+band*.4,w*.42);g.fillText('지도 자료 © OpenStreetMap',w-band*.4,h+band*.74,w*.42);
+    const url=o.toDataURL('image/jpeg',.9),file='우리동네탐험_'+name.replace(/[^0-9A-Za-z가-힣]+/g,'')+'_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())+'.jpg';
+    shots.unshift({url,file,name});if(shots.length>8)shots.pop();
+    const f=$('flash');f.hidden=true;void f.offsetWidth;f.hidden=false;setTimeout(()=>f.hidden=true,500);setTimeout(()=>showShot(0),260);}
+  catch(e){toast('사진을 찍지 못했어요');}shotT=performance.now();}
+function showShot(i){const s=shots[i];if(!s)return;for(const k in keys)keys[k]=false;$('shotImg').src=s.url;const a=$('shotSave');a.href=s.url;a.download=s.file;$('shotPanel').hidden=false;
+  const al=$('shotAlbum');al.textContent='';if(shots.length>1)shots.forEach((q,k)=>{const b=document.createElement('button'),im=document.createElement('img');b.type='button';b.setAttribute('aria-label',(k+1)+'번째 사진: '+q.name);b.setAttribute('aria-current',k===i?'true':'false');im.src=q.url;im.alt='';b.appendChild(im);b.onclick=()=>showShot(k);al.appendChild(b);});
+  const sh=$('shotShare');sh.hidden=true;try{if(navigator.canShare&&window.File){fetch(s.url).then(r=>r.blob()).then(bl=>{const fl=new File([bl],s.file,{type:'image/jpeg'});if(navigator.canShare({files:[fl]})){sh.hidden=false;sh.onclick=()=>navigator.share({files:[fl],title:s.name}).catch(()=>{});}}).catch(()=>{});}}catch(e){}}
+function closeShot(){$('shotPanel').hidden=true;}
+$('shotClose').onclick=closeShot;$('shotAgain').onclick=closeShot;$('shotPanel').addEventListener('click',e=>{if(e.target===$('shotPanel'))closeShot();});
+press($('btnShot'),takeShot);$('shutter').addEventListener('pointerdown',e=>{e.stopPropagation();});$('shutter').addEventListener('pointerup',e=>{e.stopPropagation();});$('shutter').onclick=e=>{e.stopPropagation();takeShot();};
 try{const m=localStorage.getItem('gfxmode');if(m!==null)setMode(m,false);else setMode('auto',false);}catch(e){setMode('auto',false);}
 const VIEWS=['뒤에서 보기','내 눈으로 보기','하늘에서 보기'];
 $('btnView').onclick=()=>{view=(view+1)%3;C.pitch=view===2?.75:view?0:.2;$('btnView').dataset.v=view;if(on)toast(VIEWS[view]);};

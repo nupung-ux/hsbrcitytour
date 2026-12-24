@@ -32,6 +32,7 @@
     <button type="button" id="btnSet" class="ib glass" aria-label="설정" title="설정"><svg class="ic"><use href="#i-set"/></svg></button>
     <button type="button" id="btnView" class="ib glass" aria-label="보는 방법 바꾸기" title="보는 방법 바꾸기 (V)"><svg class="ic"><use href="#i-cam"/></svg></button>
     <button type="button" id="btnHome" class="ib glass" aria-label="학교로 돌아가기" title="학교로 돌아가기"><svg class="ic"><use href="#i-school"/></svg></button>
+    <button type="button" id="btnShot" class="ib glass" aria-label="사진 찍기" title="사진 찍기 (Enter)"><svg class="ic"><use href="#i-photo"/></svg></button>
   </div>
 </div>
 
@@ -46,6 +47,8 @@
   <button type="button" id="btnSpeed" class="rb glass" title="빠르기 바꾸기"><svg class="ic"><use id="spIc" href="#i-sp2"/></svg><span id="spTxt">달리기</span></button>
   <button type="button" id="btnJump" class="rb glass big" title="점프 (스페이스)"><svg class="ic"><use href="#i-jump"/></svg><span>점프</span></button>
 </div>
+<button type="button" id="shutter" aria-label="사진 찍기" title="사진 찍기 (Enter)"><i></i></button>
+<div id="flash" hidden></div>
 <div id="sigHud" class="glass" role="status" aria-live="polite" hidden></div>
 <div id="toast" class="glass" role="status" hidden></div>
 <button type="button" id="credit" title="자료 출처 보기">© OpenStreetMap · 출처</button>
@@ -57,12 +60,24 @@
       <section><h3>시간대</h3><div class="seg" id="segTime"><button type="button" data-v="day">오후</button><button type="button" data-v="sunset">노을</button></div></section>
       <section><h3>그래픽 품질</h3><div class="seg" id="segQ"><button type="button" data-v="auto">자동</button><button type="button" data-v="2">높음</button><button type="button" data-v="1">보통</button><button type="button" data-v="0">낮음</button></div><p class="hint" id="qHint"></p></section>
       <section><h3>화면 표시</h3><div class="seg" id="segShow"><button type="button" data-v="label" aria-pressed="true">장소 이름표</button><button type="button" data-v="where" aria-pressed="true">지금 있는 곳</button><button type="button" data-v="decor" aria-pressed="true">꾸민 시설</button></div><p class="hint">꾸민 시설: 단지 안 산울타리, 화단, 벤치, 보안등, 자전거 거치대처럼 지도에 없어 어림으로 놓은 것이에요.</p>
-        <button type="button" id="btnPhoto" class="wide"><svg class="ic"><use href="#i-photo"/></svg>사진 찍기 모드 (단추 숨기기)</button></section>
+        <button type="button" id="btnPhoto" class="wide"><svg class="ic"><use href="#i-photo"/></svg>단추 숨기고 사진 찍기</button></section>
       <section><h3>조작 방법</h3><ul class="how">
         <li class="touch"><b>왼쪽 동그라미</b> 움직이기</li><li class="touch"><b>화면 밀기</b> 둘러보기</li><li class="touch"><b>두 손가락 벌리기</b> 가까이·멀리</li>
-        <li class="pc"><b>W A S D</b> 움직이기</li><li class="pc"><b>마우스 끌기</b> 둘러보기</li><li class="pc"><b>마우스 휠</b> 가까이·멀리</li><li class="pc"><b>Shift</b> 더 빨리</li><li class="pc"><b>스페이스</b> 점프</li><li class="pc"><b>M</b> 지도 · <b>V</b> 보는 방법 · <b>P</b> 사진 모드</li>
+        <li class="pc"><b>W A S D</b> 움직이기</li><li class="pc"><b>마우스 끌기</b> 둘러보기</li><li class="pc"><b>마우스 휠</b> 가까이·멀리</li><li class="pc"><b>Shift</b> 더 빨리</li><li class="pc"><b>스페이스</b> 점프</li><li class="pc"><b>M</b> 지도 · <b>V</b> 보는 방법 · <b>Enter</b> 사진 찍기 · <b>P</b> 사진 모드</li>
         <li><b>작은 지도</b>를 누르면 큰 지도가 열려요</li></ul></section>
       <section id="secCredit"><h3>자료 출처</h3><p class="cr">지도 자료 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)<br>땅 높이: Mapzen / AWS Terrain Tiles<br>재질 사진과 나무 모형: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0)<br>3D 엔진: three.js (MIT)<br>건물 색과 창문, 나무, 벤치, 화단, 걷는 사람은 꾸민 것이라 실제와 달라요.</p></section>
+    </div>
+  </div>
+</div>
+
+<div id="shotPanel" hidden role="dialog" aria-label="찍은 사진">
+  <div class="sheet glass">
+    <header><b>찰칵! 사진을 찍었어요</b><button type="button" id="shotClose" class="ib" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="body">
+      <img id="shotImg" alt="방금 찍은 사진">
+      <div id="shotBtns"><a id="shotSave" class="wide" download>사진 저장하기</a><button type="button" id="shotShare" class="wide" hidden>보내기</button><button type="button" id="shotAgain" class="wide">계속 탐험하기</button></div>
+      <p class="hint">사진은 이 기기에만 저장돼요. 저장이 안 되면 사진을 길게 눌러 저장해요.</p>
+      <div id="shotAlbum" role="group" aria-label="이번에 찍은 사진"></div>
     </div>
   </div>
 </div>

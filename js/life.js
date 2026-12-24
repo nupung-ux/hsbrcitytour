@@ -19,7 +19,7 @@ function tuftCard(tex,w,h,cols,n,color){const P=[],U=[],N=[],Cc=[],I=[];[0,1.05,
 const vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return(rnd(i,j)*(1-u)+rnd(i+1,j)*u)*(1-v)+(rnd(i,j+1)*(1-u)+rnd(i+1,j+1)*u)*v;};
 function canvasTex(draw){const cv=document.createElement('canvas');cv.width=cv.height=128;draw(cv.getContext('2d'));const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return t;}
 /* ---- 사람 ---- */
-const NP=26,people=[];let mBody,mHead,mLegL,mLegR,paths=[],ends=new Map();
+const NP=26,people=[];let mSkin,mHairA,mHairB,mTorso,mLimb,mPack,mBlob,paths=[],ends=new Map();
 const ek=(x,z)=>Math.round(x/2)+','+Math.round(z/2);
 function prep(r){if(r.cum)return;r.cum=[0];for(let i=0;i+3<r.p.length;i+=2)r.cum.push(r.cum[r.cum.length-1]+Math.hypot(r.p[i+2]-r.p[i],r.p[i+3]-r.p[i+1]));r.len=r.cum[r.cum.length-1];}
 function at(r,s,o){const c=r.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=(i-1)*2,l=c[i]-c[i-1]||1,t=Math.max(0,Math.min(1,(s-c[i-1])/l)),p=r.p;o.x=p[a]+(p[a+2]-p[a])*t;o.z=p[a+1]+(p[a+3]-p[a+1])*t;o.dx=(p[a+2]-p[a])/l;o.dz=(p[a+3]-p[a+1])/l;return o;}
@@ -30,6 +30,22 @@ function spawn(c,P){const near=paths.filter(r=>P.x>r.b[0]-170&&P.x<r.b[2]+170&&P
   for(let k=0;k<10;k++){const r=near[Math.floor(Math.random()*near.length)],s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(c.first?12:55)||d>180||(W.rawRoad&&W.rawRoad(q.x,q.z)))continue;c.r=r;c.s=s;c.dir=Math.random()<.5?1:-1;c.first=false;return;}c.r=null;}
 function next(c){const r=c.r,i=c.dir>0?r.p.length-2:0,l=(ends.get(ek(r.p[i],r.p[i+1]))||[]).filter(e=>e.r!==r);if(!l.length){c.dir=-c.dir;c.s=Math.max(0,Math.min(r.len,c.s));return;}const e=l[Math.floor(Math.random()*l.length)];c.r=e.r;c.dir=e.end?-1:1;c.s=e.end?e.r.len:0;}
 const mt=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),xa=new T.Vector3(1,0,0),col=new T.Color(),o={},o2={},off=new T.Vector3(),nv=new T.Vector3();
+/* ---- 사람 한 명 그리기: 몸통, 머리, 머리카락, 팔다리(걸음에 맞춰 앞뒤로), 손, 신발, 가방, 발밑 그늘 ---- */
+const Z0=new T.Matrix4().makeScale(0,0,0),qy=new T.Quaternion(),ql=new T.Quaternion(),one=new T.Vector3(),pv=new T.Vector3(),ev=new T.Vector3();
+function hide(i){mTorso.setMatrixAt(i,Z0);mHairA.setMatrixAt(i,Z0);mHairB.setMatrixAt(i,Z0);mPack.setMatrixAt(i,Z0);mBlob.setMatrixAt(i,Z0);for(let k=0;k<3;k++)mSkin.setMatrixAt(i*3+k,Z0);for(let k=0;k<6;k++)mLimb.setMatrixAt(i*6+k,Z0);}
+function draw(i,c,x,y,z,yaw,sw,H){const S=H*1.12,bob=Math.abs(Math.cos(c.ph))*.03*H,lean=c.ty===4?.14:c.ty===3?.1:0,run=c.ty===3?1.5:1;
+  qy.setFromAxisAngle(up,yaw);const base=y+bob;
+  /* 몸통(어르신과 달리는 사람은 살짝 앞으로 숙인다) */
+  ql.setFromAxisAngle(xa,-lean).premultiply(qy);ps.set(x,base,z);sc.set(S,H,S);mt.compose(ps,ql,sc);mTorso.setMatrixAt(i,mt);if(c.ty===0)mPack.setMatrixAt(i,mt);else mPack.setMatrixAt(i,Z0);
+  /* 머리: 주인공처럼 몸에 견주어 크게 */
+  const hr=.235*H;off.set(0,1.38*H+hr*.55,-lean*.42*H).applyQuaternion(qy);ps.set(x+off.x,base+off.y,z+off.z);sc.set(hr,hr*.96,hr);mt.compose(ps,qy,sc);mSkin.setMatrixAt(i*3,mt);(c.hairB?mHairB:mHairA).setMatrixAt(i,mt);(c.hairB?mHairA:mHairB).setMatrixAt(i,Z0);
+  /* 다리와 신발 */
+  for(let k=0;k<2;k++){const sd=k?1:-1,a=sw*sd*run;ql.setFromAxisAngle(xa,a).premultiply(qy);pv.set(sd*.115*S,.76*H,0).applyQuaternion(qy);ps.set(x+pv.x,base+pv.y,z+pv.z);const len=.66*H;sc.set(.2*S,len,.2*S);mt.compose(ps,ql,sc);mLimb.setMatrixAt(i*6+2+k,mt);
+    ev.set(0,-len-.02*H,-.035*H).applyQuaternion(ql);ps.set(ps.x+ev.x,Math.max(y+.045*H,ps.y+ev.y),ps.z+ev.z);sc.set(.2*S,.13*H,.34*S);ql.setFromAxisAngle(xa,Math.PI/2).premultiply(qy);mt.compose(ps,ql,sc);mLimb.setMatrixAt(i*6+4+k,mt);}
+  /* 팔과 손(다리와 엇갈려 흔든다) */
+  for(let k=0;k<2;k++){const sd=k?1:-1,a=-sw*sd*.8*run-lean;ql.setFromAxisAngle(xa,a);one.set(0,0,1);q2.setFromAxisAngle(one,sd*.16);ql.multiply(q2).premultiply(qy);pv.set(sd*.275*S,1.2*H,-lean*.3*H).applyQuaternion(qy);ps.set(x+pv.x,base+pv.y,z+pv.z);const len=.4*H;sc.set(.14*S,len,.14*S);mt.compose(ps,ql,sc);mLimb.setMatrixAt(i*6+k,mt);
+    ev.set(0,-len-.03*H,0).applyQuaternion(ql);ps.set(ps.x+ev.x,ps.y+ev.y,ps.z+ev.z);sc.set(.075*S,.075*S,.075*S);mt.compose(ps,qy,sc);mSkin.setMatrixAt(i*3+1+k,mt);}
+  ps.set(x,y+.03,z);sc.set(.34*S,1,.3*S);mt.compose(ps,qy,sc);mBlob.setMatrixAt(i,mt);}
 /* ---- 풀·꽃·갈대를 심을 자리인가(38판: 한 곳에서 판정한다. 개발자 검사 DevTools.plants 도 이 함수를 쓴다) ----
    - 갈대는 진짜 물(하천, 연못)에서 4m 안에만 선다. 예전에는 '지나갈 수 없는 곳' 옆이면 물가로 보아 안전 울타리 옆 인도에도 갈대가 났다.
    - 찻길, 인도, 자전거길, 산책길, 데크, 비워 둘 자리(차 드나드는 앞마당), 건물 바로 앞에는 아무것도 심지 않는다.
@@ -57,18 +73,29 @@ window.Life={
     grass=card(canvasTex(g=>{for(let i=0;i<70;i++){const x=10+rnd(i,1)*108,h=40+rnd(i,2)*80,b=rnd(i,3),l=.6+.4*rnd(i,4);g.strokeStyle=`rgb(${Math.round(120*l)},${Math.round(196*l)},${Math.round(78*l)})`;g.lineWidth=3+2*rnd(i,5);g.beginPath();g.moveTo(x,128);g.quadraticCurveTo(x+(b-.5)*10,128-h*.6,x+(b-.5)*46,128-h);g.stroke();}}),.7,.26,GN);
     flower=card(canvasTex(g=>{const cs=['#ffffff','#ffd84a','#ff9fc0','#c9a2f2','#ff7a59'];for(let i=0;i<16;i++){const x=12+rnd(i,6)*104,y=14+rnd(i,7)*62;g.strokeStyle='#4f9a3a';g.lineWidth=3;g.beginPath();g.moveTo(x,128);g.lineTo(x+(rnd(i,8)-.5)*8,y);g.stroke();g.fillStyle=cs[i%5];for(let k=0;k<5;k++){g.beginPath();g.arc(x+Math.cos(k*1.257)*6,y+Math.sin(k*1.257)*6,5.2,0,6.283);g.fill();}g.fillStyle='#f2b31c';g.beginPath();g.arc(x,y,3.4,0,6.283);g.fill();}}),.5,.34,FN);flower.material.color.set(0xa9b49a);
     scene.add(grass);scene.add(flower);if(reed)scene.add(reed);
-    /* 사람: 몸통(윗옷 색), 머리, 두 다리 */
-    const WH=new T.Color(1,1,1),SK=new T.Color('#f0c8a4'),HAIR=new T.Color('#2e2622');
-    const gB=merge([[bx(.4,.56,.24,0,1.03,0),WH],[bx(.11,.5,.13,-.26,1.03,0),WH],[bx(.11,.5,.13,.26,1.03,0),WH],[bx(.3,.22,.07,0,1.08,.155),new T.Color(.55,.55,.6)]]);
-    const hd=new T.SphereGeometry(.17,10,8);hd.translate(0,1.5,0);const gH=merge([[hd,y=>y>1.53?HAIR:SK],[bx(.34,.2,.1,0,1.5,.12),HAIR]]);
-    const gL=merge([[bx(.15,.7,.17,0,-.35,0),WH],[bx(.16,.1,.26,0,-.7,-.04),new T.Color(.35,.35,.38)]]);
-    const mk=(g,m)=>{const im=new T.InstancedMesh(g,new T.MeshLambertMaterial({vertexColors:true}),NP);im.frustumCulled=false;im.count=NP;scene.add(im);return im;};
-    mBody=mk(gB);mHead=mk(gH);mLegL=mk(gL);mLegR=mk(gL);
+    /* 사람(38판): 주인공과 어울리는 둥근 모형. 한 사람을 따로 그리지 않고 부위별로 한꺼번에 그린다(그리는 횟수 7번).
+       sk 살(머리 하나 + 손 둘), hairA 짧은 머리 + 눈, hairB 묶은 머리 + 눈, torso 몸통(윗옷 색), limb 팔 둘 + 다리 둘 + 신발 둘, pack 책가방, blob 발밑 그늘 */
+    const WH=new T.Color(1,1,1),EYE=new T.Color('#1d1a1a'),lam=()=>new T.MeshLambertMaterial({vertexColors:true}),
+      mk=(g,n,m)=>{const im=new T.InstancedMesh(g,m||lam(),n);im.frustumCulled=false;im.count=n;im.castShadow=!m;const z=new T.Matrix4().makeScale(0,0,0);for(let i=0;i<n;i++){im.setMatrixAt(i,z);im.setColorAt(i,WH);}scene.add(im);return im;};
+    const sph=new T.SphereGeometry(1,12,9);mSkin=mk(merge([[sph,WH]]),NP*3);
+    const eyes=()=>{const l=new T.SphereGeometry(.085,6,5),r=l.clone();l.translate(-.36,-.04,-.9);r.translate(.36,-.04,-.9);return[[l,EYE],[r,EYE]];};
+    {const cap=new T.SphereGeometry(1.06,12,7,0,6.2832,0,1.5);cap.rotateX(.42);const fr=new T.SphereGeometry(.5,8,5);fr.scale(1.7,.5,.7);fr.translate(0,.62,-.72);mHairA=mk(merge([[cap,WH],[fr,WH],...eyes()]),NP);
+      const cap2=new T.SphereGeometry(1.06,12,7,0,6.2832,0,1.6);cap2.rotateX(.5);const bun=new T.SphereGeometry(.42,8,6);bun.translate(0,.95,.55);const tail=new T.SphereGeometry(.34,8,6);tail.scale(.8,1.5,.8);tail.translate(0,-.1,1.05);mHairB=mk(merge([[cap2,WH],[bun,WH],[tail,WH],...eyes()]),NP);}
+    {const t=new T.CapsuleGeometry(.235,.26,4,10);t.scale(1,1,.82);t.translate(0,.98,0);const hip=new T.SphereGeometry(.24,10,6);hip.scale(1,.6,.84);hip.translate(0,.76,0);mTorso=mk(merge([[t,WH],[hip,new T.Color(.8,.8,.8)]]),NP);}
+    {const l=new T.CapsuleGeometry(.5,1,3,8);l.translate(0,-.5,0);mLimb=mk(merge([[l,WH]]),NP*6);}
+    {const b=new T.SphereGeometry(1,10,7);b.scale(.21,.25,.14);b.translate(0,1.0,.25);const st=new T.BoxGeometry(.06,.3,.03);st.translate(-.13,1.08,-.02);const st2=st.clone();st2.translate(.26,0,0);mPack=mk(merge([[b,WH],[st,new T.Color(.7,.7,.7)],[st2,new T.Color(.7,.7,.7)]]),NP);}
+    {const c=new T.CircleGeometry(1,12);c.rotateX(-Math.PI/2);mBlob=mk(c,NP,new T.MeshBasicMaterial({color:0x10180c,transparent:true,opacity:.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));mBlob.renderOrder=1;}
     paths=W.roads.filter(r=>r.k>=5&&r.k<=7&&!r.br&&r.p.length>=4);for(const r of paths){prep(r);const n=r.p.length;for(const[i,end]of[[0,0],[n-2,1]]){const k=ek(r.p[i],r.p[i+1]);(ends.get(k)||ends.set(k,[]).get(k)).push({r,end});}}
     paths=paths.filter(r=>r.len>25);
-    const shirts=['#e4574d','#3f7fc8','#f2c744','#4aa66a','#f2f2ee','#8e63c2','#ef8d3c','#39424e','#e88fb0','#5fb8c9'],pants=['#2f3a4f','#4a4f57','#6b5b4a','#27303a','#8a8f96'];
-    for(let i=0;i<NP;i++){const kid=i%3===0;people.push({r:null,first:true,wait:Math.random()*3,v:(kid?1.5:1.15)+Math.random()*.35,h:kid?.78+Math.random()*.09:.98+Math.random()*.08,ph:Math.random()*6,lane:.5+Math.random()*.7});
-      mBody.setColorAt(i,col.set(shirts[(i*7)%shirts.length]));mLegL.setColorAt(i,col.set(pants[i%pants.length]));mLegR.setColorAt(i,col.set(pants[i%pants.length]));}
+    const shirts=['#e4574d','#3f7fc8','#f2c744','#4aa66a','#f2f2ee','#8e63c2','#ef8d3c','#39424e','#e88fb0','#5fb8c9'],pants=['#2f3a4f','#4a4f57','#6b5b4a','#27303a','#8a8f96'],skins=['#f3cfae','#edc19c','#f6d6ba','#e2b28c'],hairs=['#2a2320','#3a2c24','#4a3526','#1f1c1c'],
+      sport=['#19b6a4','#f2542d','#2d6cdf','#d6e83a'],packs=['#e8503f','#3b78d0','#f0b429','#7c5bc7','#3fa56b'],shoes=['#f2f2ee','#33373d','#d9534f','#3f6fb6'];
+    /* 사람 유형: 0 책가방 멘 학생, 1 어른, 2 산책하는 주민, 3 운동하는 주민, 4 어르신. 얼굴은 점 두 개뿐인 꾸밈이다(실제 사람을 본뜨지 않는다) */
+    for(let i=0;i<NP;i++){const ty=[0,1,2,0,3,1,0,4,2,1,0,3,4][i%13],kid=ty===0,v=ty===3?2.5+Math.random()*.4:ty===4?.8+Math.random()*.15:ty===2?1.0+Math.random()*.2:(kid?1.5:1.15)+Math.random()*.35;
+      people.push({r:null,first:true,wait:Math.random()*3,v,ty,h:kid?.78+Math.random()*.09:ty===4?.93+Math.random()*.05:.98+Math.random()*.08,ph:Math.random()*6,lane:.5+Math.random()*.7,hairB:i%2===1&&ty!==4});
+      const sh=col.set(ty===3?sport[i%sport.length]:shirts[(i*7)%shirts.length]).clone(),pa=new T.Color(ty===3?'#22262c':pants[i%pants.length]),sk=new T.Color(skins[i%skins.length]),ha=new T.Color(ty===4?(i%2?'#d9d9d6':'#a9a9a6'):hairs[i%hairs.length]),so=new T.Color(shoes[i%shoes.length]);
+      mTorso.setColorAt(i,sh);for(let k=0;k<3;k++)mSkin.setColorAt(i*3+k,sk);mHairA.setColorAt(i,ha);mHairB.setColorAt(i,ha);mPack.setColorAt(i,col.set(packs[i%packs.length]));
+      mLimb.setColorAt(i*6,ty===3?sk:sh);mLimb.setColorAt(i*6+1,ty===3?sk:sh);mLimb.setColorAt(i*6+2,pa);mLimb.setColorAt(i*6+3,pa);mLimb.setColorAt(i*6+4,so);mLimb.setColorAt(i*6+5,so);}
+    for(const m of[mTorso,mSkin,mHairA,mHairB,mPack,mLimb])m.instanceColor.needsUpdate=true;
     this.kindAt=kindAt;this.plantAt=plantAt;},
   update(dt,P,now){
     /* 풀과 꽃: 발밑 둘레에만 심는다. 고르게 깔지 않고 무리 지어 나게 하며, 길과 찻길 가장자리는 비운다.
@@ -96,7 +123,7 @@ window.Life={
             /* 길 가장자리를 따라 걷다가 옆으로 비킨 만큼 찻길에 걸치면 길 가운데로 붙는다 */
             if((in0&&!w0)||(in1&&!W.cwAt(ax,az)&&!W.rawRoad(o2.x,o2.z)))c.lane=0;
             /* 횡단보도가 아닌 찻길 위에 서 있게 되었으면 곧바로 돌아 나온다 */
-            if(in0&&!w0){c.esc=(c.esc||0)+dt;if(c.esc>2.5){c.esc=0;c.wait=1;c.r=null;mt.makeScale(0,0,0);for(const m of[mBody,mHead,mLegL,mLegR])m.setMatrixAt(i,mt);continue;}}else c.esc=0;
+            if(in0&&!w0){c.esc=(c.esc||0)+dt;if(c.esc>2.5){c.esc=0;c.wait=1;c.r=null;hide(i);continue;}}else c.esc=0;
             if(in1&&!in0){const w=W.cwAt(ax,az);if(!w){if(W.rawRoad(o2.x,o2.z)){c.dir=-c.dir;go=false;}}
               else if(pg&&(pg===w||pg.mate===w)){}      /* 가운데 띠에서 나머지 절반으로: 멈추지 않는다 */
               else if(w.sig){if(!TR.canEnter(w))go=false;}
@@ -105,10 +132,9 @@ window.Life={
               if(go&&w&&window.Cars&&Cars.list.some(q=>q.r&&q.v>1.5&&Math.hypot(q.x-w.x,q.z-w.z)<16&&(w.x-q.x)*q.hx+(w.z-q.z)*q.hz>0))go=false;}
             else if(!in1&&!in0)c.lookW=null;}
           if(go){c.s+=c.v*dt*c.dir;c.ph+=dt*c.v*4.2;}vis=true;c.px=x;c.pz=z;const y=W.hillAt(x,z),sw=go?Math.sin(c.ph)*.55:0,H=c.h;
-          q.setFromAxisAngle(up,Math.atan2(-hx,-hz));sc.set(H*1.22,H,H*1.22);ps.set(x,y+Math.abs(Math.cos(c.ph))*.03*H,z);mt.compose(ps,q,sc);mBody.setMatrixAt(i,mt);mHead.setMatrixAt(i,mt);
-          for(const[m,sx,sg]of[[mLegL,-.11,1],[mLegR,.11,-1]]){q2.setFromAxisAngle(xa,sw*sg);off.set(sx*H*1.22,.75*H,0).applyQuaternion(q);ps.set(x+off.x,y+off.y,z+off.z);q2.premultiply(q);mt.compose(ps,q2,sc);m.setMatrixAt(i,mt);}
+          draw(i,c,x,y,z,Math.atan2(-hx,-hz),go?sw:0,H);
           if(c.s>c.r.len||c.s<0)next(c);}}
-      if(!vis){mt.makeScale(0,0,0);for(const m of[mBody,mHead,mLegL,mLegR])m.setMatrixAt(i,mt);}}
-    for(const m of[mBody,mHead,mLegL,mLegR])m.instanceMatrix.needsUpdate=true;},
+      if(!vis)hide(i);}
+    for(const m of[mSkin,mHairA,mHairB,mTorso,mLimb,mPack,mBlob])m.instanceMatrix.needsUpdate=true;},
   people};
 })();
