@@ -29,8 +29,10 @@ function inst(geo,mat,items,far,shadow,colors){const by=new Map(),refs=[];
 /* 본 방향 벡터(local -z)를 (fx,fz)로 돌리는 각 */
 const faceYaw=(fx,fz)=>Math.atan2(-fx,-fz);
 
-function lampGeo(){const b=new B(),g=C('#7d8388'),d=C('#4b5055'),l=C('#fff4cf');
-  b.pole(.11,.075,8.2,0,0,0,g);b.pole(.16,.13,.9,0,0,0,d,8);b.tube(.045,1.9,0,8.15,0,g);b.box(.72,.1,.3,2.05,8.12,0,d);b.box(.56,.03,.22,2.05,8.06,0,l);return b.geo();}
+/* 찻길 가로등: 짙은 회색 네모 기둥에 ㄱ자 팔(로드뷰에서 본 모양). two면 중간 높이에 인도 쪽 짧은 팔이 하나 더 있다 */
+function lampGeo(two){const b=new B(),g=C('#3f4347'),d=C('#2c2f33'),l=C('#fff4cf'),H=two?10.2:9;
+  b.box(.17,H,.17,0,H/2,0,g);b.box(.3,.8,.3,0,.4,0,d);b.box(2.1,.11,.13,1.0,H-.06,0,g);b.box(.74,.1,.3,2.1,H-.12,0,d);b.box(.58,.03,.22,2.1,H-.18,0,l);
+  if(two){b.box(1.0,.09,.1,-.5,4.6,0,g);b.box(.46,.08,.22,-1.0,4.56,0,d);b.box(.36,.03,.16,-1.0,4.51,0,l);}return b.geo();}
 function vsigGeo(yel){const b=new B(),g=yel?C('#e7b21c'):C('#70767b'),d=C('#3f4448');b.pole(.14,.105,6.4,0,0,0,g,8);b.pole(.2,.17,.8,0,0,0,d,8);b.box(.3,.5,.22,.18,1.25,0,d);return b.geo();}
 function armGeo(yel){const b=new B(),g=yel?C('#e7b21c'):C('#70767b');b.tube(.06,1,0,5.95,0,g);return b.geo();}
 /* 가로형 신호등 몸통: n칸(3 또는 4). 가운데가 원점, 불빛은 -z 쪽 */
@@ -38,8 +40,9 @@ function headGeo(n,yel){const b=new B(),k=yel?C('#e2ad18'):C('#1d1f22'),v=C('#15
   for(let i=0;i<n;i++){const x=(i-(n-1)/2)*.4;b.box(.36,.05,.2,x,.19,-.18,v);}b.box(.07,.22,.07,0,.32,0,k);return b.geo();}
 function psigGeo(yel){const b=new B(),g=yel?C('#e7b21c'):C('#70767b'),k=C('#1d1f22'),v=C('#15171a');b.pole(.075,.06,3.25,0,0,0,g,7);b.box(.36,.78,.2,0,2.82,-.16,k);b.box(.4,.84,.03,0,2.82,-.05,C('#2a2d31'));
   b.box(.36,.05,.16,0,3.2,-.32,v);b.box(.36,.05,.16,0,2.82,-.32,v);b.box(.14,.14,.1,0,1.15,-.1,C('#d9b52e'));return b.geo();}
-function shelterGeo(){const b=new B(),f=C('#3c434a'),r=C('#2f353b'),gl=C('#b9d0dc'),wd=C('#b48a5c'),bl=C('#2b66b1'),wh=C('#eef1f3'),am=C('#f2a516');
-  b.box(4.4,.1,1.75,0,2.62,-.2,r);b.box(4.5,.2,.06,0,2.6,.68,bl);b.box(4.5,.2,.06,0,2.6,-1.08,f);
+/* 승강장: 짙은 색 틀과 납작한 지붕, 유리 뒷벽, 왼쪽 1/3은 짙은 판과 안내 화면, 가운데 흰 노선판, 긴 의자(로드뷰에서 본 모양) */
+function shelterGeo(){const b=new B(),f=C('#22262a'),r=C('#1c1f22'),gl=C('#b9d0dc'),wd=C('#8a8f94'),bl=C('#2b66b1'),wh=C('#eef1f3'),am=C('#f2a516');
+  b.box(4.4,.1,1.75,0,2.62,-.2,r);b.box(4.5,.2,.06,0,2.6,.68,f);b.box(4.5,.2,.06,0,2.6,-1.08,f);b.box(1.3,1.6,.06,-1.35,1.45,-.95,f);b.box(.7,.42,.03,-1.35,1.75,-.91,C('#9fd0ee'));b.box(.5,.22,.5,1.9,2.78,.4,f);
   for(const x of[-2.05,2.05]){b.box(.09,2.6,.09,x,1.3,-.98,f);b.box(.09,2.6,.09,x,1.3,.55,f);}
   b.box(4.0,1.55,.04,0,1.45,-.98,gl);b.box(4.1,.07,.07,0,2.25,-.98,f);b.box(4.1,.07,.07,0,.66,-.98,f);b.box(.06,1.6,.06,0,1.45,-.98,f);
   b.box(.04,1.55,1.2,-2.05,1.45,-.3,gl);b.box(1.25,1.0,.05,1.3,1.5,-.94,wh);b.box(1.25,.2,.06,1.3,2.08,-.94,bl);
@@ -56,7 +59,7 @@ function setSignal(id,v,p){const s=signals[id];if(!s)return;s.v=v;s.p=!!p;s.manu
 
 function init(sc_,world){scene=sc_;W=world;D=W.D;const H=W.hillAt,mat=new T.MeshLambertMaterial({vertexColors:true}),lmat=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,toneMapped:false});
   /* 찻길 가로등: 팔이 찻길 쪽을 본다 */
-  if(D.rlamps&&D.rlamps.length)inst(lampGeo(),mat,D.rlamps.map(s=>{const x=s[0]/10,z=s[1]/10;return{x,y:H(x,z),z,yaw:Math.PI-s[2]*Math.PI/180};}),420,false);
+  for(const two of[0,1]){const L=(D.rlamps||[]).filter(s=>(s[3]||0)===two).map(s=>{const x=s[0]/10,z=s[1]/10;return{x,y:H(x,z),z,yaw:Math.PI-s[2]*Math.PI/180};});if(L.length)inst(lampGeo(two),mat,L,420,false);}
   /* 신호등 */
   const lens=[],lk=[];
   const sigOf=k=>signals[k]||(signals[k]={id:k,x:D.cross[k]?D.cross[k][0]/10:0,z:D.cross[k]?D.cross[k][1]/10:0,v:'G',p:false,lens:[],off:(k*7.3)%40,manual:false,veh:[],ped:[]});

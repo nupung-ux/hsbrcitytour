@@ -330,7 +330,7 @@ for r in roads:
         if r['n']:
             if r['n'] not in nidx: nidx[r['n']]=len(names);names.append(r['n'])
             ni=nidx[r['n']]
-        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0),round(r['gap']*10)])
+        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0)|(32 if (r['ov'] or {}).get('sidewalk_color')=='brick' else 0),round(r['gap']*10)])
 cgeo=[(L.buffer(r['w']/2,cap_style=2),r) for L,r in roadg if r['k'] in CAR]
 wgeo=[(L.buffer(r['w']/2+.3,cap_style=2),r) for L,r in roadg]
 WT=STRtree([g for g,_ in wgeo])
@@ -523,6 +523,7 @@ def _zone(xw,bs,jn,dw):
 import shapely.prepared
 _ZT=_zone(8,9,0,6.5);_ZF=_zone(5,7,-2.5,5);_ZL=_zone(4,4,-4,3)
 _ZFg=unary_union([p.buffer(5) for p in _xp]+[p.buffer(7) for p in _bs]+[p.buffer(d-2.5) for p,d in _jn]+[p.buffer(5) for p in _dw])
+_MFB=box(*OVZ['median_fence']['box']) if OVZ.get('median_fence') else None
 STT=defaultdict(set);RLAMP=[];FEN=[];RED=[];MED=[];_MD=[]
 _MCUT=unary_union([p.buffer(7) for p in _xp]+[p.buffer(d+2) for p,d in _jn])
 def _side(L,d,o):
@@ -551,12 +552,13 @@ for L,r in roadg:
             while d<L.length-8:
                 x,z,dx,dz=_side(L,d,s_*(w/2+.55));d+=36
                 if x*x+z*z>RD*RD or _ZL.contains(Point(x,z)): continue
-                RLAMP.append([round(x*10),round(z*10),round(math.degrees(math.atan2(dx*s_,-dz*s_)))])
+                RLAMP.append([round(x*10),round(z*10),round(math.degrees(math.atan2(dx*s_,-dz*s_))),1 if r['k'] in('primary','secondary') else 0])
     # 보행자 울타리: 조사해서 적어 둔 길에만
-    if r['fence']:
+    if r['fence'] or ov.get('fence_in_zone'):
         for s_,sw in((-1,r['sl']),(1,r['sr'])):
-            if sw<1: continue
+            if sw<.5: continue
             o=L.offset_curve(s_*(w/2+.35)).intersection(CIRC).difference(_ZFg)
+            if not r['fence']: o=o.intersection(SZP)
             for q in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])):
                 if q.geom_type=='LineString' and q.length>3: FEN.append(enc(q.simplify(.1).coords))
     # 붉은 포장
@@ -572,12 +574,13 @@ for L,r in roadg:
         if 1.0<mw<14:
             o=L.offset_curve(r['med']*r['gap']/2).intersection(CIRC).difference(_MCUT)
             if _MD: o=o.difference(unary_union(_MD))
-            for q in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])):
+            _parts=[(o,0)] if _MFB is None else [(o.difference(_MFB),0),(o.intersection(_MFB),1)]
+            for q,kf in [(q_,k_) for o_,k_ in _parts for q_ in ([o_] if o_.geom_type=='LineString' else getattr(o_,'geoms',[]))]:
                 if q.geom_type=='LineString' and q.length>8:
-                    MED.append([round(mw*10),enc(q.simplify(.2).coords)]);_MD.append(q.buffer(2.5))
+                    MED.append([round(mw*10),enc(q.simplify(.2).coords),kf]);_MD.append(q.buffer(2.5))
                     ti=TTN.index('median') if 'median' in TTN else 0;d=4
-                    while d<q.length-3:
-                        p_=q.interpolate(d);d+=16
+                    while d<q.length-3 and not kf:
+                        p_=q.interpolate(d);d+=9
                         if mw>=1.2: STT[ti].add((round(p_.x),round(p_.y)))
 ST_=sorted(set().union(*STT.values())) if STT else []
 STREET=[]
@@ -587,10 +590,15 @@ for ti in sorted(STT):
     STREET.append([ti,fl])
 fl=[]
 # 신호등: 신호가 있는 건널목마다. 차량 신호는 다가오는 쪽 오른편 기둥에서 차로 위로 팔을 뻗고, 보행 신호는 건널목 양 끝에 선다(자리는 표준 배치로 어림)
+_big=[L for L,r in roadg if r['k'] in('primary','secondary','trunk')];_BGT=STRtree(_big) if _big else None;_yd=OVZ.get('school_zone',{}).get('yellow_signal_except_near_big_road_m',0)
+def _yel(c):
+    if not OVZ.get('school_zone',{}).get('yellow_signal'): return False
+    P_=Point(c['x'],c['z'])
+    return not (_BGT is not None and _yd and any(_big[int(j)].distance(P_)<_yd for j in _BGT.query(P_.buffer(_yd))))
 SGV=[];SGP=[]
 for k_,c in enumerate(XWR):
     if not c['sig']: continue
-    r=c['r'];w=r['w'];ux,uz=c['ux'],c['uz'];rx,rz=-uz,ux;lw=w/r['nl'];sz=2 if c['sz'] else 0
+    r=c['r'];w=r['w'];ux,uz=c['ux'],c['uz'];rx,rz=-uz,ux;lw=w/r['nl'];sz=2 if (c['sz'] and _yel(c)) else 0
     for sgn,o0,o1 in ([(1,-w/2,w/2)] if r['one'] else [(1,r['c'],w/2),(-1,-w/2,r['c'])]):
         # sgn=1: 길 방향으로 다가오는 차. 기둥은 그 차의 오른쪽
         px,pz=c['x']-ux*sgn*(c['dep']/2+1.2)+rx*sgn*(w/2+.9),c['z']-uz*sgn*(c['dep']/2+1.2)+rz*sgn*(w/2+.9)

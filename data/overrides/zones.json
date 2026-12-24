@@ -5,9 +5,24 @@
   "buffer_m": 140,
   "yellow_crosswalk": true,
   "yellow_signal": true,
-  "source": "선생님 제공 드론 사진(학교 남동 교차로와 큰길 교차로의 횡단보도가 노란색), 예전 사진 메모(노란 신호등 기둥)",
-  "observed": "학교 둘레 두 교차로의 노란 횡단보도",
+  "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
+  "observed": "교문 앞, 5길, 학교 남쪽 길, 큰길 교차로의 횡단보도가 노란색. 교문 앞과 5길 쪽 신호등 기둥은 노란색, 큰길 교차로의 기둥은 회색",
   "estimated": "구역의 정확한 범위(터에서 140m로 잡음)",
+  "confidence": "high",
+  "needs_check": true,
+  "yellow_signal_except_near_big_road_m": 32
+ },
+ "median_fence": {
+  "id": "sinricheon-center-fence",
+  "box": [
+   -205,
+   185,
+   70,
+   255
+  ],
+  "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄)",
+  "observed": "교차로와 정류장 앞 큰길 가운데는 화단 없이 노란 겹선 위에 검정·노랑 줄무늬 기둥과 줄 세 가닥 울타리",
+  "estimated": "화단이 끝나고 울타리가 시작되는 자리",
   "confidence": "mid",
   "needs_check": true
  }

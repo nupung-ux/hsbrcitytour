@@ -37,7 +37,7 @@
     148
    ],
    "name": "동탄신리천로5길(큰길 교차로~학교 남동 교차로)",
-   "lanes": 5,
+   "lanes": 4,
    "lanes_forward": 2,
    "sidewalk_left_m": 3.5,
    "sidewalk_right_m": 3.0,
@@ -54,13 +54,14 @@
     ]
    ],
    "tree_type": "street_new",
-   "tree_spacing_m": 10,
-   "source": "선생님 제공 드론 사진",
-   "streetview_date": null,
-   "observed": "교차로 앞 5차로, 붉은 포장, 양쪽 검은 울타리, 어린 가로수",
-   "estimated": "차로별 방향(남행 3·북행 2), 인도 폭, 붉은 포장의 정확한 시작과 끝",
-   "confidence": "mid",
-   "needs_check": true
+   "tree_spacing_m": 8,
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
+   "streetview_date": "2026-09",
+   "observed": "교차로 앞 5차로, 붉은 포장, 양쪽 검은 울타리, 어린 가로수 / 로드뷰: 한쪽 2차로씩 4차로, 가운데 노란 겹선, 양쪽 짙은 갈색 울타리와 노란 어린이보호구역 판, 어린 가로수(받침목, 간격 7~8m)",
+   "estimated": "교차로 앞에서 차로가 늘어나는 모양은 넣지 않음, 붉은 포장의 정확한 범위",
+   "confidence": "high",
+   "needs_check": true,
+   "sidewalk_color": "brick"
   },
   {
    "id": "sinricheon5gil-school-east",
@@ -83,13 +84,14 @@
     ]
    ],
    "tree_type": "street_new",
-   "tree_spacing_m": 10,
-   "source": "선생님 제공 드론 사진",
-   "streetview_date": null,
-   "observed": "4차로, 가운데 노란 선, 횡단보도 앞 붉은 포장, 울타리",
+   "tree_spacing_m": 8,
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
+   "streetview_date": "2026-09",
+   "observed": "4차로, 가운데 노란 선, 횡단보도 앞 붉은 포장, 울타리 / 로드뷰: 한쪽 2차로씩 4차로, 가운데 노란 겹선, 양쪽 짙은 갈색 울타리와 노란 어린이보호구역 판, 어린 가로수(받침목, 간격 7~8m)",
    "estimated": "사진 밖(북쪽 184m 이후)은 같은 구조라고 봄",
-   "confidence": "mid",
-   "needs_check": true
+   "confidence": "high",
+   "needs_check": true,
+   "sidewalk_color": "brick"
   },
   {
    "id": "school-south-road-mouth",
@@ -101,8 +103,8 @@
    "name": "학교 남쪽 길(교차로 들머리)",
    "lanes": 3,
    "lanes_forward": 1,
-   "sidewalk_left_m": 3.0,
-   "sidewalk_right_m": 3.0,
+   "sidewalk_left_m": 2.6,
+   "sidewalk_right_m": 0.9,
    "fence": true,
    "school_zone": true,
    "red_pavement_m": [
@@ -113,12 +115,13 @@
    ],
    "tree_type": "street_new",
    "tree_spacing_m": 10,
-   "source": "선생님 제공 드론 사진",
-   "streetview_date": null,
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
+   "streetview_date": "2026-09",
    "observed": "교차로 들머리에 붉은 포장과 넓어진 차로",
    "estimated": "차로 수 3, 인도 폭",
-   "confidence": "low",
-   "needs_check": true
+   "confidence": "mid",
+   "needs_check": true,
+   "sidewalk_color": "brick"
   },
   {
    "id": "school-south-road",
@@ -129,18 +132,19 @@
    ],
    "name": "학교 남쪽 길(학교·행정복지센터 사이)",
    "lanes": 2,
-   "sidewalk_left_m": 3.0,
-   "sidewalk_right_m": 3.0,
+   "sidewalk_left_m": 2.6,
+   "sidewalk_right_m": 0.9,
    "fence": true,
    "school_zone": true,
    "tree_type": "street_new",
-   "tree_spacing_m": 10,
-   "source": "선생님 제공 드론 사진",
-   "streetview_date": null,
-   "observed": "2차로, 학교 쪽 옹벽과 초록 그물 울타리, 어린 가로수",
+   "tree_spacing_m": 8,
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
+   "streetview_date": "2026-09",
+   "observed": "2차로, 가운데 노란 실선, 북쪽(학교)은 인도가 거의 없고 옹벽, 남쪽은 벽돌색 인도, 양쪽 울타리와 노란 판, 북쪽 옹벽 앞 어린 가로수",
    "estimated": "인도 폭, 울타리 범위",
-   "confidence": "mid",
-   "needs_check": true
+   "confidence": "high",
+   "needs_check": true,
+   "sidewalk_color": "brick"
   },
   {
    "id": "school-gate-road",
@@ -156,14 +160,15 @@
    "fence": true,
    "school_zone": true,
    "tree_type": "street_new",
-   "tree_spacing_m": 12,
-   "source": "선생님이 예전에 주신 학교 앞 사진(메모만 남음: 바닥의 30 표시, 어린이보호구역 글자, 인도 옆 검은 울타리, 노란 신호등 기둥)",
-   "streetview_date": null,
-   "observed": "검은 울타리, 30 표시",
-   "estimated": "차로 수(2), 울타리 범위, 교문 앞 붉은 포장(32판 값 유지)",
-   "confidence": "low",
+   "tree_spacing_m": 6,
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄)",
+   "streetview_date": "2026-09",
+   "observed": "2차로, 교문 동쪽에 노란 횡단보도, 짙은 갈색 세로 살 울타리와 노란 판, 노란 신호등 기둥, 어린 가로수(간격 5~6m)",
+   "estimated": "붉은 포장은 다가가는 차로만 붉지만 길 폭 전체로 단순하게 그림, 울타리 범위",
+   "confidence": "mid",
    "needs_check": true,
-   "red_near_m": 22
+   "red_near_m": 22,
+   "sidewalk_color": "brick"
   },
   {
    "id": "dongtan-sinricheon-ro",
@@ -176,19 +181,21 @@
     "secondary"
    ],
    "name": "동탄신리천로(큰길, 한쪽 방향씩 두 줄)",
-   "lanes": 4,
-   "width_m": 12.2,
+   "lanes": 3,
+   "width_m": 10.0,
    "sidewalk_m": 4.5,
    "bike": true,
    "tree_type": "boulevard",
-   "tree_spacing_m": 9,
-   "source": "선생님 제공 드론 사진(행정복지센터 앞 한 구간)",
-   "streetview_date": null,
-   "observed": "행정복지센터 앞에서 한쪽에 4차로, 가운데 좁은 화단과 어린 나무, 북쪽 인도의 붉은 자전거길과 밝은 보도, 지붕 있는 정류장",
-   "estimated": "길 전체가 같은 구조라고 봄(사진은 한 구간뿐), 차로 폭 3.05m, 인도 폭, 가운데 화단 폭 1.8m(지도 자료의 두 길 사이가 좁아 길을 0.7m쯤 바깥으로 옮겨 맞춤)",
-   "confidence": "low",
+   "tree_spacing_m": 7,
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 선생님 제공 드론 사진",
+   "streetview_date": "2026-09",
+   "observed": "서쪽 구간(행정복지센터 서쪽 약 300m)에서 한쪽 3차로, 잔디 중앙분리대(폭 3~4m)와 줄지은 큰 소나무, 길가의 어린 가로수와 받침목, 자전거길 띠와 벽돌색 인도. 교차로와 정류장 앞은 화단 없이 노란 겹선과 줄 울타리",
+   "estimated": "길 전체가 서쪽 구간과 같다고 봄, 화단이 끝나는 자리(x=-205 부근), 차로 폭 3.3m",
+   "confidence": "mid",
    "needs_check": true,
-   "median_m": 1.8
+   "median_m": 3.2,
+   "sidewalk_color": "brick",
+   "fence_in_zone": true
   }
  ]
 }

@@ -4,12 +4,12 @@
   "street_new": {
    "label": "신도시 새 가로수",
    "h": [
-    3.6,
-    5.2
+    3.4,
+    5.0
    ],
    "crown": [
-    1.8,
-    2.8
+    2.0,
+    3.0
    ],
    "models": {
     "sapling_a": 0.7,
@@ -17,8 +17,8 @@
    },
    "stake": true,
    "tint": "green",
-   "source": "드론 사진(학교·행정복지센터 둘레의 어린 나무)",
-   "confidence": "mid"
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄): 사람 키 2~3배, 잎 폭 2~3m, 세 다리 받침목",
+   "confidence": "high"
   },
   "street": {
    "label": "일반 가로수",
@@ -43,49 +43,49 @@
   "boulevard": {
    "label": "큰길 가로수",
    "h": [
-    4.6,
-    6.4
+    3.4,
+    4.6
    ],
    "crown": [
-    2.6,
-    3.8
+    2.0,
+    3.0
    ],
    "models": {
-    "sapling_a": 0.6,
-    "broad_a": 0.4
+    "sapling_a": 0.7,
+    "broad_a": 0.3
    },
-   "stake": false,
+   "stake": true,
    "tint": "green",
-   "source": "드론 사진(큰길 가의 나무가 학교 둘레보다 조금 큼) + 참고 범위",
-   "confidence": "low"
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄): 큰길 북쪽 길가, 사람 키 2배 남짓, 잎 폭 2~3m, 받침목",
+   "confidence": "high"
   },
   "median": {
    "label": "중앙분리대 나무",
    "h": [
-    4.5,
-    6.5
+    7.5,
+    9.5
    ],
    "crown": [
-    2.2,
-    3.2
+    3.8,
+    5.0
    ],
    "models": {
     "pine_c": 1.0
    },
    "stake": false,
    "tint": "conifer",
-   "source": "예전 사진 메모(가운데 화단에 소나무가 줄지어 있음)",
-   "confidence": "low"
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄): 중앙분리대 소나무, 3층 높이, 잎 폭 4~5m, 간격 8~10m",
+   "confidence": "high"
   },
   "school": {
    "label": "학교 둘레 가로수",
    "h": [
-    3.6,
+    3.4,
     5.0
    ],
    "crown": [
-    1.8,
-    2.6
+    2.0,
+    3.0
    ],
    "models": {
     "sapling_a": 0.8,
@@ -93,8 +93,8 @@
    },
    "stake": true,
    "tint": "green",
-   "source": "드론 사진",
-   "confidence": "mid"
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄)",
+   "confidence": "high"
   },
   "civic": {
    "label": "공공기관 조경수",
@@ -113,7 +113,7 @@
    },
    "stake": true,
    "tint": "green",
-   "source": "드론 사진(행정복지센터 앞마당)",
+   "source": "카카오맵 로드뷰(2026년 9월 촬영분, 2026-12-24에 봄), 드론 사진: 행정복지센터 앞마당의 어린 나무(받침목)",
    "confidence": "mid"
   },
   "apt": {
