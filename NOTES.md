@@ -160,3 +160,14 @@
 - 축대 설정(`building-sites.json`의 `wall`)에 `look:'stone'`(크림색 돌무늬), `net_zone`(그물 범위), `fence:'green'`이 더해졌다.
 - 차(`js/cars.js`) 37판 손질: `r.ix`(길 한가운데에서 다른 길을 가로지르는 자리, init에서 찾음)와 그 자리의 양보 규칙, `spawn`이 길 끝 34m·가로지르는 자리 30m 안을 피함, 노란불은 `Traffic.get(c).vr`(노란불이 끝날 때까지 남은 초)로 판단, 가로로 선 차는 `carx`로 따로 세어 40초 뒤에야 밀고 나감.
 - 낮은 땅과 데크: `data/overrides/terrain.json`의 `lowlands`(테두리, 깊이, 찻길 옆 폭, 비탈 폭) → `D.low` → `js/world.js`의 `lowAt`(GRADE 격자에 더함), 둑에 걸린 물길 끊기(`CULV`). `decks`(선, 폭) → `D.decks` → `mkDeck`·`deckAt`(데크 위 높이; `hillAt`이 먼저 본다)·`deckBuild`(널, 난간, 기둥, 계단 디딤판, 물 나오는 문). 낮은 땅에 걸친 계단 길(k 8)은 자동으로 디딤판이 된다. 데크·계단이 된 길은 `r.deck`.
+
+## 38판(작업 가지 feature/v38-city-visual-refinement, 아직 올리지 않음)
+- 차 모형: `js/vehicles.js`(새 파일). `Vehicles.geos(kind)`는 달리는 차용 모양 셋(칠, 잔 것, 브레이크등), `Vehicles.put(G,kind,x,y,z,yaw,color)`는 건물 묶음에 서 있는 차를 넣는다. `js/cars.js`의 차는 길이의 반(`c.hl`)을 정지선·차간 거리 셈에 쓴다.
+- 119 차고: `js/landmarks.js`의 `fire()`. 속이 빈 구조이고, 앞마당 길이는 찻길 가장자리까지 재서 `fronts.fire.ap`에 둔다. 비워 둘 자리는 `A.clear`(= `js/world.js`의 `CLEAR`, `World.inClear`)에 넣으면 가로수·가로등·풀이 놓이지 않는다.
+- 풀·꽃·갈대: `js/life.js`의 `plantAt(x,z,gx,gz,h)` 하나가 심을지 정한다. 검사는 `DevTools.plants(반경, 간격)`.
+- 걷는 사람: `js/life.js`의 `draw()`가 부위별 InstancedMesh 일곱 개에 그린다(유형 `c.ty` 0 학생, 1 어른, 2 산책, 3 운동, 4 어르신). 걷는 길·신호 로직은 그대로.
+- 간판 글자: `data/overrides/shop-signs.json`(교육용 가상 상호) → `D.fakeShops` → `js/world.js`의 `sign` 그림(8×4칸) → 재질 `signN`.
+- 붉은 포장은 바닥 층 `redp`(찻길 재질, 순서 −37.8). 점자블록은 `mark` 층. 식수대는 가로수 받침대 모양(`stg`)에 들어 있다.
+- 보행 신호 사람 모양: `js/street.js`의 `figGeo(walk)`. 신호 안내 고르기: `js/main.js`의 `sigHud`(`hudC`가 지금 고른 횡단보도, `Explore.hudId()`로 볼 수 있다).
+- 사진 찍기: `js/main.js`의 `takeShot`·`showShot`, `index.html`의 `#btnShot`·`#shutter`·`#shotPanel`. 사진은 기기 안에서만 만들어진다.
+- 기록: `docs/v38-progress.md`, `docs/v38-survey.md`, `docs/v38-verification.md`, 견준 그림 `docs/v38-compare/`.

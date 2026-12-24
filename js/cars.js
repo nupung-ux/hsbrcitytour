@@ -5,7 +5,7 @@
    - 앞차와 간격을 두고 줄을 선다. 부드럽게 줄이고 부드럽게 출발한다.
    - 교차로에서 다른 차가 바로 앞을 가로지르면 기다린다(서로 기다리다 굳지 않게 6초가 지나면 천천히 나아간다).
    - 37판: 길 한가운데에서 다른 길을 가로지르는 자리(r.ix)에서는 먼저 닿는 차가 먼저 간다. 길목 바로 앞에는 차가 새로 나타나지 않는다.
-   - 38판: 차 모양을 js/vehicles.js 로 옮겼다(세단, SUV, 승합차, 작은 화물차, 작은 전기차, 순찰차). 차 길이의 반(c.hl)을 정지선·앞차 간격 셈에 쓴다.
+   - 38판: 차 모양을 js/vehicles.js 로 옮겼다(세단, SUV, 승합차, 작은 화물차, 작은 전기차, 순찰차). 멈춤·간격·양보의 셈은 37판 그대로다(차 앞머리까지 2.4m로 본다. 새 모형은 가장 긴 화물차도 길이의 반이 2.4m라 이 범위 안에 든다).
    길을 따라가는 틀(road, s, dir, lane)과 멈춤 판단(plan)은 나중에 버스에도 그대로 쓸 수 있게 따로 두었다. */
 (function(){
 const T=THREE,N=14,cars=[];let W,list=[],ends=new Map();
@@ -44,8 +44,8 @@ function ahead(c,look,f){const r=c.r;for(const w of r.xw){const d=(w.s-c.s)*c.di
 /* 이 차가 지금 낼 수 있는 가장 큰 속도를 정한다 */
 function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vmax,6.5):c.vmax,why='';const TR=window.Traffic;
   const stopAt=(d,tag)=>{const q=d<=.4?0:Math.sqrt(2*2.6*(d-.4));if(q<v){v=q;why=tag;}};
-  if(TR)ahead(c,48,(cw,d)=>{const line=d-(cw.dep/2+2.5)-(c.hl+.3);      /* 차 앞머리가 정지선에 닿을 때까지 남은 거리 */
-      if(line<-1.2){if(d>-cw.dep/2-(c.hl+.3)&&d<cw.dep/2+2.4&&TR.isBusy(cw)&&c.v<1.5)v=Math.min(v,0),why='ped';return;}          /* 이미 정지선을 넘었다: 그대로 빠져나간다(막 출발하려던 참이면 사람을 기다린다) */
+  if(TR)ahead(c,48,(cw,d)=>{const line=d-(cw.dep/2+2.5)-2.4;      /* 차 앞머리가 정지선에 닿을 때까지 남은 거리 */
+      if(line<-1.2){if(d>-cw.dep/2-2.4&&d<cw.dep/2+2.4&&TR.isBusy(cw)&&c.v<1.5)v=Math.min(v,0),why='ped';return;}          /* 이미 정지선을 넘었다: 그대로 빠져나간다(막 출발하려던 참이면 사람을 기다린다) */
       const g=cw.grp,toward=!g||g.list.length<2||((g.x-cw.x)*hx+(g.z-cw.z)*hz)>-2;                 /* 교차로로 들어가는 쪽의 건널목인가(나가는 쪽은 신호를 보지 않는다) */
       if(TR.isBusy(cw)||(!cw.sig&&TR.isWanted(cw))){stopAt(line,'ped');return;}
       if(cw.sig&&toward){const st=TR.get(cw);if(st.v==='R')stopAt(line,'red');else if(st.v==='Y'&&(line>c.v*c.v/7||line/Math.max(c.v,.5)>st.vr-.2))stopAt(line,'yellow');}      /* 노란불: 설 수 있으면 서고, 빨강이 되기 전에 정지선을 넘지 못할 것 같아도 선다 */
@@ -56,8 +56,8 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
     if(al>-2&&al<=4.4&&Math.hypot(dx,dz)<3.4&&q.i<c.i&&!(c.push>0)){v=0;why='cross';continue;}      /* 두 길에서 한 자리로 나란히 끼어들 때: 번호가 늦은 차가 양보 */
     if(al<=0||al>26)continue;const lat=Math.abs(dz*hx-dx*hz),same=q.hx*hx+q.hz*hz;
     /* 37판: 가로로 선 차는 길이(4.2m)만큼 내 길을 막는다. 옆 여유 = 내 차 반 폭 + 그 차가 내 길을 가로지르는 반 길이 */
-    const L=1+q.hl*Math.sqrt(Math.max(0,1-same*same))+.9*Math.abs(same);
-    if(same>.35){if(lat<2.1)stopAt(al-(2+c.hl+q.hl),'car');}else if(al<9.5&&lat<Math.max(1.9,L)&&q.v<=.8){stopAt(al-(3.9+c.hl),'car');if(why==='car')why='carx';}      /* 바로 앞을 가로막고 서 있는 차 */
+    const L=1+2.1*Math.sqrt(Math.max(0,1-same*same))+.9*Math.abs(same);
+    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<9.5&&lat<Math.max(1.9,L)&&q.v<=.8){stopAt(al-6,'car');if(why==='car')why='carx';}      /* 바로 앞을 가로막고 서 있는 차 */
     else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');
     else if(c.push>0&&al<7&&lat<Math.max(2.2,L)&&!(q.push>0&&q.i>c.i))stopAt(al-5,'car');}      /* 오래 기다리다 밀고 나갈 때도 바로 앞의 차와는 겹치지 않는다 */
   /* 같은 길목으로 모여드는 다른 길의 차: 길목에 더 가까운 차가 먼저 가고, 나는 길목 6m 앞에서 기다린다(같이 들어가 겹치지 않게) */
