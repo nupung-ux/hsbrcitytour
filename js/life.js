@@ -22,6 +22,10 @@ function canvasTex(draw){const cv=document.createElement('canvas');cv.width=cv.h
 const NP=26,people=[];let mSkin,mHairA,mHairB,mTorso,mLimb,mPack,mBlob,paths=[],ends=new Map();
 const ek=(x,z)=>Math.round(x/2)+','+Math.round(z/2);
 function prep(r){if(r.cum)return;r.cum=[0];for(let i=0;i+3<r.p.length;i+=2)r.cum.push(r.cum[r.cum.length-1]+Math.hypot(r.p[i+2]-r.p[i],r.p[i+3]-r.p[i+1]));r.len=r.cum[r.cum.length-1];}
+/* 38판(3차): 다리 밑으로 지나는 산책길을 걷는 사람은 골짜기 바닥을, 다리 위의 길을 걷는 사람은 다리 바닥을 딛는다 */
+const HY=(r,x,z)=>r&&!r.span&&W.groundAt?W.groundAt(x,z):W.hillAt(x,z);
+/* 다리 밑을 걷는 사람에게 다리 위 찻길은 찻길이 아니다 */
+const RR=(r,x,z)=>W.rawRoad(x,z)&&!(r&&!r.span&&W.spanAt&&W.spanAt(x,z)!==undefined);
 function at(r,s,o){const c=r.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=(i-1)*2,l=c[i]-c[i-1]||1,t=Math.max(0,Math.min(1,(s-c[i-1])/l)),p=r.p;o.x=p[a]+(p[a+2]-p[a])*t;o.z=p[a+1]+(p[a+3]-p[a+1])*t;o.dx=(p[a+2]-p[a])/l;o.dz=(p[a+3]-p[a+1])/l;return o;}
 function merge(list){const P=[],N=[],C=[];for(const[g,col]of list){const q=g.toNonIndexed(),p=q.attributes.position,n=q.attributes.normal;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));const c=typeof col==='function'?col(p.getY(i)):col;C.push(c.r,c.g,c.b);}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));return g;}
@@ -105,7 +109,7 @@ window.Life={
   update(dt,P,now){
     /* 풀과 꽃: 발밑 둘레에만 심는다. 고르게 깔지 않고 무리 지어 나게 하며, 길과 찻길 가장자리는 비운다.
        포기는 땅 기울기에 맞춰 눕히고 뿌리를 땅속으로 조금 묻는다. 물가에는 갈대를 세운다 */
-    if(Math.hypot(P.x-lx,P.z-lz)>8){lx=P.x;lz=P.z;let a=0,b=0,c=0;const S=1.1,R=38,x0=Math.floor((P.x-R)/S),z0=Math.floor((P.z-R)/S),n=Math.ceil(2*R/S),H=W.hillAt;
+    if(Math.hypot(P.x-lx,P.z-lz)>8){lx=P.x;lz=P.z;let a=0,b=0,c=0;const S=1.1,R=38,x0=Math.floor((P.x-R)/S),z0=Math.floor((P.z-R)/S),n=Math.ceil(2*R/S),H=W.groundAt||W.hillAt;
       for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const gx=x0+i,gz=z0+j,h=rnd(gx,gz),x=(gx+rnd(gx+.5,gz))*S,z=(gz+rnd(gx,gz+.5))*S,d=Math.hypot(x-P.x,z-P.z);if(d>R||(d>24&&h>.55))continue;
         const pl=plantAt(x,z,gx,gz,h);if(!pl)continue;
         const y=H(x,z),sx=(H(x+.5,z)-H(x-.5,z)),sz=(H(x,z+.5)-H(x,z-.5));if(Math.abs(sx)>.45||Math.abs(sz)>.45)continue;
@@ -121,22 +125,24 @@ window.Life={
         if(d>210)c.r=null;else{
           /* 35판: 걷는 사람도 신호를 지킨다. 횡단보도가 아닌 찻길로는 들어서지 않고(돌아선다), 빨간불이면 인도에서 기다리고,
              신호 없는 횡단보도 앞에서는 잠깐 서서 살핀 뒤 건넌다. 건너는 동안에는 차가 기다리도록 알린다 */
-          let go=true;const TR=window.Traffic;if(TR&&W.rawRoad){const st=c.v*dt*c.dir+c.dir*.9;at(c.r,Math.max(0,Math.min(c.r.len,c.s+st)),o2);const ax=o2.x-o2.dz*c.dir*c.lane,az=o2.z+o2.dx*c.dir*c.lane,in0=W.rawRoad(x,z),in1=W.rawRoad(ax,az),w0=in0?W.cwAt(x,z):null;
+          let go=true;const TR=window.Traffic;if(TR&&W.rawRoad){const st=c.v*dt*c.dir+c.dir*.9;at(c.r,Math.max(0,Math.min(c.r.len,c.s+st)),o2);const ax=o2.x-o2.dz*c.dir*c.lane,az=o2.z+o2.dx*c.dir*c.lane,in0=RR(c.r,x,z),in1=RR(c.r,ax,az),w0=in0?W.cwAt(x,z):null;
             const pg=!in0&&W.pairAt?W.pairAt(x,z):null;if(w0)TR.occupy(w0);else if(pg)TR.occupy(pg);      /* 37판: 가운데 띠에 있는 동안에도 차가 기다린다 */
             /* 36판: 길 끝이 축대 위로 이어지면(땅 높이가 갑자기 바뀌면) 돌아선다 */
-            if(Math.abs(W.hillAt(ax,az)-W.hillAt(x,z))>1){c.dir=-c.dir;go=false;}
+            if(Math.abs(HY(c.r,ax,az)-HY(c.r,x,z))>1){c.dir=-c.dir;go=false;}
             /* 길 가장자리를 따라 걷다가 옆으로 비킨 만큼 찻길에 걸치면 길 가운데로 붙는다 */
-            if((in0&&!w0)||(in1&&!W.cwAt(ax,az)&&!W.rawRoad(o2.x,o2.z)))c.lane=0;
+            if((in0&&!w0)||(in1&&!W.cwAt(ax,az)&&!RR(c.r,o2.x,o2.z)))c.lane=0;
             /* 횡단보도가 아닌 찻길 위에 서 있게 되었으면 곧바로 돌아 나온다 */
             if(in0&&!w0){c.esc=(c.esc||0)+dt;if(c.esc>2.5){c.esc=0;c.wait=1;c.r=null;hide(i);continue;}}else c.esc=0;
-            if(in1&&!in0){const w=W.cwAt(ax,az);if(!w){if(W.rawRoad(o2.x,o2.z)){c.dir=-c.dir;go=false;}}
+            if(in1&&!in0){const w=W.cwAt(ax,az);if(!w){if(RR(c.r,o2.x,o2.z)){c.dir=-c.dir;go=false;}}
               else if(pg&&(pg===w||pg.mate===w)){}      /* 가운데 띠에서 나머지 절반으로: 멈추지 않는다 */
               else if(w.sig){if(!TR.canEnter(w))go=false;}
               else{if(c.lookW!==w){c.look=1.2+Math.random();c.lookW=w;}TR.want(w);if(c.look>0){c.look-=dt;go=false;}}
               /* 차가 가까이 달려오고 있으면 들어서지 않는다 */
               if(go&&w&&window.Cars&&Cars.list.some(q=>q.r&&q.v>1.5&&Math.hypot(q.x-w.x,q.z-w.z)<16&&(w.x-q.x)*q.hx+(w.z-q.z)*q.hz>0))go=false;}
             else if(!in1&&!in0)c.lookW=null;}
-          if(go){c.s+=c.v*dt*c.dir;c.ph+=dt*c.v*4.2;}vis=true;c.px=x;c.pz=z;const y=W.hillAt(x,z),sw=go?Math.sin(c.ph)*.55:0,H=c.h;
+          if(go){let vv=c.v;      /* 38판: 신호 횡단보도 위에서는 9초 안에 건너도록 걸음을 재촉한다(보행 초록을 짧게 줄였으므로, 넓은 길에서 차가 오래 기다리지 않게) */
+            if(W.cwAt){const w9=(W.rawRoad(x,z)?W.cwAt(x,z):null)||(W.pairAt?W.pairAt(x,z):null);if(w9&&w9.sig)vv=Math.max(vv,Math.min(3.4,(w9.span||w9.w)/9));}
+            c.s+=vv*dt*c.dir;c.ph+=dt*vv*4.2;}vis=true;c.px=x;c.pz=z;const y=HY(c.r,x,z),sw=go?Math.sin(c.ph)*.55:0,H=c.h;
           draw(i,c,x,y,z,Math.atan2(-hx,-hz),go?sw:0,H);
           if(c.s>c.r.len||c.s<0)next(c);}}
       if(!vis)hide(i);}
