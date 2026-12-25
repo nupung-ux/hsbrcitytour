@@ -6,6 +6,7 @@
    split 아래에서 얼마 높이에 어두운 가로 띠를 두를지(0.3 = 아래에서 30%), low 그 아래층 색
    foot 맨 아래 몇 층을 base 색으로 칠할지(split 이 있는 단지만. 38판)
    type 'town' = 연립주택(brick 1층과 기둥의 벽돌색), floors 층수, roof 'solar' = 태양광 판
+   walls 동마다 돌아가며 쓰는 벽 색 여러 개(있으면 wall 대신 쓴다. 39판), crown 'frame' = 옥상의 뼈대만 있는 네모 틀(39판)
    색은 선생님이 주신 드론 사진을 눈으로 보고 고른 것 */
 window.COMPLEX_STYLES = [
   { match: '로렌하우스', type: 'town', wall: '#ece6d6', brick: '#a5503f', accents: ['#e9b72d'], floors: 3, roof: 'solar' },

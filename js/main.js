@@ -223,7 +223,8 @@ function step(dt){
     const sp0=W.spanAt?W.spanAt(P.x,P.z):undefined,low0=sp0!==undefined&&P.y<sp0-1.2;
     /* 39판: 나무 데크와 계단은 끝에서만 드나든다. 옆에서 올라서거나 뛰어내리면 높이가 한 번에(많게는 1.9m) 바뀌어 몸이 튀었다.
        데크 위이거나 데크로 가는 걸음에서, 딛을 자리의 높이가 지금 선 자리와 0.7m 넘게 다르면 막는다(난간이 있는 옆면) */
-    const dkB=W.deckAt?(x,z)=>(W.deckAt(x,z)!==undefined||W.deckAt(P.x,P.z)!==undefined)&&Math.abs(W.groundAt(x,z)-W.groundAt(P.x,P.z))>.7:()=>false;
+    /* 39판(이어서): 데크 위에서 데크 위로(계단 디딤판)는 0.75m까지, 땅과 데크 사이는 0.4m까지만 딛는다. 전에는 둘 다 0.7m여서 비탈이 데크 옆에 바짝 올라온 곳에서 옆으로 0.65m를 한 번에 올라섰다 */
+    const dk0=W.deckAt&&W.deckAt(P.x,P.z)!==undefined,dkB=W.deckAt?(x,z)=>{const a=W.deckAt(x,z)!==undefined;return(a||dk0)&&Math.abs(W.groundAt(x,z)-W.groundAt(P.x,P.z))>(a&&dk0?.75:.4);}:()=>false;
     const B0=(x,z)=>W.blocked(x,z)||(!in0&&W.onRoad(x,z))||red(x,z)||dkB(x,z);
     const B=W.spanAt&&W.SPANS.length?(x,z)=>{const sp=W.spanAt(x,z);
       if(sp!==undefined){if(P.y<sp-1.2)return sp-W.groundAt(x,z)<W.SPC.clear||W.pierAt(x,z)||W.wetLow(x,z)||W.blocked(x,z);      /* 다리 밑으로 */
@@ -323,6 +324,9 @@ addEventListener('popstate',e=>{const n=e.state&&e.state.hs||0;hWait=false;hD=n;
 try{if(history.state&&history.state.hs)history.replaceState(null,'');}catch(e){}      /* 새로 고침 뒤에 남은 예전 칸은 처음 화면으로 본다 */
 {const mo=new MutationObserver(hSync);for(const id of['start','setPanel','mapPanel','actMenu','shotPanel'])mo.observe($(id),{attributes:true,attributeFilter:['hidden']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});}
 let last=0;
+/* 39판(검사용): 화면을 그리지 않고 게임 시간을 n걸음(걸음마다 dt초) 흘린다. 앞으로 가기를 누른 채이며 sp를 주면 그 빠르기로 간다.
+   실제 프레임과 같은 순서(움직임 → 신호 → 안내 띠 → 차 → 사람)를 그대로 부른다. 탐방 경로를 순간이동 없이 걸어 보는 검사가 쓴다 */
+let simT=0;function sim(n,dt,sp){const s0=speed;if(sp)speed=sp;keys.KeyW=true;simT=Math.max(simT,performance.now());for(let i=0;i<n;i++){simT+=dt*1000;step(dt);if(window.Traffic)Traffic.tick(dt);sigHud();Cars.update(dt,P);Life.update(dt,P,simT);}keys.KeyW=false;speed=s0;}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden||!$('setPanel').hidden&&0)return;
   if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,P.y+42,P.z+c*75-30);cam.lookAt(P.x-8,P.y+8,P.z-30);hero.position.set(P.x,P.y,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}
   else{step(dt);if(raw<.5)tune(raw);}
@@ -332,5 +336,5 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000|
   if(window.Traffic)Traffic.tick(dt);if(on)sigHud();
   Cars.update(dt,P);Life.update(dt,P,t);Decor.update(P);
   Gfx.render();}
-setTimeout(()=>{try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={hudId:()=>hudC&&hudC.id,crossStart,P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
+setTimeout(()=>{try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={hudId:()=>hudC&&hudC.id,crossStart,sim,P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
 })();

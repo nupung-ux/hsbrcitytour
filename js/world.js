@@ -853,7 +853,8 @@ function building0(b,G){
     /* 데이터는 x-z 평면에서 양의 방향으로 돈다: 바깥쪽은 (dz,-dx). 앞면이 바깥을 보도록 끝점을 바꿔 넣는다 */
     edges.push([e,f,a,d,l,(f-d)/l,-(e-a)/l,r===p?i:-1]);}}
   const W=(m,e,y0,y1,bay,fh,col)=>{const u=Math.max(1,Math.round(e[4]/bay));g(m).wall(e[0],e[1],e[2],e[3],y0,y1,e[5],e[6],0,u/4,y0/fh/4,y1/fh/4,col);};
-  const sty=b.st&&b.st.type!=='town'?b.st:null,sac=sty&&sty.accents,w=C(sty&&sty.wall||WHT[c]),ac=C(sac?sac[Math.floor(rand(cx,cz)*sac.length)]:ACC[c]),st=C(sty&&sty.base||STN[c]),mix=(a,k)=>a.map(v=>v+(255-v)*k),acw=mix(ac,.3),stw=mix(st,.35);let roof=C('#a9aaa6');
+  const sty=b.st&&b.st.type!=='town'?b.st:null,sac=sty&&sty.accents,w=C(sty&&(sty.walls?sty.walls[Math.floor(rand(cx*1.31+7.7,cz*.73+3.1)*sty.walls.length)]:sty.wall)||WHT[c]),      /* 39판: walls = 동마다 벽 색을 섞는 단지(조사 답 A4) */
+    ac=C(sac?sac[Math.floor(rand(cx,cz)*sac.length)]:ACC[c]),st=C(sty&&sty.base||STN[c]),mix=(a,k)=>a.map(v=>v+(255-v)*k),acw=mix(ac,.3),stw=mix(st,.35);let roof=C('#a9aaa6');
   /* 벽에서 튀어나온 덩어리(기둥, 처마, 간판): 앞면과 양옆, 위아래를 만든다 */
   const Q4=(pts,y,ny,col)=>{const k=P.v(pts[0],y,pts[1],0,ny,0,0,0,col);P.v(pts[2],y,pts[3],0,ny,0,0,0,col);P.v(pts[4],y,pts[5],0,ny,0,0,0,col);P.v(pts[6],y,pts[7],0,ny,0,0,0,col);P.i.push(k,k+1,k+2,k,k+2,k+3,k,k+2,k+1,k,k+3,k+2);};
   const OUT=(e,t0,t1,y0,y1,d,cf,cs)=>{cs=cs||cf.map(v=>v*.82);const dx=(e[2]-e[0])/e[4],dz=(e[3]-e[1])/e[4],ax=e[0]+(e[2]-e[0])*t0,az=e[1]+(e[3]-e[1])*t0,bx=e[0]+(e[2]-e[0])*t1,bz=e[1]+(e[3]-e[1])*t1,fx=e[5]*d,fz=e[6]*d;
@@ -948,6 +949,10 @@ function building0(b,G){
     const q=inner(b),inP=(x,z)=>{let o=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if((p[i+1]>z)!==(p[j+1]>z)&&x<(p[j]-p[i])*(z-p[i+1])/(p[j+1]-p[i+1])+p[i])o=!o;return o;};
     const hut=(x,z,bw,bd,yaw)=>{P.box(x,h,z,bw,4.2,bd,w,yaw);P.box(x,h+4.2,z,bw+.5,.3,bd+.5,sd,yaw);P.box(x+Math.cos(yaw)*bw*.18,h+4.5,z-Math.sin(yaw)*bw*.18,bw*.4,1.5,bd*.5,C('#9aa1a6'),yaw);};
     if(q)hut(q[0],q[1],Math.min(9,mx*.35),6,q[2]);
+    /* 39판(조사 답 A2·A7·A9, 로드뷰 2026년 9월): 옥상에 뼈대만 있는 네모 틀(한 층 높이쯤). 단지 꾸미기 표의 crown:'frame'. 틀의 크기와 자리는 어림 */
+    if(q&&sty&&sty.crown==='frame'){const bw=Math.min(9,mx*.35)+2.6,bd=8.6,cs=Math.cos(q[2]),sn=Math.sin(q[2]),fc=C('#efeeea'),Y=h+5.3;
+      for(const[a,d]of[[-1,-1],[1,-1],[1,1],[-1,1]])P.box(q[0]+cs*a*bw/2+sn*d*bd/2,h,q[1]-sn*a*bw/2+cs*d*bd/2,.34,5.3,.34,fc,q[2]);
+      for(const d of[-1,1])P.box(q[0]+sn*d*bd/2,Y,q[1]+cs*d*bd/2,bw+.34,.34,.34,fc,q[2]);for(const a of[-1,1])P.box(q[0]+cs*a*bw/2,Y,q[1]-sn*a*bw/2,.34,.34,bd+.34,fc,q[2]);}
     if(slab&&a1-a0>42){const bm=(b0+b1)/2;for(const t of[.2,.8]){const qq=a0+(a1-a0)*t,x=qq*ux-bm*uz,z=qq*uz+bm*ux;if(inP(x,z)&&(!q||Math.hypot(x-q[0],z-q[1])>12))hut(x,z,6,5,-ax);}}
   }else if(b.t==='house'){
     const col=C(HOU[c]);for(const e of edges)W('house',e,0,h,3.4,3,col);
@@ -1394,8 +1399,10 @@ function scenery(scene,X){
       for(let i=0;i<P.length;i+=3){const a=P[i],b=(P[i+1]-.5)*1.1+.45,c=P[i+2],l=Math.hypot(a,b,c)||1;N.push(a/l,b/l,c/l);}
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);return g;};
     const atlas=new T.DataTexture(new Uint8Array(4),1,1);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4;atlas.magFilter=T.LinearFilter;atlas.minFilter=T.LinearMipmapLinearFilter;atlas.generateMipmaps=true;
-    const imat=()=>lodFade(GX.foliage(new T.MeshLambertMaterial({map:atlas,alphaTest:.33,side:T.DoubleSide}),true),1),
-      dmat=()=>lodFade(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:atlas,alphaTest:.33,side:T.DoubleSide}),1);
+    /* 39판: 먼 그림의 잎 가장자리 기준을 .33에서 .5로. 멀어서 그림이 줄어들면 잎 사이 빈틈이 뭉개져(반쯤 찬 곳이 모두 잎으로 그려져) 같은 나무가 정밀 모형보다 13~26% 넓게 보였다(눈높이에서 나무 한 그루만 남기고 잰 값).
+       반 넘게 찬 곳만 잎으로 그리면 넓이가 치우치지 않는다 */
+    const IA=.5,imat=()=>lodFade(GX.foliage(new T.MeshLambertMaterial({map:atlas,alphaTest:IA,side:T.DoubleSide}),true),1),
+      dmat=()=>lodFade(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:atlas,alphaTest:IA,side:T.DoubleSide}),1);
     const imp=(cap,farTier)=>{const g=ig(farTier),ai=new T.InstancedBufferAttribute(new Float32Array(cap*3),3);ai.setUsage(T.DynamicDrawUsage);g.setAttribute('aI',ai);const m=new T.InstancedMesh(g,imat(),cap);m.frustumCulled=false;m.count=0;m.castShadow=!farTier;m.receiveShadow=true;m.customDepthMaterial=dmat();m.visible=false;m.setColorAt(0,col.setRGB(1,1,1));scene.add(m);return{m,ai,n:0,cap};};
     const impN=imp(2600,false),impF=imp(6500,true);
     /* 먼 그림 굽기: 수종 모형을 빛 없이(바탕색만) 옆에서 3번, 위에서 1번 찍어 한 장에 모은다. 잎 그림이 다 읽힌 뒤에 한 번만 한다 */
