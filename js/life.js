@@ -119,7 +119,7 @@ window.Life={
         else if(pl.k==='flower'){if(b<FN)flower.setMatrixAt(b++,mt);}else if(a<GN){grass.setMatrixAt(a,mt);grass.setColorAt(a++,col.setRGB(pl.r,pl.g,pl.b));}}
       grass.count=a;flower.count=b;grass.instanceMatrix.needsUpdate=flower.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
       if(reed){reed.count=c;reed.instanceMatrix.needsUpdate=true;if(reed.instanceColor)reed.instanceColor.needsUpdate=true;}}
-    for(let i=0;i<NP;i++){const c=people[i];let vis=false;
+    for(let i=0;i<NP;i++){const c=people[i];let vis=false;const r0=c.r,d0=c.dir;
       if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=.5+Math.random()*2;spawn(c,P);}}
       if(c.r){at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(x-P.x,z-P.z);
         if(d>210)c.r=null;else{
@@ -144,7 +144,10 @@ window.Life={
             if(W.cwAt&&!(c.r&&!c.r.span&&W.spanAt&&W.spanAt(x,z)!==undefined)){const w9=(W.rawRoad(x,z)?W.cwAt(x,z):null)||(W.pairAt?W.pairAt(x,z):null);if(w9&&w9.sig)vv=Math.max(vv,Math.min(3.4,(w9.span||w9.w)/9));}
             c.s+=vv*dt*c.dir;c.ph+=dt*vv*4.2;}vis=true;c.px=x;c.pz=z;const y=HY(c.r,x,z),sw=go?Math.sin(c.ph)*.55:0,H=c.h;
           draw(i,c,x,y,z,Math.atan2(-hx,-hz),go?sw:0,H);
-          if(c.s>c.r.len||c.s<0)next(c);}}
+          if(c.s>c.r.len||c.s<0)next(c);
+          /* 39판: 같은 길에서 5초 안에 세 번 돌아서는 사람은 거둔다(다른 곳에 다시 나타난다).
+             길 끝과 찻길 사이의 짧은 토막에 나타난 사람이 1.6초마다 돌아서며 제자리를 맴돌았다(다올공원 들머리 (-35,235) 에서 찾음) */
+          if(c.r===r0&&c.dir!==d0){const t=now/1000;if(t-(c.fT||-99)<5){if((c.fN=(c.fN||0)+1)>=2){c.fN=0;c.fT=-99;c.wait=1+Math.random()*2;c.r=null;vis=false;}}else c.fN=0;if(c.r)c.fT=t;}}}
       if(!vis)hide(i);}
     for(const m of[mSkin,mHairA,mHairB,mTorso,mLimb,mPack,mBlob])m.instanceMatrix.needsUpdate=true;},
   people};

@@ -71,7 +71,8 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
     let hit=false;if(c.r.ix)for(const k of c.r.ix){k.hq=(c.r.w||7)/2+2.6;if(chk(k,(k.s-c.s)*c.dir)){hit=true;break;}}
     if(!hit&&c.nx&&c.nx.r.ix&&c.rest<30)for(const k of c.nx.r.ix){k.hq=(c.nx.r.w||7)/2+2.6;if(chk(k,c.rest+(c.nx.dir>0?k.s:c.nx.r.len-k.s)))break;}}
   /* 건널목이 아닌 곳이라도 사람이 바로 앞에 있으면 선다 */
-  {const px=P.x-c.x,pz=P.z-c.z,al=px*hx+pz*hz;if(al>0&&al<13&&Math.abs(pz*hx-px*hz)<2.6)stopAt(al-4.5,'ped');}
+  /* 39판: 높이가 다른 사람(다리 위의 차에게 다리 밑의 사람, 또는 그 반대)은 '바로 앞'이 아니다. 전에는 다리 밑을 걷는 주인공 때문에 다리 위의 차가 섰다 */
+  {const px=P.x-c.x,pz=P.z-c.z,al=px*hx+pz*hz;if(al>0&&al<13&&Math.abs(pz*hx-px*hz)<2.6&&!(P.y!==undefined&&Math.abs(P.y-W.hillAt(c.x,c.z))>2.2))stopAt(al-4.5,'ped');}
   c.why=why;return v;}
 window.Cars={
   init(scene,w){W=w;list=W.roads.filter(r=>r.k>=1&&r.k<=3&&r.p.length>=4);   /* 다리도 땅 높이로 놓여 있어 그대로 달린다 */
