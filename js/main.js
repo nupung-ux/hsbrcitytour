@@ -192,7 +192,10 @@ function step(dt){
        sp: 그 자리 다리 바닥의 높이(다리 위가 아니면 undefined). 밑에 있다 = 내 높이가 다리 바닥보다 1.2m 넘게 낮다.
        밑에서는 머리가 닿는 곳(높이 SPC.clear 미만)과 다릿발, 물로는 못 가고, 위에서는 다리 가장자리(난간) 밖으로 못 나간다. 옆 비탈에서 다리 위로 바로 올라서지도 못한다 */
     const sp0=W.spanAt?W.spanAt(P.x,P.z):undefined,low0=sp0!==undefined&&P.y<sp0-1.2;
-    const B0=(x,z)=>W.blocked(x,z)||(!in0&&W.onRoad(x,z))||red(x,z);
+    /* 39판: 나무 데크와 계단은 끝에서만 드나든다. 옆에서 올라서거나 뛰어내리면 높이가 한 번에(많게는 1.9m) 바뀌어 몸이 튀었다.
+       데크 위이거나 데크로 가는 걸음에서, 딛을 자리의 높이가 지금 선 자리와 0.7m 넘게 다르면 막는다(난간이 있는 옆면) */
+    const dkB=W.deckAt?(x,z)=>(W.deckAt(x,z)!==undefined||W.deckAt(P.x,P.z)!==undefined)&&Math.abs(W.groundAt(x,z)-W.groundAt(P.x,P.z))>.7:()=>false;
+    const B0=(x,z)=>W.blocked(x,z)||(!in0&&W.onRoad(x,z))||red(x,z)||dkB(x,z);
     const B=W.spanAt&&W.SPANS.length?(x,z)=>{const sp=W.spanAt(x,z);
       if(sp!==undefined){if(P.y<sp-1.2)return sp-W.groundAt(x,z)<W.SPC.clear||W.pierAt(x,z)||W.wetLow(x,z)||W.blocked(x,z);      /* 다리 밑으로 */
         if(sp0===undefined&&Math.abs(P.y-sp)>.6)return true;}                                                              /* 옆 비탈에서 다리 위로는 못 올라선다 */

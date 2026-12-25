@@ -133,6 +133,23 @@ if(SPANS.length){const ends=[];for(const S of SPANS){const p=S.r.p;ends.push([p[
   if(APR.length){APB=[1e9,1e9,-1e9,-1e9];for(const S of APR){APB[0]=Math.min(APB[0],S.b[0]);APB[1]=Math.min(APB[1],S.b[1]);APB[2]=Math.max(APB[2],S.b[2]);APB[3]=Math.max(APB[3],S.b[3]);}}}
 const inApr=(x,z)=>{if(!APB||x<APB[0]||x>APB[2]||z<APB[1]||z>APB[3])return false;for(const S of APR){if(x<S.b[0]||x>S.b[2]||z<S.b[1]||z>S.b[3])continue;const p=S.p;
     for(let i=0;i+3<p.length;i+=2){const u=p[i+2]-p[i],v=p[i+3]-p[i+1],l=Math.hypot(u,v)||1,t=((x-p[i])*u+(z-p[i+1])*v)/l,o=((z-p[i+1])*u-(x-p[i])*v)/l;if(t>=-1&&t<=l+.3&&o>=-S.L&&o<=S.R)return true;}}return false;};
+/* 39판: 다리 들머리 띠의 가장자리를 비탈로 잇는다. 전에는 띠 안은 파기 전 높이, 띠 밖은 판 높이라서 가장자리에서 땅이 한 번에(많게는 1.9m) 바뀌었다.
+   풀밭에서 길 끝으로 걸어 들어가면 몸이 튀어 올랐고, 5m 풀밭 조각은 그 턱을 따라가지 못해 땅과 어긋났다(38판 검증에 남은 17조각).
+   띠 밖 APBL m 까지(다리 쪽 끝에서는 APBE m 까지) 무게를 1 → 0 으로 줄인다. 그 둘레의 바닥 조각은 APF m 까지 잘게 자른다(aprNear, refPoly) */
+const APBL=3,APBE=2.5,APF=.625,apS=t=>t>=1?1:t<=0?0:t*t*(3-2*t);      /* apS: 꺾이는 데 없이 부드럽게 줄어드는 무게 */
+const aprW=(x,z)=>{if(!APB||x<APB[0]-APBL||x>APB[2]+APBL||z<APB[1]-APBL||z>APB[3]+APBL)return 0;let w=0;
+  for(const S of APR){if(x<S.b[0]-APBL||x>S.b[2]+APBL||z<S.b[1]-APBL||z>S.b[3]+APBL)continue;const p=S.p,last=p.length-4;
+    for(let i=0;i+3<p.length;i+=2){const u=p[i+2]-p[i],v=p[i+3]-p[i+1],l=Math.hypot(u,v)||1,t=((x-p[i])*u+(z-p[i+1])*v)/l,o=((z-p[i+1])*u-(x-p[i])*v)/l;
+      const wo=o<-S.L?1-(-S.L-o)/APBL:o>S.R?1-(o-S.R)/APBL:1;if(wo<=0)continue;
+      const wt=t<-1?1-(-1-t)/(i?APBL:APBE):t>l+.3?1-(t-l-.3)/APBL:1;if(wt<=0)continue;const q=apS(wo)*apS(wt);if(q>w){w=q;if(w>=1)return 1;}}}
+  return w;};
+/* 조각이 그 비탈(무게가 0과 1 사이인 곳)에 걸쳐 있는가. 큰 조각은 상자만 보고, 5m 이하 조각은 꼭짓점·변의 가운데·한가운데의 무게를 본다 */
+const aprNear=(poly,x0,z0,x1,z1)=>{if(!APB||x1<APB[0]-APBL||x0>APB[2]+APBL||z1<APB[1]-APBL||z0>APB[3]+APBL)return false;
+  let hit=false;for(const S of APR){if(x1<S.b[0]-APBL||x0>S.b[2]+APBL||z1<S.b[1]-APBL||z0>S.b[3]+APBL)continue;hit=true;break;}if(!hit)return false;
+  if(x1-x0>5.01||z1-z0>5.01)return true;
+  let a=0,b=0,cx=0,cz=0;const n=poly.length;for(let i=0;i<n;i++){const p=poly[i],q=poly[(i+1)%n];cx+=p[0];cz+=p[2];
+    let w=aprW(p[0],p[2]);if(w<=0)a++;else if(w>=1)b++;else return true;w=aprW((p[0]+q[0])/2,(p[2]+q[2])/2);if(w<=0)a++;else if(w>=1)b++;else return true;}
+  const w=aprW(cx/n,cz/n);if(w>0&&w<1)return true;if(w<=0)a++;else b++;return a>0&&b>0;};
 /* 다리 가장자리(난간 자리): 위에서는 넘어가지 못한다. 밑이 0.6m 넘게 빈 곳에만 둔다. 다른 다리와 맞닿은 쪽은 뺀다 */
 for(const S of SPANS){const p=S.r.p;for(let i=0;i+3<p.length;i+=2){const a=p[i],b=p[i+1],l=Math.hypot(p[i+2]-a,p[i+3]-b);if(l<.3)continue;const ux=(p[i+2]-a)/l,uz=(p[i+3]-b)/l,n=Math.max(1,Math.round(l/2.5));
     for(const sd of[-1,1]){const o=sd<0?-S.L:S.R;for(let k=0;k<n;k++){const d0=l*k/n,d1=l*(k+1)/n,x0=a+ux*d0-uz*o,z0=b+uz*d0+ux*o,x1=a+ux*d1-uz*o,z1=b+uz*d1+ux*o,mx=(x0+x1)/2,mz=(z0+z1)/2;
@@ -155,7 +172,7 @@ const fineAt=(x,z)=>{const u=(x-DX)/FS,v=(z-DX)/FS;if(u<0||v<0||u>=FN-1||v>=FN-1
   return fx+fz<=1?a+(b-a)*fx+(c-a)*fz:d+(c-d)*(1-fx)+(b-d)*(1-fz);};
 let PLAT=null;      /* 36판: 축대 위(터 높이로 평평한 자리)인가. 아래 '축대' 참고 */
 let deckAt=()=>undefined;      /* 37판: 나무 데크 길 위인가(그 자리의 데크 높이). 아래 '나무 데크' 참고 */
-const hillB=(x,z)=>rawHill(x,z)+fineAt(x,z),hillG=APR.length?(x,z)=>rawHill(x,z)+fineAt(x,z)+(inApr(x,z)?GRADE.cut(x,z):0):hillB,groundAt=(x,z)=>{{const v=deckAt(x,z);if(v!==undefined)return v;}if(PLAT){const v=PLAT(x,z);if(v!==undefined)return v;}return hillG(x,z);},
+const hillB=(x,z)=>rawHill(x,z)+fineAt(x,z),hillG=APR.length?(x,z)=>{const w=aprW(x,z);return rawHill(x,z)+fineAt(x,z)+(w>0?w*GRADE.cut(x,z):0);}:hillB,groundAt=(x,z)=>{{const v=deckAt(x,z);if(v!==undefined)return v;}if(PLAT){const v=PLAT(x,z);if(v!==undefined)return v;}return hillG(x,z);},
   hillAt=SPANS.length?(x,z)=>{const v=spanAt(x,z);return v!==undefined?v:groundAt(x,z);}:groundAt;      /* 38판(3차): 다리 위에서는 다리 바닥의 높이 */
 /* 38판(5차): 놀이터의 작은 탄성 언덕(D.smounds: [x, z, 반지름, 높이, 색]). 5m 격자보다 작아서 땅 높이 자료에 넣지 않고 식으로 더한다.
    사람(World.hillAt)과 놀이터 그림만 이 높이를 쓰고, 땅 그물은 평평한 그대로다(그 위에 둥근 언덕 모양을 덮어 그린다) */
@@ -299,6 +316,7 @@ function flatOver(poly){if(!HG){HG=new Float32Array(FN*FN);HG.fill(NaN);}
   {let d=null;for(let i=0,n=poly.length;i<n;i++){const a=poly[i],b=poly[(i+1)%n];if(Math.abs(a[0]-b[0])<1e-7&&Math.abs(a[2]-b[2])<1e-7){if(!d)d=poly.slice(0,i);}else if(d)d.push(a);}
     if(d){if(d.length<3)return true;poly=d;}}
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of poly){if(v[0]<x0)x0=v[0];if(v[0]>x1)x1=v[0];if(v[2]<z0)z0=v[2];if(v[2]>z1)z1=v[2];}
+  if(APR.length&&aprNear(poly,x0,z0,x1,z1))return false;      /* 39판: 다리 들머리의 비탈에 걸친 조각 */
   const i0=Math.floor((x0-DX+1e-4)/FS),i1=Math.ceil((x1-DX-1e-4)/FS),j0=Math.floor((z0-DX+1e-4)/FS),j1=Math.ceil((z1-DX-1e-4)/FS);if(i0<0||j0<0||i1>=FN||j1>=FN||i1<=i0||j1<=j0)return true;
   let any=false;for(let j=j0;j<=j1&&!any;j++){const r=j*FN;for(let i=i0;i<=i1;i++)if(FD[r+i]){any=true;break;}}if(!any)return true;
   /* 조각의 평면: 가장 넓게 벌어진 세 꼭짓점으로 */
@@ -351,7 +369,9 @@ function spanDrape(G,dy){const P=G.p,U=G.u,Cc=G.c,I=G.i,np=[],nu=[],nc=[],ni=[];
 /* 35판: 넓은 바닥은 처음에는 성긴 모양(20m까지만 자른 것)만 만들고, 잘게 자른 모양은 가까이 간 칸만 그때 만든다(시작이 빨라지고 메모리를 덜 쓴다).
    칸마다: 평평한 조각(더 자를 필요 없음)을 앞에, 꺾이는 조각(성긴 모양)을 뒤에 둔다. 꺾이는 조각은 따로 적어 두었다가 나중에 5m까지 자른다 */
 const FAM=[v=>v[0],v=>v[2],v=>v[0]+v[2]],lerpV=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t,a[4]+(b[4]-a[4])*t,a[5]+(b[5]-a[5])*t,a[6]+(b[6]-a[6])*t,a[7]+(b[7]-a[7])*t,a[8]+(b[8]-a[8])*t];
-function refPoly(poly,s,stop,out,known){if(!known&&flatOver(poly)){poly.fl=1;out.push(poly);return;}if(s<=stop){poly.s=s;out.push(poly);return;}
+function refPoly(poly,s,stop,out,known){if(!known&&flatOver(poly)){poly.fl=1;out.push(poly);return;}
+  if(s<=stop){let more=false;if(stop===FS&&s>APF&&APR.length){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of poly){if(v[0]<x0)x0=v[0];if(v[0]>x1)x1=v[0];if(v[2]<z0)z0=v[2];if(v[2]>z1)z1=v[2];}more=aprNear(poly,x0,z0,x1,z1);}      /* 39판 */
+    if(!more){poly.s=s;out.push(poly);return;}}
   const h=s/2;let ps=[poly];for(let f=0;f<3;f++){const fn=FAM[f],nx=[];for(const q of ps){let lo=1e9,hi=-1e9;for(const v of q){const t=fn(v);if(t<lo)lo=t;if(t>hi)hi=t;}
       let rest=q;for(let k=Math.ceil((lo+1e-5)/h);k<=Math.floor((hi-1e-5)/h)&&rest.length>2;k++){const c=k*h,A=[],B=[];for(let i=0;i<rest.length;i++){const p0=rest[i],p1=rest[(i+1)%rest.length],d0=fn(p0)-c,d1=fn(p1)-c;if(d0<=0)A.push(p0);if(d0>=0)B.push(p0);if((d0<0&&d1>0)||(d0>0&&d1<0)){const m=lerpV(p0,p1,d0/(d0-d1));A.push(m);B.push(m);}}
         if(A.length>2)nx.push(A);rest=B;}
@@ -1511,5 +1531,5 @@ atRail=(x,z)=>{const k=rkey(x,z),l=railG.get(k),m=wallG.get(k);if(l)for(const q 
 function onRoad(x,z){return rawRoad(x,z)&&!crossing(x,z);}
 
 const LMAPI={T,C,rand,hillAt,segD,roads,tex,scene:null,clear:CLEAR};
-window.World={SPANS,SRAIL,PIERS,SPC,spanAt,preAt,groundAt,inSpan,spanRail,pierAt,wetLow,WALLS,wallSplit,CW,cwById,cwAt,pairAt,inClear,lowAt,deckAt:(x,z)=>deckAt(x,z),DECKS,CULV,hillG,LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,crossing,onRoad,nearCross,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt:SMB.length?(x,z)=>hillAt(x,z)+moundAt(x,z):hillAt,moundAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
+window.World={SPANS,SRAIL,PIERS,SPC,spanAt,preAt,groundAt,inSpan,APR,aprW,spanRail,pierAt,wetLow,WALLS,wallSplit,CW,cwById,cwAt,pairAt,inClear,lowAt,deckAt:(x,z)=>deckAt(x,z),DECKS,CULV,hillG,LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,crossing,onRoad,nearCross,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt:SMB.length?(x,z)=>hillAt(x,z)+moundAt(x,z):hillAt,moundAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
 })();
