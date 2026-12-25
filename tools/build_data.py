@@ -182,7 +182,18 @@ G['plaza']+=polys(PP2([(555,135),(640,130),(795,160),(795,185),(650,175),(630,20
 G['plaza']+=polys(PP2([(1000,215),(1040,195),(1090,205),(1085,300),(1030,330),(1000,380),(985,370),(1010,300),(1010,240)]).buffer(0))
 ADV=Polygon(smooth([PX2(u,v) for u,v in [(450,520),(465,490),(500,478),(540,485),(570,515),(577,560),(570,600),(540,622),(495,622),(460,605),(445,565)]]))
 G['rubber2'].append(ADV)
-G['sand']+=[_af.scale(ADV,.62,.62)]
+# 39.2판(선생님 말씀: "크루아상 모양의 언덕에 미끄럼틀 많다는 곳은 여기야", 모험놀이터 게임 화면): 모험놀이터의 모래 언덕은 한가운데의 둥근 덩어리가 아니라
+# 서쪽이 열린 초승달(크루아상) 등성이다. 등성이의 자리는 data/overrides/terrain.json 의 mounds: adventure-hill.croissant 에 적고 여기서 모래 바닥과 놀이대 자리를 만든다
+_CRO=next(q for q in _ov('terrain.json')['mounds'] if q['id']=='adventure-hill')['croissant']
+_ccx,_ccz=_CRO['bowl_center'];_cR=_CRO['ridge_radius_m']
+def CRP(deg,r=None):      # 가운데에서 잰 각도(동쪽 0, 남쪽으로 +)와 거리로 자리를 구한다
+    r=_cR if r is None else r;return (_ccx+r*math.cos(math.radians(deg)),_ccz+r*math.sin(math.radians(deg)))
+def CRY(deg,inward=True):      # 그 각도에서 가운데 쪽(또는 등성이를 따라 남쪽으로 도는 쪽)을 보는 놀이기구 방향
+    d=(-math.cos(math.radians(deg)),-math.sin(math.radians(deg))) if inward else (-math.sin(math.radians(deg)),math.cos(math.radians(deg)))
+    return round(math.degrees(math.atan2(-d[1],d[0])),1)
+_cw0,_cw1=_CRO['sand_half_width_m'];_cn=48
+CROSAND=unary_union([Point(CRP(_CRO['from_deg']+(_CRO['to_deg']-_CRO['from_deg'])*i_/_cn)).buffer(_cw0+(_cw1-_cw0)*math.sin(math.pi*i_/_cn),8) for i_ in range(_cn+1)]).intersection(_af.scale(ADV,.95,.95)).simplify(.25)
+G['sand']+=polys(CROSAND)
 WAVE=Polygon(smooth([PX2(u,v) for u,v in [(245,425),(300,420),(360,440),(400,480),(430,520),(440,560),(400,575),(340,570),(320,530),(300,490),(260,460)]],2))
 G['sand'].append(WAVE)
 _wl=LineString([PX2(u,v) for u,v in [(258,437),(320,447),(372,482),(405,530),(420,562)]])
@@ -192,21 +203,26 @@ G['rubber2']+=polys(LineString([PX2(u,v) for u,v in [(258,437),(320,447),(372,48
 # 북서쪽 작은 섬의 원뿔 기구(24), 서쪽 가장자리의 세모 그늘막(25). 전에 항공사진만 보고 놓았던 놀이대·그네는 뺐다. 자리는 어림.
 # 굽은 모래 언덕은 땅 높이를 바꿔야 해서 만들지 못했다(평평한 모래 바닥 그대로)
 EXTRA['toys']+=[[t]+[round(c,1) for c in PX2(u,v)]+[0] for t,u,v in [(3,565,215),(3,578,360)]]
-TOYS2=[[22,-563,528.5,0],[23,-547.5,534,20],[24,-575.5,515,0],[25,-583.2,531,0]]+TOYS2
+# 39.2판: 망루 무리(22)는 북동쪽 봉우리 위에 등성이를 따라 놓고, 줄타기(23)는 서쪽 열린 자리로 옮겼다(자리는 어림)
+TOYS2=[[22]+[round(c,1) for c in CRP(-26.5)]+[CRY(-26.5,False)],[23,-580.5,523.5,80],[24,-575.5,515,0],[25,-583.2,531,0]]+TOYS2
 # 38판(5차, 선생님 사진 9장): 검은 기둥 위 짙은 청록 고리 그늘(46) 여섯, 연두 통나무 세모 탑 둘을 잇는 밧줄 그물다리(47, 큰 언덕과 작은 언덕 사이 골 위),
 # 언덕을 오르는 나무 널 길(48). 옆 모래밭에는 짙은 붉은 테두리. 숲 가장자리에 황톳길과 황토 체험장(50), 발 씻는 곳(49).
 # 종류와 색은 사진대로, 자리는 모두 어림(황톳길·체험장·발 씻는 곳은 사진에 숲 비탈 바로 옆으로 보여 놀이터 남서쪽 숲 가장자리에 두었다)
-TOYS2+=[[46,-573.5,527,0],[46,-566.5,524.3,0],[46,-558,522.5,0],[46,-552.5,529.5,0],[46,-568,535.5,0],[46,-559.5,533.2,0],[47,-563.8,539.2,-59],[48,-549.5,527,180],
-  [50,-624.5,544,-27],[49,-613.5,549.6,-27]]
+# 39.2판: 고리 그늘(46)은 등성이 바깥 비탈과 서쪽 열린 자리에, 그물다리(47)는 두 봉우리 사이 골 위에 등성이를 따라, 나무 널 길(48)은 남쪽 봉우리로 오르는 바깥 비탈에 놓았다.
+# 미끄럼틀 여덟(62)은 등성이에서 가운데(청록 바닥)를 향해 내려간다(선생님 말씀: 미끄럼틀이 굉장히 많고 가운데 쪽을 향해 내려간다. 수와 자리는 어림)
+TOYS2+=[[46]+[round(c,1) for c in CRP(a_,r_)]+[0] for a_,r_ in ((-72,19),(-28,20.5),(18,19.5),(76,19),(96,18.5))]+[[46,-576.5,529,0]]
+TOYS2+=[[47]+[round(c,1) for c in CRP(18)]+[CRY(18,False)],[48]+[round(c,1) for c in CRP(58,19.2)]+[CRY(58)],[50,-624.5,544,-27],[49,-613.5,549.6,-27]]
+TOYS2+=[[62]+[round(c,1) for c in CRP(a_,_cR-1.2)]+[CRY(a_)] for a_ in _CRO['slides_deg']]
 G['rubberM']+=polys(WAVE.exterior.buffer(.32))
 _clc,_cls=math.cos(math.radians(-27)),math.sin(math.radians(-27))
 G['clay']+=[LineString([(-664,530),(-644.1,539),(-609.1,557),(-578,563.5)]).buffer(1.2),Polygon([(-624.5+u_*_clc+v_*_cls,544-u_*_cls+v_*_clc) for u_,v_ in [(-5,-2.2),(5,-2.2),(5,2.2),(-5,2.2)]])]
 G['plaza'].append(Point(-613.5,549.6).buffer(4.6,4))
 G['sand'].append(Point(-575.5,515).buffer(2.7,6))
 # 38판(3차, E4): 따로 떨어진 작은 둥근 언덕(모래빛 바닥). 자리는 어림(terrain.json 의 mounds 셋째 항목과 같은 자리)
-G['sand'].append(Point(-561,544).buffer(5.4,8))
-_ring=_af.scale(ADV,.83,.83).exterior
-G['sand']+=[Point(q.x,q.y).buffer(.75,4) for q in [_ring.interpolate((k+.5)/18,normalized=True) for k in range(18)] if Point(q.x,q.y).distance(Point(-575.5,515))>5]
+# 39.2판: 작은 언덕은 서쪽 열린 자리의 남쪽으로 옮겼다(mounds 의 마지막 항목과 같은 자리. 전의 자리는 초승달 등성이가 지난다)
+G['sand'].append(Point(-579.5,535.5).buffer(3.6,8))
+_ring=_af.scale(ADV,.9,.9).exterior
+G['sand']+=[Point(q.x,q.y).buffer(.75,4) for q in [_ring.interpolate((k+.5)/22,normalized=True) for k in range(22)] if Point(q.x,q.y).distance(Point(-575.5,515))>5 and Point(q.x,q.y).distance(CROSAND)>1.6 and Point(q.x,q.y).distance(Point(-579.5,535.5))>5.2]
 # 물놀이터: 서쪽 가운데의 배 모양 조합놀이대(20)와 남서쪽 포장 위 둥근 바닥분수(21). 자리는 어림
 TOYS2=[[20,38.6,358.6,15],[21,22,374,0]]+TOYS2
 # 38판(5차, 선생님 사진 6장): 배 모양 놀이대를 사진대로 다시 그렸다(playsets.js 의 20). 지붕 달린 흔들 의자(42)를 서쪽 가장자리 둘·북동쪽 가장자리 둘,
@@ -223,14 +239,13 @@ G['isle']+=[q for q in [_af.scale(Point(x_,z_).buffer(3.2),1.8,1).intersection(u
 # 소용돌이 가운데에서 서쪽으로 뻗은 나무 데크 길: 39.1판부터 높은 데크 다리(data/overrides/terrain.json 의 decks: daol-snail-deck)로 바꿨다.
 # 전에는 땅에 붙은 납작한 판과 전망대로 그렸다
 # 39.1판(선생님이 주신 하늘 사진 4장, 사진은 저장소에 넣지 않음): 달팽이 언덕(terrain.json 의 mounds: daol-snail-hill) 꼭대기의 둥근 모래빛 바닥과 고리 조형물(61),
-# 크루아상(초승달) 언덕(mounds: daol-croissant-hill) 안쪽 비탈의 미끄럼틀 여섯(62, 등성이에서 안쪽 가운데를 향해 내려감), 바깥 가장자리의 색 그림 벽(63),
-# 안쪽 가운데의 둥근 모래 자리. 미끄럼틀의 수·자리·색과 벽의 길이는 어림(사진이 작아 하나하나 보이지 않는다. 선생님 말씀: 미끄럼틀이 굉장히 많고 가운데 쪽을 향해 내려간다)
+# 물결 띠 바닥 바깥 가장자리의 색 그림 벽(63), 안쪽 가운데의 둥근 모래 자리. 벽의 길이는 어림.
+# 39.2판: 39.1판에서는 이 물결 띠 바닥을 '크루아상 언덕'으로 잘못 알고 땅을 올리고 미끄럼틀 여섯을 놓았다. 선생님이 크루아상 언덕은 모험놀이터라고 알려 주셔서
+# 여기의 언덕과 미끄럼틀은 없앴다(언덕은 terrain.json 에서 지움). 색 그림 벽과 둥근 모래 자리는 하늘 사진의 이 자리에서 본 것이라 남겼다
 G['sand'].append(Point(-586,461.8).buffer(5.4,10))
 TOYS2+=[[61,-586,458.2,0]]
 _cc=(-636,524)
 G['sand'].append(_af.rotate(_af.scale(Point(_cc).buffer(1,12),8,5),58))
-for _t in (.12,.27,.42,.57,.72,.87):
-    _p=_wl.interpolate(_t,normalized=True);TOYS2+=[[62,round(_p.x,1),round(_p.y,1),round(math.degrees(math.atan2(-(_cc[1]-_p.y),_cc[0]-_p.x)),1)]]
 _wo=max((_wl.offset_curve(o_) for o_ in (6.2,-6.2)),key=lambda q:q.distance(Point(_cc)))
 if _wo.coords[0][0]>_wo.coords[-1][0]: _wo=LineString(list(_wo.coords)[::-1])
 _d=3.0
@@ -354,6 +369,16 @@ for r in _ow:   # 조사한 화단 폭보다 두 길 사이가 좁으면 길을 
             if o.geom_type=='LineString' and len(o.coords)>1:
                 if Point(o.coords[0]).distance(Point(r['L'].coords[0]))>Point(o.coords[-1]).distance(Point(r['L'].coords[0])): o=LineString(list(o.coords)[::-1])
                 r['Ls']=o;r['L']=o;r['gap']=need
+# 39.2판: 동네 구역(data/overrides/buildings.json 의 districts). 구역 안 골목길(가운데 점이 구역 안에 든 residential 길)에는 가로수를 심지 않는다
+# (선생님이 주신 로드뷰 화면: 상가주택 골목에는 가로수가 없다). 따로 보정한 길은 건드리지 않는다
+_DIST=[dict(q,P=Polygon(q['poly'])) for q in _ov('buildings.json').get('districts',[])]
+for q in _DIST:
+    if not q.get('alley_tree_type'): continue
+    _n=0
+    for r in roads:
+        if r['ov'] is None and r['L'] is not None and r['k'] in('residential','unclassified','living_street') and q['P'].contains(r['L'].interpolate(.5,normalized=True)):
+            r['ov']={'id':'district:'+q['id'],'tree_type':q['alley_tree_type']};_n+=1
+    print('  구역',q['id'],'골목길',_n)
 def _cls(r):
     if r['one'] and r['k'] in('primary','secondary'): return RDEF.get('secondary_oneway',{})
     if r['k']=='tertiary': return RDEF.get('tertiary',{})
@@ -592,14 +617,31 @@ for q in _OVB.get('add',[]):
     p=Polygon(pts);i_='add:'+q['id']
     B.append(dict(id=i_,k=q.get('kind','comm'),sn=None,blue=False,p=p,c=p.representative_point(),comp=None,n=q.get('name'),lv=None,H=q['height_m'],est=True,bt='yes'))
     if q.get('look'): _LMX[i_]=q['look'];_BOPT[i_]=q.get('opts',{})
+# 39.2판(선생님 말씀: "빨간부분 안쪽에 있는 건물들은 다 이런 식의 건물이야 1층에 상가 그 위는 원룸이나 투룸"): 구역(districts) 안의 건물을 한 가지 모습으로 바꾼다.
+# look 'shophouse' = 3~4층 상가주택. 층수와 겉모습 갈래(opts.sh, js/world.js 가 그린다)는 건물마다 정해진 값으로 고른다(어림). 따로 짓는 건물(look)과 학교·공원 건물은 빼고, set 으로 다시 고칠 수 있다
+_LMO={o['osm_way'] for o in OVL.get('items',[])}
+for q in _DIST:
+    if q.get('look')!='shophouse': continue
+    _n=0
+    for b in B:
+        if b['id'] in _LMX or b['id'] in _LMO or b['k'] in('park','school','mine','green') or not q['P'].contains(b['c']): continue
+        r_=h32(('dist',b['id']));fl=q['floors'][r_%len(q['floors'])] if b['p'].area<q.get('big_area_m2',400) else max(q['floors'])
+        b['k']='comm';b['lv']=None;b['H']=q['ground_floor_m']+q['upper_floor_m']*(fl-1)+q['crown_m'];b['est']=True;b['dist']=q['id']
+        _BOPT[b['id']]={'sh':1+(r_//7)%q.get('variants',6)};_n+=1
+    print('  구역',q['id'],'건물',_n)
 for q in _OVB.get('set',[]):
     pt=Point(q['near']);c_=[b for b in B if b['p'].distance(pt)<q.get('radius_m',6)]
     if not c_: print('  건물 보정: 건물을 찾지 못함',q['id']);continue
     b=min(c_,key=lambda b:b['p'].distance(pt))
     if 'name' in q: b['n']=q['name']
     if 'height_m' in q: b['H']=q['height_m'];b['lv']=None
+    if 'kind' in q: b['k']=q['kind']      # 39.2판: 건물 종류도 고칠 수 있다
     if q.get('look'): _LMX[b['id']]=q['look'];_BOPT[b['id']]=q.get('opts',{})
-    if q.get('opts') and not q.get('look'): _BOPT[b['id']]=q['opts']
+    if q.get('opts') and not q.get('look'): _BOPT[b['id']]={**_BOPT.get(b['id'],{}),**q['opts']}      # 39.2판: 구역이 붙인 값에 덧쓴다
+# 39.2판: 구역의 건물 둘레 바닥(ground). 지도 자료에는 이 동네의 땅 쓰임이 없어 온통 잔디색 바탕이었다. 건물에서 (ground_reach_m - 8)m 안쪽과 건물 사이 빈 자리를 포장 바닥으로 칠한다(공원·물은 그 위에 그대로 칠해진다)
+for q in _DIST:
+    _db=[b['p'] for b in B if b.get('dist')==q['id']]
+    if q.get('ground') and _db: G[q['ground']]+=polys(unary_union([p.buffer(q.get('ground_reach_m',22)) for p in _db]).buffer(-8).intersection(q['P']).simplify(.4))
 print('손으로 더한 건물',len(_OVB.get('add',[])),'고친 건물',len(_OVB.get('set',[])))
 _CFL=sorted(_ov('commercial.json').get('floors_when_unknown',[]),key=lambda q:-q['min_area_m2']);_NCF=[0]
 known=[b for b in B if b['k']=='apt' and b['lv']]
@@ -934,6 +976,9 @@ if _GD:
     for k_,t_ in(('shrubs',51),('bollards',52)):
         for x_,z_ in _GD.get(k_,[]): EXTRA['toys'].append([t_,x_,z_,0])
 print('학교 둘레: 돌담 발치 길',round(_BAND.area),'모퉁이',round(_CORN.area),'들머리 앞',round(_FORE.area),'풀 띠',round(_STRIP.area),'나무',len(_SCHTREE),'들머리',SIDEGATE)
+# 39.2판: 손으로 심는 나무(data/overrides/buildings.json 의 trees: 나무 유형과 자리). 우체국 옆 인도의 소나무 줄처럼 사진으로 본 것만 적는다
+for q in _OVB.get('trees',[]):
+    for x_,z_ in q['at']: STT[TTN.index(q['type']) if q['type'] in TTN else 0].add((round(x_),round(z_)))
 ST_=sorted(set().union(*STT.values())) if STT else []
 STREET=[]
 for ti in sorted(STT):

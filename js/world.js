@@ -483,6 +483,13 @@ function textures(){return{
     if((i*3+j)%5===0){g.fillStyle=['#eab54a','#7fb27a','#e08a5b'][(i+j)%3];g.fillRect(5,b-42,a-10,30);}});}),
   mine:tex(512,512,(g,w,h)=>{g.fillStyle='#b3aea8';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=8)for(let x=0;x<w;x+=22){const r=rand(x,y);g.fillStyle=r>.6?'#aaa49d':r>.3?'#bdb8b1':'#b1aba4';g.fillRect(x+(y/8%2)*11,y,21,7);}
     cells(g,w,h,4,4,(a,b,i,j,r)=>{glass(g,8,22,a-16,b-62,r);g.fillStyle='#f4f4f2';g.fillRect(a*.33,22,4,b-62);g.fillRect(a*.66,22,4,b-62);g.strokeStyle='#e9e9e6';g.lineWidth=4;g.strokeRect(8,22,a-16,b-62);if((i+2*j)%4===1){g.fillStyle=['#e7b13e','#6fa971','#d97b4a','#5b93bd'][j];g.fillRect(a*.7,22,a*.3-10,b-62);}});}),
+  /* 39.2판: 상가주택(1층 가게 + 위는 원룸·투룸) 위층 벽. 한 칸에 창 하나: 짙은 틀의 두 짝 창, 칸 몇은 좁은 창, 몇은 작은 검은 난간. 벽 색은 건물마다 곱한다.
+     선생님이 주신 로드뷰 화면(2026년 6월 촬영분)의 모습을 따랐다. 창의 크기와 자리는 어림 */
+  shh:texH((g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='rgba(0,0,0,.055)';for(let y=0;y<h;y+=16)g.fillRect(0,y,w,1.5);for(let x=0;x<w;x+=32)g.fillRect(x,0,1.2,h);
+    cells(g,w,h,4,4,(a,b,i,j,r)=>{const k=(i+j*3)%8,ww=a*(k%3!==1?.5:.3),x=(a-ww)/2+(k%2?a*.07:-a*.05),y0=b*.2,hh=b*(k===5?.3:.5);
+      g.fillStyle='#3b4046';g.fillRect(x-4,y0-4,ww+8,hh+8);glass(g,x,y0,ww,hh,r);g.fillStyle='#3b4046';g.fillRect(x+ww/2-1.5,y0,3,hh);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x-6,y0+hh+4,ww+12,3);
+      if(k%4===0||k===3){g.strokeStyle='#1f2226';g.lineWidth=2;const ry=y0+hh*.5,rh=hh*.5+6;g.strokeRect(x-6,ry,ww+12,rh);for(let q=x;q<x+ww+6;q+=7){g.beginPath();g.moveTo(q,ry);g.lineTo(q,ry+rh);g.stroke();}}
+      g.fillStyle='rgba(0,0,0,.1)';g.fillRect(0,b-3,a,3);});}),
   house:texH((g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='rgba(0,0,0,.05)';for(let y=0;y<h;y+=8)g.fillRect(0,y,w,1.5);cells(g,w,h,4,4,(a,b,i,j,r)=>{if((i+j)%4===3)return;const s=i%2?.36:.58,x=a*(1-s)/2;glass(g,x,34,a*s,b-72,r);g.strokeStyle='#f6f6f4';g.lineWidth=5;g.strokeRect(x,34,a*s,b-72);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x-4,b-36,a*s+8,4);});}),
   solar:tex(128,128,(g,w,h)=>{g.fillStyle='#39414b';g.fillRect(0,0,w,h);for(let j=0;j<2;j++)for(let i=0;i<2;i++){const q=g.createLinearGradient(0,j*64,64,j*64+64);q.addColorStop(0,'#3d5f95');q.addColorStop(1,'#24406e');g.fillStyle=q;g.fillRect(i*64+4,j*64+4,56,56);g.strokeStyle='rgba(190,210,235,.5)';g.lineWidth=1;for(let k=1;k<4;k++){g.beginPath();g.moveTo(i*64+4+k*14,j*64+4);g.lineTo(i*64+4+k*14,j*64+60);g.stroke();}g.beginPath();g.moveTo(i*64+4,j*64+32);g.lineTo(i*64+60,j*64+32);g.stroke();}}),
   indus:tex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=16){g.fillStyle='rgba(0,0,0,.1)';g.fillRect(x,0,3,h);g.fillStyle='rgba(0,0,0,.04)';g.fillRect(x+3,0,5,h);}glass(g,24,34,86,34,.6);glass(g,146,34,86,34,.2);}),
@@ -499,7 +506,7 @@ const GC={indus:'#b4b1a9',comm:'#bdb8ad',resi:'#73905a',farm:'#a59a5c',dirt:'#b0
 function build(scene,ani,onStep){
   maxAni=ani;const X=textures(),mats={},chunks=[];LMAPI.scene=scene;
   const lam=(m,o={})=>new T.MeshLambertMaterial(Object.assign({map:m||null,vertexColors:true},o));
-  for(const k of['glassw','aptF','aptB','aptGrid','aptCheck','comm','shop','office','school','mine','house','indus','solar'])mats[k]=window.Gfx&&k!=='solar'?Gfx.glassy(lam(X[k])):lam(X[k]);mats.plain=lam(null);mats.plainN=mats.plain;
+  for(const k of['glassw','aptF','aptB','aptGrid','aptCheck','comm','shop','office','school','mine','house','shh','indus','solar'])mats[k]=window.Gfx&&k!=='solar'?Gfx.glassy(lam(X[k])):lam(X[k]);mats.plain=lam(null);mats.plainN=mats.plain;
   /* 37판: 벽 바로 앞(3~16cm)에 덧댄 색칠 판은 멀리서 벽과 깊이가 겹쳐 깜빡였다. 덧댄 판만 따로 모아 깊이를 조금 앞으로 당겨 그린다(겹쳐 덧댄 판은 단계별로 더) */
   for(let i=1;i<=4;i++)mats['plainO'+i]=lam(null,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3*i});mats.solar.polygonOffset=true;mats.solar.polygonOffsetFactor=-1;mats.solar.polygonOffsetUnits=-3;mats.shopN=mats.shop;mats.signN=lam(X.sign);
   mats.digit=new T.MeshBasicMaterial({map:X.digit,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
@@ -711,7 +718,7 @@ function build(scene,ani,onStep){
   /* 공공기관 둘레 바닥(건물을 지은 뒤라야 건물 앞면 자리를 안다) */
   /* 39.1판: 손으로 넣은 포장 조각(roads.json 의 paved_patches). 인도 두 줄과 굽은 겸용길 사이에 남은 풀 조각(흰 테두리)을 인도와 같은 포장으로 덮는다.
      볼록한 여러모꼴만. 인도 띠와 같은 층('side')에 같은 무늬 크기로 그려 이음매가 보이지 않는다 */
-  for(const q of D.pave||[]){const P=q[1],m=P.length/2,col=q[0]==='brick'?cbk:cs0,g=G('side',P[0]/10,P[1]/10),k=g.p.length/3;for(let i=0;i<m;i++){const x=P[i*2]/10,z=P[i*2+1]/10;g.v(x,0,z,0,1,0,x*.5,z*.5,col);}for(let i=1;i<m-1;i++)g.i.push(k,k+i+1,k+i,k,k+i,k+i+1);}
+  for(const q of D.pave||[]){const P=q[1],m=P.length/2,col=q[0]==='brick'?cbk:q[0]==='asphalt'?C('#85878b'):q[0]==='block'?C('#d5d1c8'):cs0,g=G('side',P[0]/10,P[1]/10),k=g.p.length/3;for(let i=0;i<m;i++){const x=P[i*2]/10,z=P[i*2+1]/10;g.v(x,0,z,0,1,0,x*.5,z*.5,col);}for(let i=1;i<m-1;i++)g.i.push(k,k+i+1,k+i,k,k+i,k+i+1);}
   if(window.Landmarks&&Landmarks.ground)Landmarks.ground({ribbon,band,disc,C});
   /* 덩어리로 묶기 */
   const put=(n,m,o,far)=>{const s=sets[n];if(s)for(const g of s.values()){if(m.userData&&m.userData.floor&&!g.done&&g.i.length){for(const q of g.tiles(m,g.i.length>3000?TILE:0))add(q,o,far);continue;}add(g.mesh(m),o,far);}
@@ -975,12 +982,21 @@ function building0(b,G){
     roof=C(ROF[c%4]);if(n===4&&b.g.length===1&&h<13){hip(P,p,h,roof);return;}
   }else if(b.t==='comm'){
     /* 39.1판(선생님이 주신 로드뷰 화면): 목동 네거리의 큰 상가 빌딩은 청록빛 유리벽이다(buildings.json 의 opts.glass) */
-    const tealG=b.o&&b.o.glass==='teal',col=C(tealG?'#9fd6d0':COM[c]),s=h>7?4.2:h;for(const e of edges){if(e[4]>4){const u=Math.max(1,Math.round(e[4]/4.5));g('shop').wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],c/8,c/8+u/8,0,1,[255,255,255]);}else P.wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],0,1,0,1,col);if(s<h){if(e[4]>3)g(tealG||(c>5&&h>18)?'office':'comm').wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,Math.max(1,Math.round(e[4]/3.6))/4,0,Math.max(1,Math.round((h-s)/3.9))/4,col);else P.wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,1,0,1,col);}}
+    /* 39.2판(선생님 말씀·로드뷰 화면): 목동 상가주택 동네(buildings.json 의 districts → opts.sh = 겉모습 갈래 1~6). 1층은 가게(지금의 가게 그리기 그대로, 높이 3.6m),
+       위층은 타일·벽돌 벽에 짙은 틀 창(shh), 맨 위 1m 는 갈래에 따라 짙은 다락 띠(1·2·5)나 같은 색 난간(3·6), 네모 건물의 4번은 맞배지붕. 층마다 붙는 간판과 세로 간판은 없다.
+       벽 색: 1 흰 타일, 2 베이지, 3 분홍빛 돌판, 4 붉은 벽돌, 5 짙은 회색 벽돌, 6 갈색 타일 */
+    const SH=b.o&&b.o.sh||0,SHW=['#e9e7e1','#dccfb4','#dcc8c1','#9a5542','#5d5f63','#8f7462'],hw=SH?Math.max(4.6,h-1):h,nfS=Math.max(1,Math.round((hw-3.6)/3)),shD=C('#3a3d42');
+    const tealG=b.o&&b.o.glass==='teal',col=C(SH?SHW[(SH-1)%6]:tealG?'#9fd6d0':COM[c]),s=SH?Math.min(h,3.6):h>7?4.2:h;for(const e of edges){if(e[4]>4){const u=Math.max(1,Math.round(e[4]/4.5));g('shop').wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],c/8,c/8+u/8,0,1,[255,255,255]);}else P.wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],0,1,0,1,col);
+      if(SH&&s<h){if(e[4]>2.4){const u=Math.max(1,Math.round(e[4]/3.3)),u0=((SH+c)%4)/4,v0=(c%4)/4;g('shh').wall(e[0],e[1],e[2],e[3],s,hw,e[5],e[6],u0,u0+u/4,v0,v0+nfS/4,col);}else P.wall(e[0],e[1],e[2],e[3],s,hw,e[5],e[6],0,1,0,1,col);
+        const band=SH===1||SH===2||SH===5;if(!(SH===4&&n===4&&b.g.length===1)){if(band)OUT(e,0,1,hw,h+.12,.14,shD);else{P.wall(e[0],e[1],e[2],e[3],hw,h,e[5],e[6],0,1,0,1,col);OUT(e,0,1,h-.1,h+.08,.12,shD);}}
+        if(e[4]<=4)par=true;}
+      else if(s<h){if(e[4]>3)g(tealG||(c>5&&h>18)?'office':'comm').wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,Math.max(1,Math.round(e[4]/3.6))/4,0,Math.max(1,Math.round((h-s)/3.9))/4,col);else P.wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,1,0,1,col);}}
     /* 입체(35판에서 다듬음): 1층은 칸마다 기둥과 턱이 앞으로 나오고 유리는 그만큼 들어가 보인다. 간판은 두께가 있는 판, 문에는 틀과 발판과 작은 지붕.
        간판 색은 꾸민 것(실제 가게 간판이 아니다. 38판 7차부터 가게 이름은 쓰지 않는다). 차양과 세로 간판은 건물마다 한 가지로 정해 어지럽지 않게 했다 */
     const dk=col.map(v=>v*.8),AW=['#b5483c','#2f5f96','#2f7d55','#c98f2c','#5d5f66','#a8562c'],SG=['#c9473d','#2b62b3','#e0a81a','#23875a','#f2f1ec','#d9701f'],bh=rand(cx*1.7,cz*.9),awn=bh<.42?C(AW[Math.floor(bh*97)%6]):null,stone=C('#b9b6ae'),fr=C('#2b3138'),gl2=C('#6f8796');
     for(const e of edges){if(e[4]<=4)continue;const u=Math.max(1,Math.round(e[4]/4.5)),L=e[4],s1=Math.min(s,4.2),PF=P;
-      if(s<h){OUT(e,0,1,s-.12,s+.2,.5,C('#d9d7d1'));for(let k=0;k<=u;k++){const t=Math.min(1-.2/e[4],Math.max(0,k/u-.2/e[4]));OUT(e,t,t+.4/e[4],s+.2,h,.22,dk);}
+      if(SH&&s<h)OUT(e,0,1,s-.1,s+.18,.32,shD);
+      else if(s<h){OUT(e,0,1,s-.12,s+.2,.5,C('#d9d7d1'));for(let k=0;k<=u;k++){const t=Math.min(1-.2/e[4],Math.max(0,k/u-.2/e[4]));OUT(e,t,t+.4/e[4],s+.2,h,.22,dk);}
         /* 세로로 내민 간판과 층마다 붙는 간판(38판, 로드뷰 2026년 9월): 뒷골목의 3~4층 상가는 1층 위 한 줄뿐이고 위층에는 간판이 없다.
            큰길가의 5층 넘는 상가는 층마다 간판이 빽빽하다. 그래서 둘 다 5층 넘는 건물(높이 17m 넘음)에만 단다. 어느 칸에 붙는지는 꾸밈 */
         if(h>17&&L>8){const nf=Math.max(1,Math.round((h-s)/3.9)),fhh=(h-s)/nf,sg=g('signN');for(let j=0;j<nf;j++)for(let k=0;k<u;k++){const rr=rand(cx*.31+k*5.3+j*1.7,cz*.47+L+j*3.1);if(rr>.72)continue;
@@ -1002,13 +1018,17 @@ function building0(b,G){
         if(awn&&k!==door){const dA=.95,yA=y0-.05,q0=P.v(ax,yA+.38,az,e[5]*.4,.9,e[6]*.4,0,0,awn);P.v(bx,yA+.38,bz,e[5]*.4,.9,e[6]*.4,0,0,awn);P.v(bx+e[5]*dA,yA,bz+e[6]*dA,e[5]*.4,.9,e[6]*.4,0,0,awn);P.v(ax+e[5]*dA,yA,az+e[6]*dA,e[5]*.4,.9,e[6]*.4,0,0,awn);P.i.push(q0,q0+1,q0+2,q0,q0+2,q0+3,q0,q0+2,q0+1,q0,q0+3,q0+2);
           P.wall(ax+e[5]*dA,az+e[6]*dA,bx+e[5]*dA,bz+e[6]*dA,yA-.2,yA,e[5],e[6],0,1,0,1,awn.map(v=>v*.85));}}
       P=PF;
-      par=true;P.wall(e[0],e[1],e[2],e[3],h,h+.9,e[5],e[6],0,1,0,1,dk);P.wall(e[2]-e[5]*.25,e[3]-e[6]*.25,e[0]-e[5]*.25,e[1]-e[6]*.25,h,h+.9,-e[5],-e[6],0,1,0,1,dk.map(v=>v*.85));}
-    if(h>9){const q=inner(b);if(q){P.box(q[0],h,q[1],5,2.8,4,col,q[2]);for(let k=0;k<3;k++)P.box(q[0]+Math.cos(q[2])*(3.6+k*1.3),h,q[1]-Math.sin(q[2])*(3.6+k*1.3),.9,.8,.9,C('#c9cdd0'),q[2]);}}
+      par=true;if(!SH){P.wall(e[0],e[1],e[2],e[3],h,h+.9,e[5],e[6],0,1,0,1,dk);P.wall(e[2]-e[5]*.25,e[3]-e[6]*.25,e[0]-e[5]*.25,e[1]-e[6]*.25,h,h+.9,-e[5],-e[6],0,1,0,1,dk.map(v=>v*.85));}}
+    if(SH){roof=C('#8d8f92');if(SH===4&&n===4&&b.g.length===1&&s<h){hip(P,p,hw,C(ROF[c%4]));return;}}
+    /* 39.2판(선생님 말씀: 다이소 건물의 다이소도 표시): 옥상 가장자리 벽에 붙는 네모 글자 판(buildings.json 의 opts.tag). near 에 가장 가까운 벽의 그 자리 위쪽에 단다. 글자는 우리 글씨 */
+    if(b.o&&b.o.tag){const t=b.o.tag,sz=t.size_m||4;let be=null,bd=1e9,bt=.5;for(const e of edges){const q=segD(t.near[0],t.near[1],e[0],e[1],e[2],e[3]);if(q[0]<bd){bd=q[0];be=e;bt=((t.near[0]-e[0])*(e[2]-e[0])+(t.near[1]-e[1])*(e[3]-e[1]))/(e[4]*e[4]);}}
+      if(be){const tm=Math.min(1-sz/2/be[4],Math.max(sz/2/be[4],bt));ROOFSIGNS.push({x:be[0]+(be[2]-be[0])*tm+be[5]*.2,z:be[1]+(be[3]-be[1])*tm+be[6]*.2,y:(P.base||0)+h+.9-sz/2,w:sz,th:sz,nx:be[5],nz:be[6],s:t.text,bg:t.bg,fg:t.fg});OUT(be,tm-sz/2/be[4],tm+sz/2/be[4],h+.9-sz,h+.9,.18,C(t.bg||'#5f6771'));}}
+    if(h>9&&!SH){const q=inner(b);if(q){P.box(q[0],h,q[1],5,2.8,4,col,q[2]);for(let k=0;k<3;k++)P.box(q[0]+Math.cos(q[2])*(3.6+k*1.3),h,q[1]-Math.sin(q[2])*(3.6+k*1.3),.9,.8,.9,C('#c9cdd0'),q[2]);}}
     /* 39.1판(선생님 말씀: 상가 빌딩 이름은 건물에 표시): 이름이 있는 상가는 옥상 테두리의 긴 벽 두 곳에 이름 글자를 단다. 글자는 우리 글씨이고 간판 그림은 베끼지 않았다 */
     if(typeof b.n==='string'&&b.n&&!/^\d/.test(b.n)&&h>4){const rd=e=>{const qx=(e[0]+e[2])/2+e[5]*10,qz=(e[1]+e[3])/2+e[6]*10;let m=1e9;for(const r of roads){if(r.k>3||qx<r.b[0]-40||qx>r.b[2]+40||qz<r.b[1]-40||qz>r.b[3]+40)continue;for(let k=0;k+3<r.p.length;k+=2)m=Math.min(m,segD(qx,qz,r.p[k],r.p[k+1],r.p[k+2],r.p[k+3])[0]);}return m;},
         es=edges.filter(e=>e[4]>9&&e[7]>=0).map(e=>[rd(e),e]).sort((a,b)=>a[0]-b[0]).slice(0,2).map(q=>q[1]);      /* 찻길을 바라보는 벽 둘 */for(const e of es)ROOFSIGNS.push({x:(e[0]+e[2])/2+e[5]*.09,z:(e[1]+e[3])/2+e[6]*.09,y:(P.base||0)+h+.36,w:Math.min(e[4]*.86,b.n.length*1.55+1.6),nx:e[5],nz:e[6],s:b.n});}
   }else if(b.t==='green'){for(const e of edges)P.wall(e[0],e[1],e[2],e[3],0,h,e[5],e[6],0,1,0,1,C('#e6ecec'));roof=C('#eef3f3');}
-  else{const m={office:'office',school:'school',mine:'mine',indus:'indus'}[b.t],col=b.t==='mine'?[255,255,255]:b.t==='school'?C(sty&&sty.wall||['#f0dfc2','#ecd2ae','#f2e9d8','#dcc6a8'][c%4]):b.t==='indus'?C(IND[c%4]):C(COM[c]);if(b.t==='mine'){
+  else{const m={office:'office',school:'school',mine:'mine',indus:'indus'}[b.t],col=b.t==='mine'?[255,255,255]:b.t==='school'?C(sty&&sty.wall||['#f0dfc2','#ecd2ae','#f2e9d8','#dcc6a8'][c%4]):b.t==='indus'?C(b.o&&b.o.wall||IND[c%4]):C(COM[c]);if(b.t==='mine'){
       /* 우리 학교: 사진처럼 한쪽 끝은 노란 벽, 가운데는 붉은 벽돌, 길 쪽 끝은 흰 벽(어느 끝이 어느 색인지는 어림) */
       let lo=1e9,hi=-1e9;for(let i=0;i<p.length;i+=2){const q=p[i]-p[i+1];lo=Math.min(lo,q);hi=Math.max(hi,q);}const T3=[[0,1/3,'school',C('#f1f0ec')],[1/3,2/3,'mine',C('#f38b72')],[2/3,1,'school',C('#f3c623')]],pr=(x,z)=>(x-z-lo)/(hi-lo||1);
       for(const e of edges){const ta=pr(e[0],e[1]),tb=pr(e[2],e[3]);for(const[u0,u1,mm,cc]of T3){let s0,s1;if(Math.abs(tb-ta)<1e-6){if((ta+tb)/2<u0||(ta+tb)/2>=u1+(u1===1?1:0))continue;s0=0;s1=1;}else{s0=(u0-ta)/(tb-ta);s1=(u1-ta)/(tb-ta);if(s0>s1){const t=s0;s0=s1;s1=t;}s0=Math.max(0,s0);s1=Math.min(1,s1);if(s1-s0<1e-4)continue;}
@@ -1269,7 +1289,7 @@ const AGATES=(D.aptGates||[]).map(q=>{const[cx,cz]=q.at,l=Math.hypot(q.toward[0]
   for(const o of parts){const c4=[P(-o.w/2,o.b-o.d/2),P(o.w/2,o.b-o.d/2),P(o.w/2,o.b+o.d/2),P(-o.w/2,o.b+o.d/2)];for(let i=0;i<4;i++)addWall(c4[i][0],c4[i][1],c4[(i+1)%4][0],c4[(i+1)%4][1]);}
   return{q,cx,cz,tx,tz,nx,nz,hw,P,parts};});
 /* 39.1판: 옥상 테두리의 건물 이름 글자 판 */
-function roofSigns(scene){for(const q of ROOFSIGNS){const th=1.25,tt=tex(1024,Math.round(1024*th/q.w),(c,w,h)=>{c.fillStyle='#5f6771';c.fillRect(0,0,w,h);c.fillStyle='#ffffff';c.textAlign='center';c.textBaseline='middle';c.font='700 '+Math.round(h*.74)+'px "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';c.fillText(q.s,w/2,h*.54,w*.94);},false);
+function roofSigns(scene){for(const q of ROOFSIGNS){const th=q.th||1.25,W0=q.th?512:1024,tt=tex(W0,Math.round(W0*th/q.w),(c,w,h)=>{c.fillStyle=q.bg||'#5f6771';c.fillRect(0,0,w,h);c.fillStyle=q.fg||'#ffffff';c.textAlign='center';c.textBaseline='middle';c.font='700 '+Math.round(q.th?h*.32:h*.74)+'px "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';c.fillText(q.s,w/2,h*.54,w*.94);},false);      /* 39.2판: th·bg·fg 를 주면 네모 글자 판(다이소 표시) */
     const m=new T.Mesh(new T.PlaneGeometry(q.w,th),new T.MeshLambertMaterial({map:tt}));m.position.set(q.x,q.y,q.z);m.rotation.y=Math.atan2(q.nx,q.nz);m.updateMatrix();m.matrixAutoUpdate=false;scene.add(m);}}
 function aptGates(scene,plain){roofSigns(scene);if(!AGATES.length)return;const g=new Geo();g.base=0;
   const ST=C('#d2d0c9'),ST2=C('#aeaca5'),BR=C('#7d5236'),BR2=C('#5f3d28'),SL=C('#9a6842'),BK=C('#25272a'),BK2=C('#3a3d41'),GLS=C('#6f8796'),RF=C('#34373b'),FA=C('#2c2f33'),WD=C('#b07a4c'),WD2=C('#8f5f38');
