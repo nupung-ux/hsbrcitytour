@@ -24,6 +24,9 @@ OSM 원본을 다시 받아 `data/town-data.js`를 다시 만들어도 여기 �
 - `roads.json` 길 항목의 `fence_sides`(`"left"`/`"right"`: 찻길 쪽 울타리를 그쪽 인도에만), `fence_outer`(`"left"`/`"right"`: 그쪽 인도의 바깥 가장자리에도 난간. 인도에서 갈라지는 길·계단 자리와 다른 찻길을 만나는 자리는 틔운다).
 - `building-sites.json` 의 `east_garden`: `pines`(받침대 댄 소나무), `cones`(뾰족한 원뿔 상록수), `shrubs`(낮은 둥근 관목), `bollards`(노란 말뚝). 모두 [x, z].
 - `tree-types.json` 의 `garden_pine`, `garden_cone`: 정원에만 심는 나무 유형.
+- `building-sites.json` 학교 항목의 `wall.line`: 돌담이 서는 줄. 학교 터의 테두리를 걷는 길 뒤까지 넓힌다. `south_roads`(roads.json 의 길 id)에서는 찻길 끝에서 `south_from_road_edge_m`, 그 밖의 찻길에서는 인도 뒤 `behind_sidewalk_m`. `grow_boxes` 안에서만, 지도 자료의 테두리에서 `max_m` 까지만. `corner` 를 `corner_cut_m` 만큼 비스듬히 자르고, `east_end_m` 에서 담을 끊는다. `ybox_near`, `shade_at` 은 모퉁이의 노란 상자와 그늘막 자리. 이 항목을 지우면 지도 자료의 테두리로 돌아간다.
+- `building-sites.json` 학교 항목의 `side_entrance.lift_tower.out_m`: 승강기 탑이 담 밖으로 나오는 길이(m). 적지 않으면 탑 전체가 담 밖에 선다.
+- `roads.json` 의 `path_moves`: `box` 안을 지나는 겸용길 토막을 `line` 으로 바꾼다(지도 자료의 길을 다른 자리로 옮기기). `box` 안에서 끝나는 갈래는 `box` 밖 토막만 남긴다.
 - 놀이터의 바닥 색, 작은 언덕(`SMOUNDS`), 돌 축대(`swalls`), 놀이기구 목록(`TOYS2`)은 아직 `tools/build_data.py` 안에 적혀 있다(자리가 모두 어림이라 따로 파일로 빼지 않았다).
 
 항목마다 적는 것: `id`(고유 이름), `source`(근거), `observed`(실제로 본 것), `estimated`(어림한 것),

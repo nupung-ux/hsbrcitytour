@@ -356,6 +356,24 @@ for r in roads:
     # 가운데선 자리(+는 길 방향의 오른쪽). 한쪽으로만 가는 길은 없음
     lw=r['w']/r['nl'];nf=r['lf'] if r['lf'] else r['nl']/2
     r['c']=None if r['one'] else r['w']/2-nf*lw
+# 38판(6차): 지도 자료의 보행·자전거 겸용길을 다른 자리로 옮긴다(roads.json 의 path_moves).
+# box 안을 지나는 토막을 line 으로 바꾼다. box 를 한 번만 드나드는 길(그 안에서 끝나는 갈래)은 box 밖 토막만 남긴다
+for _pm in OVR.get('path_moves',[]):
+    _bx=box(*_pm['box']);_nl=[tuple(q) for q in _pm['line']];_n=0
+    for r in roads:
+        if r['k'] not in _pm.get('kinds',['cycleway']): continue
+        l=line(r['ids'])
+        if len(l)<2: continue
+        L0=LineString(l)
+        if not L0.intersects(_bx): continue
+        o=L0.difference(_bx)
+        pp=sorted([g for g in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])) if g.geom_type=='LineString' and g.length>.5],key=lambda g:L0.project(Point(g.coords[0])))
+        if len(pp)==2:
+            a_=list(pp[0].coords);b_=list(pp[1].coords)
+            m_=_nl if Point(_nl[0]).distance(Point(a_[-1]))<Point(_nl[-1]).distance(Point(a_[-1])) else _nl[::-1]
+            r['Ls']=LineString(a_+m_+b_);_n+=1
+        elif len(pp)==1: r['Ls']=pp[0];_n+=1
+    print('길 옮기기',_pm.get('id'),'고친 길',_n)
 roads.sort(key=lambda r:(r['layer'],r['w']))
 RO=[];names=[];nidx={};marks=[];roadg=[];cars=[]
 KIND=['motorway','big','mid','small','service','foot','cycle','path','steps']
@@ -746,17 +764,54 @@ for L,r in roadg:
 # 폭은 지도 자료의 간격을 따른 것이라 실제(울타리에서 돌담까지 4~5걸음)보다 넓다(어림).
 def _foot(L,r,ex=0):
     h=r['w']/2;return unary_union([L.buffer(h+r['sr']+ex,single_sided=True),L.buffer(-(h+r['sl']+ex),single_sided=True),L.buffer(h)])
-_y0=max(polys(sch.difference(unary_union([L.buffer(r['w']/2+3.6) for L,r in roadg if r['k'] in CAR and L.distance(sch)<20 and r['k']!='service']))),key=lambda p:p.area).simplify(.5)
+_yOSM=max(polys(sch.difference(unary_union([L.buffer(r['w']/2+3.6) for L,r in roadg if r['k'] in CAR and L.distance(sch)<20 and r['k']!='service']))),key=lambda p:p.area).simplify(.5)
 _SCH=[q for q in _ov('building-sites.json').get('sites',[]) if q.get('id')=='school'][0]
+# ---------- 38판(6차): 돌담을 걷는 길 바로 뒤로 옮긴다(선생님 결정. building-sites.json 학교 항목의 wall.line) ----------
+# 조사(S1~S3)에서 돌담은 걷는 길 바로 뒤에 붙어 있었다. 담만 옮기면 담과 울타리가 학교 터 밖으로 나가므로(36·37판의 잘못),
+# 학교 터의 테두리 자체를 남쪽·남동 모퉁이·동쪽(5길 쪽)에서 걷는 길 뒤까지 넓힌다. 넓힌 띠는 학교 바닥으로 칠하고 터 높이로 올라간다.
+_YC=None
+def _grow_yard(y0):
+    global _YC
+    cf=(_SCH.get('wall') or {}).get('line')
+    if not cf: return y0
+    ko=[]
+    for L,r in roadg:
+        if r['k'] not in CAR or r['k']=='service' or L.distance(y0)>40: continue
+        d=cf['south_from_road_edge_m'] if (r['ov'] or {}).get('id') in cf.get('south_roads',[]) else max(r['sl'],r['sr'])+cf.get('behind_sidewalk_m',.2)
+        ko.append(L.buffer(r['w']/2+d))
+    ko=unary_union(ko)
+    grow=y0.buffer(cf.get('max_m',13)).intersection(unary_union([box(*b) for b in cf['grow_boxes']])).difference(ko)
+    y1=max(polys(unary_union([y0,grow]).buffer(.3).buffer(-.3)),key=lambda p:p.area)
+    ex=y1.exterior;sc=ex.project(Point(cf['corner']));C=ex.interpolate(sc)
+    # 동쪽 끝: 모퉁이에서 담을 따라 east_end_m 간 자리에서 끊는다(그 북쪽은 정원). 담에 수직인 선 너머를 뺀다
+    e=cf.get('east_end_m')
+    if e:
+        c2=[(sc+sg_*e)%ex.length for sg_ in(1,-1)];se=max(c2,key=lambda v:ex.interpolate(v).x);sg_=1 if se==c2[0] else -1
+        P=ex.interpolate(se);Q=ex.interpolate((se+sg_*1.5)%ex.length);dx,dz=Q.x-P.x,Q.y-P.y;l_=math.hypot(dx,dz);dx/=l_;dz/=l_
+        far=Polygon([(P.x-dz*60,P.y+dx*60),(P.x+dz*60,P.y-dx*60),(P.x+dz*60+dx*200,P.y-dx*60+dz*200),(P.x-dz*60+dx*200,P.y+dx*60+dz*200)])
+        y1=max(polys(unary_union([y0,grow.difference(far)]).buffer(.3).buffer(-.3)),key=lambda p:p.area)
+        ex=y1.exterior;sc=ex.project(Point(cf['corner']));C=ex.interpolate(sc)
+    # 남동 모퉁이는 비스듬히 잘라 넓은 모퉁이 인도를 남긴다
+    c=cf.get('corner_cut_m',0)
+    if c:
+        a_=ex.interpolate((sc-c)%ex.length);b_=ex.interpolate((sc+c)%ex.length)
+        y1=max(polys(y1.difference(Polygon([(a_.x,a_.y),(C.x,C.y),(b_.x,b_.y)]).buffer(.02))),key=lambda p:p.area)
+        _YC=((a_.x+b_.x)/2,(a_.y+b_.y)/2)
+    y1=y1.simplify(.3)
+    print('학교 터 넓히기: 넓이',round(y0.area),'→',round(y1.area),'모퉁이',[round(v,1) for v in (_YC or (C.x,C.y))],'테두리',[(round(x,1),round(z,1)) for x,z in y1.exterior.coords])
+    return y1
+_y0=_grow_yard(_yOSM)
+G['school']+=[q for q in polys(_y0.difference(sch)) if q.area>.5]      # 넓힌 띠의 바닥은 학교 바닥
 _SE=_SCH.get('side_entrance');SIDEGATE=None
 _RF=unary_union([_foot(L,r) for L,r in roadg if r['k'] in CAR and r['k']!='service' and L.distance(_y0)<40]).buffer(.05)
 _GAP=_y0.buffer(13.5).difference(_y0).difference(_RF).intersection(box(-60.4,20,130,130)).intersection(_RF.buffer(9.6))
 # 지도 자료에는 학교 담 앞을 따라가는 자전거·보행 겸용길이 따로 그려져 있다(남쪽은 인도 바로 뒤, 동쪽은 인도 안쪽). 그 길은 그대로 두고 그 뒤를 채운다.
 # 남쪽: 그 길(조사의 '짙은 회색 포장 띠'로 봄) → 좁은 풀 띠(어린 나무) → 적갈색 블록 띠 1.4m → 돌담. 동쪽: 인도 → 풀 띠(어린 나무) → 적갈색 블록 띠 2.3m → 돌담
 _CYC=unary_union([L.buffer(r['w']/2) for L,r in roadg if r['k'] not in CAR and r['k']!='steps' and L.distance(_y0)<14 and L.length>20]).buffer(.05)
-_SOUTH=box(-61,100.5,8,112)
-_BAND=unary_union([_y0.buffer(1.4).difference(_y0).intersection(_SOUTH),_y0.buffer(2.3).difference(_y0).difference(_SOUTH)]).intersection(_GAP).difference(_CYC)
-_CORN=_GAP.intersection(Point(13,99).buffer(15))
+_SOUTH=box(-61,100.5,13,112)
+# 38판(6차): 남쪽은 짙은 회색 띠(겸용길) → 좁은 풀 띠(어린 나무) → 적갈색 블록 띠 1.2m → 돌담. 동쪽은 인도 바로 뒤가 돌담이라 띠가 없다(담 발치의 가는 틈만 포장)
+_BAND=unary_union([_y0.buffer(1.2 if _YC else 1.4).difference(_y0).intersection(_SOUTH),_y0.buffer(2.3).difference(_y0).difference(_SOUTH)]).intersection(_GAP).difference(_CYC)
+_CORN=_GAP.intersection(Point(*_YC).buffer(12)) if _YC else _GAP.intersection(Point(13,99).buffer(15))
 _FORE=Polygon()
 if _SE:
     # 동쪽 계단 들머리: 터 테두리에서 at 에 가장 가까운 자리. 계단은 js/world.js 가 그 자리에서 안쪽으로 width×depth 만큼 파서 넣는다(터의 테두리 자체는 그대로)
@@ -770,17 +825,35 @@ G['pave']+=[q for g_ in (_BAND,_CORN,_FORE) for q in polys(g_) if q.area>1]
 # 풀 띠의 어린 나무(받침대): 돌담 발치 길 바로 바깥에 7.5m쯤마다
 _STRIP=_GAP.difference(_BAND.buffer(.02)).difference(_CORN).difference(_FORE).difference(_CYC)
 _ti=TTN.index('school') if 'school' in TTN else 0;_SCHTREE=[]
-for _off,_sel,_mg in ((3.5,None,.7),(1.8,_SOUTH,.15)):      # 동쪽은 담에서 3.5m, 남쪽은 1.8m(좁은 풀 띠의 가운데)
+for _off,_sel,_mg in ((3.5,None,.7),(1.6 if _YC else 1.8,_SOUTH,.12 if _YC else .15)):      # 동쪽은 담에서 3.5m, 남쪽은 좁은 풀 띠의 가운데
     _tl=_y0.buffer(_off).exterior;_d=3.0
     while _d<_tl.length:
         _p=_tl.interpolate(_d);_d+=7.5
         if (_sel is None)==(not _SOUTH.contains(_p)) and _STRIP.buffer(-_mg).contains(_p): _SCHTREE.append((round(_p.x,1),round(_p.y,1)))
+# 38판(6차): 동쪽(5길 쪽)은 돌담이 인도 바로 뒤라 풀 띠가 없다. 조사의 '울타리 뒤 잔디 띠의 받침대 댄 나무'는 인도의 찻길 쪽 가장자리(찻길 끝에서 0.55m)에 7.5m마다 심는다.
+# 겸용길이 인도 안에 그려져 있어 보통 가로수는 여기에 서지 않는다. 모퉁이 인도, 횡단보도 앞, 계단 들머리 앞은 비운다
+if _YC:
+    _sr=(_SCH.get('wall') or {}).get('line',{}).get('south_roads',[])
+    for L,r in roadg:
+        if r['k'] not in CAR or r['k']=='service' or (r['ov'] or {}).get('id') in _sr or L.distance(_y0)>r['w']/2+max(r['sl'],r['sr'])+1: continue
+        for s_ in(-1,1):
+            _d=4.0
+            while _d<L.length-2:
+                x_,z_,dx_,dz_=_side(L,_d,s_*(r['w']/2+.55));_d+=7.5;_p=Point(x_,z_)
+                if _y0.distance(_p)>max(r['sl'],r['sr'])+.1 or _y0.contains(_p): continue
+                if _p.distance(Point(*_YC))<11 or _ZT.contains(_p) or (SIDEGATE and _p.distance(Point(SIDEGATE['x'],SIDEGATE['z']))<6.5): continue
+                _SCHTREE.append((round(x_,1),round(z_,1)))
 for _t in _SCHTREE: STT[_ti].add((round(_t[0]),round(_t[1])))
 # 남동 모퉁이: 담 발치의 노란 상자 하나, 횡단보도 앞의 큰 그늘막 하나(자리는 어림)
 SCHPROPS=[]
 if not _CORN.is_empty:
-    _c=_y0.exterior.interpolate(_y0.exterior.project(Point(12,99.5)));SCHPROPS.append(['ybox',round(_c.x+.5,1),round(_c.y+.6,1),45])
-    SCHPROPS.append(['shade',21.5,100.0,0])
+    if _YC:      # 38판(6차): 옮긴 담에 맞춰 노란 상자는 남쪽 담 발치(모퉁이 서쪽)에, 그늘막은 모퉁이 인도 가운데(담에서 3m 넘게 떨어뜨림)에
+        _pp=(_SCH.get('wall') or {}).get('line',{})
+        _c=_y0.exterior.interpolate(_y0.exterior.project(Point(*_pp.get('ybox_near',[9,107]))));SCHPROPS.append(['ybox',round(_c.x,1),round(_c.y+.55,1),0])
+        _sh=_pp.get('shade_at',[17.5,106.1]);SCHPROPS.append(['shade',_sh[0],_sh[1],0])
+    else:
+        _c=_y0.exterior.interpolate(_y0.exterior.project(Point(12,99.5)));SCHPROPS.append(['ybox',round(_c.x+.5,1),round(_c.y+.6,1),45])
+        SCHPROPS.append(['shade',21.5,100.0,0])
 # 유치원 동쪽 정원(S4): 완만한 잔디 정원, 굽은 밝은 회색 산책길, 긴 의자, 북쪽 네거리 쪽의 어두운 지붕 쉼터. 자리와 모양은 모두 어림
 _GD=_SCH.get('east_garden');_SBEN=[]
 if _GD:
@@ -950,7 +1023,7 @@ D['key']=KEY
 print('주요 장소',KEY)
 # 학교 담장: 찻길과 인도를 뺀 안쪽 선. 교문은 북쪽 가운데 오른쪽(기존 3D 탐방의 배치와 같은 자리)
 gx,gz=(127.13955-LON0)*KX,-(37.18262-LAT0)*KZ
-yard=max(polys(sch.difference(unary_union([L.buffer(r['w']/2+3.6) for L,r in roadg if r['k'] in CAR and L.distance(sch)<20 and r['k']!='service']))),key=lambda p:p.area).simplify(.5)
+yard=_y0      # 38판(6차): 학교 터(돌담 자리). 위의 _grow_yard 가 걷는 길 뒤까지 넓힌 것
 q=yard.exterior.interpolate(yard.exterior.project(Point(gx,gz)))
 D['fence']=enc(list(yard.exterior.coords));D['gate']=[round(q.x,1),round(q.y,1)];D['sideGate']=SIDEGATE;D['schProps']=SCHPROPS;D['pathDark']=[q['box'] for q in _ov('roads.json').get('path_looks',[]) if q.get('color')=='dark']
 print('담장',[(round(a),round(b)) for a,b in yard.exterior.coords],'문',D['gate'],'담장과 건물 사이',[round(yard.exterior.distance(b['p']),1) for b in B if b['k']=='mine'])

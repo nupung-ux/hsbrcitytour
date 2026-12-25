@@ -1108,10 +1108,11 @@ function retain(scene,lam,gmat,gcol){if(!WALLS.length)return;const cg=new Geo();
     for(let k=0;k<S.N;k++){const c=SLOT.P(0,(k+.5)*S.tr);fx.box(c[0],S.yF-.3,c[1],e.w,(k+1)*S.rh+.3,S.tr,k%2?st1:st2,yaw);}
     {const c=SLOT.P(0,(S.run+e.d)/2);fx.box(c[0],S.yF-.3,c[1],e.w,S.yT-S.yF+.3,e.d-S.run,st1,yaw);}
     {const c=SLOT.P(0,-1);fx.box(c[0],S.yF+3,c[1],e.w+1.4,.16,3.6,ylw,yaw);fx.box(c[0],S.yF+2.86,c[1],e.w+1.5,.14,3.7,ylw2,yaw);for(const sx of[1,-1]){const p=SLOT.P(sx*(h+.5),-2.6);fx.box(p[0],S.yF-.2,p[1],.12,3.1,.12,post,yaw);}}
-    if(e.lift){const L=e.lift,hs=L.size_m/2,c=SLOT.P(S.sN*L.offset_m,-(hs+.05)),y0=S.yF-.2,H=S.yT+L.above_wall_m-y0;
-      fx.box(c[0],y0,c[1],L.size_m-.14,H,L.size_m-.14,gls,yaw);for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=SLOT.P(S.sN*L.offset_m+u*(hs-.07),-(hs+.05)+v*(hs-.07));fx.box(p[0],y0,p[1],.14,H+.05,.14,frm,yaw);}
+    /* 38판(6차): out_m 을 적으면 탑이 담 밖으로 그만큼만 나온다(나머지는 담 안쪽). 담이 인도 바로 뒤에 서면서 탑이 인도를 막지 않게 */
+    if(e.lift){const L=e.lift,hs=L.size_m/2,ln=L.out_m!==undefined?hs-L.out_m:-(hs+.05),c=SLOT.P(S.sN*L.offset_m,ln),y0=S.yF-.2,H=S.yT+L.above_wall_m-y0;
+      fx.box(c[0],y0,c[1],L.size_m-.14,H,L.size_m-.14,gls,yaw);for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=SLOT.P(S.sN*L.offset_m+u*(hs-.07),ln+v*(hs-.07));fx.box(p[0],y0,p[1],.14,H+.05,.14,frm,yaw);}
       for(let y=y0+2.6;y<y0+H-.4;y+=2.6)fx.box(c[0],y,c[1],L.size_m,.1,L.size_m,frm,yaw);fx.box(c[0],y0+H,c[1],L.size_m+.2,.18,L.size_m+.2,frm,yaw);
-      {const p=SLOT.P(S.sN*L.offset_m,-(L.size_m+.07));fx.box(p[0],y0+.2,p[1],1.2,2.2,.05,[150,158,160],yaw);}}
+      {const p=SLOT.P(S.sN*L.offset_m,ln-hs-.02);fx.box(p[0],y0+.2,p[1],1.2,2.2,.05,[150,158,160],yaw);}}
     if(e.door){const p=SLOT.P(S.sN*e.door.offset_m,-.07);fx.box(p[0],S.yF-.1,p[1],1.36,2.36,.08,post,yaw);fx.box(p[0],S.yF-.1,p[1],1.14,2.22,.12,dr,yaw);}}
   for(const q of D.schProps||[]){const[k,x,z,yd]=q,y=hillAt(x,z),yw=yd*Math.PI/180;
     if(k==='ybox'){fx.box(x,y,z,1.15,.8,.8,C('#f2c81e'),yw);fx.box(x,y+.8,z,1.21,.07,.86,C('#d8ae12'),yw);}
@@ -1148,7 +1149,7 @@ if(SGT){const w=WALLS.find(q=>q.school);if(w){const g=SGT,yF=hillG(g.x-g.nx*1.2,
     SGS={yF,yT,N,tr,rh,run,sN};
     DECKS.push({own:true,steps:true,P:[A,B],cum:[0,g.d],len:g.d,hw,n:0,b:[Math.min(A[0],B[0])-hw-1,Math.min(A[1],B[1])-hw-1,Math.max(A[0],B[0])+hw+1,Math.max(A[1],B[1])+hw+1],yAt:s=>s>=run?yT:yF+rh*Math.min(N,Math.floor(s/tr)+1)});
     for(const sx of[1,-1]){const a=SLOT.P(sx*g.w/2,0),b=SLOT.P(sx*g.w/2,g.d);addWall(a[0],a[1],b[0],b[1]);}
-    if(g.lift){const L=g.lift,h=L.size_m/2,c=[sN*L.offset_m,-(h+.05)],q=[[-h,-h],[h,-h],[h,h],[-h,h]].map(v=>SLOT.P(c[0]+v[0],c[1]+v[1]));for(let i=0;i<4;i++)addWall(q[i][0],q[i][1],q[(i+1)%4][0],q[(i+1)%4][1]);}}}
+    if(g.lift){const L=g.lift,h=L.size_m/2,c=[sN*L.offset_m,L.out_m!==undefined?h-L.out_m:-(h+.05)],q=[[-h,-h],[h,-h],[h,h],[-h,h]].map(v=>SLOT.P(c[0]+v[0],c[1]+v[1]));for(let i=0;i<4;i++)addWall(q[i][0],q[i][1],q[(i+1)%4][0],q[(i+1)%4][1]);}}}
 if(DECKS.length)deckAt=(x,z)=>{for(const d of DECKS){const b=d.b;if(x<b[0]||x>b[2]||z<b[1]||z>b[3])continue;let bd=1e9,bs=0;for(let i=1;i<d.P.length;i++){const a=d.P[i-1],c=d.P[i],q=segD(x,z,a[0],a[1],c[0],c[1]);if(q[0]<bd){bd=q[0];bs=d.cum[i-1]+Math.hypot(q[1]-a[0],q[2]-a[1]);}}if(bd<=d.hw){if(d.own){const n=sgUV(x,z)[1];if(n<0||n>d.len)continue;}return d.yAt(bs);}}return undefined;};
 function deckBuild(scene,lam){if(!DECKS.length&&!CULV.length)return;const g=new Geo();g.base=0;const W1=C('#a9764c'),W2=C('#986840'),BM=C('#6b4a30'),RL=C('#5b3d27'),PS=C('#4a3322');
   const quad=(a,b,c,d,nx,ny,nz,col)=>{const k=g.v(a[0],a[1],a[2],nx,ny,nz,0,0,col);g.v(b[0],b[1],b[2],nx,ny,nz,0,0,col);g.v(c[0],c[1],c[2],nx,ny,nz,0,0,col);g.v(d[0],d[1],d[2],nx,ny,nz,0,0,col);g.i.push(k,k+1,k+2,k,k+2,k+3,k,k+2,k+1,k,k+3,k+2);};
