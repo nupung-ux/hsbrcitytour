@@ -163,19 +163,48 @@ let sigT=0,carT=0,lastCw=null,hudK='';
 /* 신호 안내(38판에서 고름을 다듬음): 그냥 가장 가까운 횡단보도가 아니라, 지금 건너는 중인 것 > 걸어가는 쪽과 보는 쪽에 있는 것 > 가까운 것 순으로 고른다.
    한번 고른 것은 다른 것이 뚜렷이(2.5m어치) 나을 때만 바꿔서 안내가 떨리지 않게 한다. 차에게 '건너려는 사람이 있다'고 알리는 일(TR.want)은 예전처럼 가장 가까운 것 기준이다 */
 let hudC=null;
-function sigHud(){const TR=window.Traffic,el=$('sigHud');if(!TR||!el)return;let near=null,nd=16,best=null,bs=1e9,bd=16,keep=null,ks=0,kd=0;
-  const fx=-Math.sin(P.face),fz=-Math.cos(P.face),vx=-Math.sin(C.yaw),vz=-Math.cos(C.yaw),onc=W.rawRoad(P.x,P.z)?W.cwAt(P.x,P.z):null;
-  for(const c of W.CW){const dx=P.x-c.x,dz=P.z-c.z;if(Math.abs(dx)>40||Math.abs(dz)>40)continue;const al=Math.abs(dx*c.ux+dz*c.uz),la=Math.abs(dz*c.ux-dx*c.uz),d=Math.max(al-c.dep/2,0)+Math.max(la-c.w/2,0);if(d>=16)continue;if(d<nd){nd=d;near=c;}
-    const l=Math.hypot(dx,dz)||1,tf=-(dx*fx+dz*fz)/l,tv=-(dx*vx+dz*vz)/l,sc=c===onc?-100:d-(d>1.2?3.2*Math.max(0,tf)+1.6*Math.max(0,tv)-(tf<-.35?3:0):0);
+/* 39판: 안내 고르기와 문구를 다시 짰다.
+   - 높이: 다리 밑에 있을 때 머리 위(다리 위)의 횡단보도를 안내하거나 차를 세우지 않는다. 내 높이와 2.2m(+ 떨어진 거리의 15%) 넘게 다른 횡단보도는 보지 않는다.
+   - 대상: 화면 안내(hudC)와 '건너려는 사람이 있다'고 차에 알리는 대상(TR.want)을 같은 횡단보도로 맞췄다(전에는 안내는 보는 쪽, 차 세우기는 가장 가까운 쪽이라 서로 다를 수 있었다).
+     실제로 들어서도 되는지는 아래 step 의 red() 가 '발을 디딜 자리'의 횡단보도로 따로 따진다.
+   - 시간: 기다리는 초록불은 '새로 들어설 수 있는 시간'(깜빡이기 전까지), 깜빡임은 '다음 초록불까지', 빨간불은 '초록불까지', 건너는 중에는 '빨간불까지'를 보여 준다 */
+const SIGTXT={g:['초록불','차가 멈췄는지 확인하고 건너요.',n=>n+'초 뒤 깜빡여요'],b:['초록불 깜빡임','다음 신호를 기다려요.',n=>'다음 초록불까지 '+n+'초'],r:['빨간불','인도에서 기다려요.',n=>'초록불까지 '+n+'초'],
+  c:['건너는 중','주변을 살피며 건너기를 마쳐요.',n=>n?'빨간불까지 '+n+'초':''],n:['신호등 없는 횡단보도','멈춰서 양쪽을 살펴요.',()=>'']};
+function sigHud(){const TR=window.Traffic,el=$('sigHud');if(!TR||!el)return;let best=null,bs=1e9,bd=16,keep=null,ks=0,kd=0;
+  const fx=-Math.sin(P.face),fz=-Math.cos(P.face),vx=-Math.sin(C.yaw),vz=-Math.cos(C.yaw);
+  const sp=W.spanAt?W.spanAt(P.x,P.z):undefined,low=sp!==undefined&&P.y<sp-1.2;      /* 다리 밑에 있다 */
+  const onc=!low&&W.rawRoad(P.x,P.z)?W.cwAt(P.x,P.z):null,mid=!onc&&!low&&W.pairAt?W.pairAt(P.x,P.z):null,cr=onc||mid;      /* 지금 딛고 선 횡단보도(가운데 띠 포함) */
+  for(const c of W.CW){const dx=P.x-c.x,dz=P.z-c.z;if(Math.abs(dx)>40||Math.abs(dz)>40)continue;const al=Math.abs(dx*c.ux+dz*c.uz),la=Math.abs(dz*c.ux-dx*c.uz),d=Math.max(al-c.dep/2,0)+Math.max(la-c.w/2,0);if(d>=16)continue;
+    if(c._y===undefined)c._y=W.hillAt(c.x,c.z);if(Math.abs(c._y-P.y)>2.2+d*.15||(low&&c._y>P.y+1.2+d*.1))continue;      /* 다른 높이(다리 위·아래). 다리 밑에서는 머리 위의 것을 더 엄격하게 거른다 */
+    const l=Math.hypot(dx,dz)||1,tf=-(dx*fx+dz*fz)/l,tv=-(dx*vx+dz*vz)/l,sc=c===cr?-100:d-(d>1.2?3.2*Math.max(0,tf)+1.6*Math.max(0,tv)-(tf<-.35?3:0):0);
     if(sc<bs){bs=sc;best=c;bd=d;}if(c===hudC){keep=c;ks=sc;kd=d;}}
-  if(keep&&best!==keep&&best!==onc&&ks<bs+2.5){best=keep;bd=kd;}hudC=best;
+  if(keep&&best!==keep&&best!==cr&&ks<bs+2.5){best=keep;bd=kd;}hudC=best;
   /* 횡단보도 위에 서 있는 동안에는(가만히 있어도) 차가 기다린다 */
-  if(W.rawRoad(P.x,P.z)){const c=W.cwAt(P.x,P.z);if(c)TR.occupy(c);}else if(W.pairAt){const g=W.pairAt(P.x,P.z);if(g)TR.occupy(g);}
-  let k='';if(best){if(best.sig){const st=TR.get(best);k=(st.p===1?'g':st.p===2?'b':'r')+Math.ceil(st.rem);}else k='n';}
-  if(near&&!near.sig&&nd<2.6&&!W.rawRoad(P.x,P.z))TR.want(near);
+  if(cr)TR.occupy(cr);
+  /* 신호등 없는 횡단보도 앞(2.6m 안)에 서 있으면 차가 멈추도록 알린다. 화면에 안내하는 바로 그 횡단보도에 알린다 */
+  if(best&&!best.sig&&!cr&&bd<2.6&&!low)TR.want(best);
+  let k='';if(best){const st=best.sig?TR.get(best):null;if(cr)k='c'+(st&&st.p?Math.ceil(st.rem):'');else if(st)k=st.p===1?'g'+Math.ceil(st.ent):st.p===2?'b'+Math.ceil(st.nx):'r'+Math.ceil(st.rem);else k='n';}
   if(carT&&performance.now()>carT){carT=0;if(lastCw&&Cars.list.some(c=>c.r&&Math.hypot(c.x-P.x,c.z-P.z)<32))toast('자동차가 멈췄는지 확인해요!');}
-  if(k===hudK)return;hudK=k;if(!k){el.hidden=true;return;}el.hidden=false;const m=k[0],n=k.slice(1);el.className='glass sig-'+m;
-  el.innerHTML='<i></i><b>'+(m==='g'?'초록불':m==='b'?'초록불 깜빡임':m==='r'?'빨간불':'신호등 없는 횡단보도')+'</b><span>'+(m==='g'?'건너도 돼요 · '+n+'초':m==='b'?'새로 건너지 않아요 · '+n+'초':m==='r'?'인도에서 기다려요 · '+n+'초':'멈춰서 양쪽을 살펴요')+'</span>';}
+  if(k===hudK)return;hudK=k;if(!k){el.hidden=true;return;}el.hidden=false;const m=k[0],n=k.slice(1),tx=SIGTXT[m],sec=tx[2](n);el.className='glass sig-'+m;
+  el.innerHTML='<i></i><b>'+tx[0]+'</b>'+(sec?'<em>'+sec+'</em>':'')+'<span>'+tx[1]+'</span>';}
+/* 39판: 찻길에 막혔을 때 세우는 초록 기둥의 자리. 전에는 가장 가까운 횡단보도의 한가운데(찻길 위)였다.
+   이제는 지금 선 자리에서 찻길을 건너지 않고 걸어서 닿는 횡단보도의 '건너기 시작하는 자리'(인도 쪽 끝) 가운데 가장 가까운 곳을 고른다.
+   1.5m 칸으로 둘레 75m를 훑는다(건물·울타리·물·찻길·횡단보도는 지나가지 않는다). 못 찾으면 예전처럼 가장 가까운 횡단보도 */
+function crossStart(px,pz){const S=1.5,R=165,N=Math.ceil(R*2/S)+1,h=(N-1)/2,dist=new Float32Array(N*N).fill(-1),X=i=>px+(i-h)*S,Z=j=>pz+(j-h)*S;
+  const free=(x,z)=>!W.blocked(x,z)&&!W.rawRoad(x,z)&&!(W.spanRail&&W.spanRail(x,z));
+  const ok=new Int8Array(N*N),isOk=k=>{if(!ok[k]){const i=k%N,j=(k-i)/N;ok[k]=free(X(i),Z(j))?1:2;}return ok[k]===1;};
+  /* 횡단보도마다 양 끝(찻길 가장자리에서 0.8~2.4m 물러난 인도 위)을 과녁으로 적어 둔다 */
+  const tg=new Map(),ends=[];for(const c of W.CW){if(Math.abs(c.x-px)>R+12||Math.abs(c.z-pz)>R+12)continue;
+    for(const sd of[-1,1])for(const e of[.8,1.6,2.4]){const x=c.x-c.uz*(c.w/2+e)*sd,z=c.z+c.ux*(c.w/2+e)*sd,i=Math.round((x-px)/S+h),j=Math.round((z-pz)/S+h);ends.push([x,z,c]);if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i;if(!tg.has(k))tg.set(k,{x,z,c});}}
+  let q=[h*N+h],q2=[],best=null,layer=0;dist[h*N+h]=0;ok[h*N+h]=1;
+  while(q.length&&!(best&&layer*S>best.d+4)){layer++;for(const c of q){const i=c%N,j=(c-i)/N,d0=dist[c],x0=X(i),z0=Z(j);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const i2=i+a,j2=j+b;if(i2<0||j2<0||i2>=N||j2>=N)continue;const k=j2*N+i2;if(dist[k]>=0||!isOk(k))continue;
+        if(a&&b&&(!isOk(j*N+i2)||!isOk(j2*N+i)))continue;
+        if(!free(x0+a*S/3,z0+b*S/3)||!free(x0+a*S*2/3,z0+b*S*2/3))continue;      /* 칸 사이의 얇은 울타리·담을 건너뛰지 않게 */
+        const d=d0+(a&&b?1.414:1)*S;dist[k]=d;q2.push(k);const t=tg.get(k);if(t&&(!best||d<best.d))best={x:t.x,z:t.z,d,c:t.c};}}q=q2;q2=[];}
+  if(best)return best;
+  /* 걸어서 닿는 곳을 못 찾았다: 가장 가까운 횡단보도의 인도 쪽 끝(그것도 없으면 예전처럼 한가운데) */
+  for(const e of ends){if(!free(e[0],e[1]))continue;const d=Math.hypot(e[0]-px,e[1]-pz);if(!best||d<best.d)best={x:e[0],z:e[1],d,c:e[2],far:true};}
+  if(best)return best;const nc=W.nearCross(px,pz);return nc?{x:nc.x,z:nc.z,d:nc.d,c:null,far:true}:null;}
 function step(dt){
   let mx=jx,mz=jz;if(!typing()){if(keys.KeyW||keys.ArrowUp)mz-=1;if(keys.KeyS||keys.ArrowDown)mz+=1;if(keys.KeyA)mx-=1;if(keys.KeyD)mx+=1;if(keys.ArrowLeft)C.yaw+=dt*1.9;if(keys.ArrowRight)C.yaw-=dt*1.9;}
   const l=Math.hypot(mx,mz),moving=l>.05;
@@ -187,7 +216,7 @@ function step(dt){
     const lowP=(x,z)=>{if(!W.spanAt)return false;const sp=W.spanAt(x,z);return sp!==undefined&&P.y<sp-1.2;};      /* 38판(3차): 그 자리로 가면 다리 밑인가 */
     const in0=W.onRoad(P.x,P.z)&&!lowP(P.x,P.z),raw0=W.rawRoad(P.x,P.z)&&!lowP(P.x,P.z),TR=window.Traffic;
     const pg=W.pairAt?W.pairAt(P.x,P.z):null;      /* 37판: 큰길 횡단보도의 가운데 띠에 서 있으면 나머지 절반도 그대로 건넌다 */
-    const red=(x,z)=>{if(raw0||!TR||!W.rawRoad(x,z))return false;const c=W.cwAt(x,z);if(!c||TR.canEnter(c))return false;if(pg&&(pg===c||pg.mate===c))return false;if(performance.now()-sigT>3200){sigT=performance.now();toast(TR.get(c).p===2?'초록불이 깜빡여요. 다음 신호를 기다려요!':'빨간불이에요. 인도에서 기다려요!');}return true;};
+    const red=(x,z)=>{if(raw0||!TR||!W.rawRoad(x,z))return false;const c=W.cwAt(x,z);if(!c||TR.canEnter(c))return false;if(pg&&(pg===c||pg.mate===c))return false;if(performance.now()-sigT>3200){sigT=performance.now();toast(TR.get(c).p===2?'초록불이 깜빡여요. 다음 신호를 기다려요.':'빨간불이에요. 인도에서 기다려요.');}return true;};
     /* 38판(3차): 골짜기 위의 다리. 위(다리 바닥)와 밑(골짜기 바닥)을 따로 걷는다.
        sp: 그 자리 다리 바닥의 높이(다리 위가 아니면 undefined). 밑에 있다 = 내 높이가 다리 바닥보다 1.2m 넘게 낮다.
        밑에서는 머리가 닿는 곳(높이 SPC.clear 미만)과 다릿발, 물로는 못 가고, 위에서는 다리 가장자리(난간) 밖으로 못 나간다. 옆 비탈에서 다리 위로 바로 올라서지도 못한다 */
@@ -203,11 +232,11 @@ function step(dt){
       if(!low0&&P.y>W.preAt(x,z)-2&&W.spanRail(x,z))return true;                                                              /* 난간 */
       return B0(x,z);}:B0;
     let left=sp*dt;while(left>0){const d=Math.min(.45,left);left-=d;const nx=P.x+vx*d,nz=P.z+vz*d;
-      if(!in0&&W.onRoad(nx,nz)&&!lowP(nx,nz)&&!W.blocked(nx,nz)&&performance.now()-roadT>5000){roadT=performance.now();const nc=W.nearCross(P.x,P.z);if(nc){beacon.position.set(nc.x,W.hillAt(nc.x,nc.z),nc.z);beacon.visible=true;beaconT=roadT+9000;toast('찻길이에요. 초록 기둥이 선 횡단보도로 건너요! (약 '+Math.round(nc.d/5)*5+'m)');}else toast('찻길이에요. 횡단보도로 건너요!');}
+      if(!in0&&W.onRoad(nx,nz)&&!lowP(nx,nz)&&!W.blocked(nx,nz)&&performance.now()-roadT>5000){roadT=performance.now();const nc=crossStart(P.x,P.z);if(nc){beacon.position.set(nc.x,W.hillAt(nc.x,nc.z),nc.z);beacon.visible=true;beaconT=roadT+9000;toast('찻길이에요. 초록 기둥이 선 곳에서 횡단보도로 건너요! (약 '+Math.max(5,Math.round(nc.d/5)*5)+'m)');}else toast('찻길이에요. 횡단보도로 건너요!');}
       if(!B(nx,nz)){P.x=nx;P.z=nz;}else if(!B(nx,P.z))P.x=nx;else if(!B(P.x,nz))P.z=nz;
       else{const e=.8;let ok=false;for(const a of[e,-e]){const q=P.x+(vx*Math.cos(a)-vz*Math.sin(a))*d*.6,w=P.z+(vx*Math.sin(a)+vz*Math.cos(a))*d*.6;if(!B(q,w)){P.x=q;P.z=w;ok=true;break;}}if(!ok)break;}}
     /* 횡단보도에 들어선 순간: 안내 말을 띄우고, 건너는 동안 차가 기다리도록 알린다 */
-    if(TR){const raw1=W.rawRoad(P.x,P.z)&&!lowP(P.x,P.z),c=raw1?W.cwAt(P.x,P.z):null;if(c){TR.occupy(c);if(!raw0&&c!==lastCw&&c.mate===lastCw&&lastCw)lastCw=c;if(!raw0&&c!==lastCw){lastCw=c;sigT=performance.now();toast(c.sig?'초록불이에요. 양쪽을 살피고 건너요!':'신호등이 없는 횡단보도예요. 차가 멈췄는지 살피고 건너요!');carT=performance.now()+1500;}}else if(!raw1){const g=W.pairAt?W.pairAt(P.x,P.z):null;if(g)TR.occupy(g);else lastCw=null;}}
+    if(TR){const raw1=W.rawRoad(P.x,P.z)&&!lowP(P.x,P.z),c=raw1?W.cwAt(P.x,P.z):null;if(c){TR.occupy(c);if(!raw0&&c!==lastCw&&c.mate===lastCw&&lastCw)lastCw=c;if(!raw0&&c!==lastCw){lastCw=c;sigT=performance.now();toast(!c.sig?'신호등이 없는 횡단보도예요. 주변을 살피며 건너요.':TR.get(c).p===1?'초록불이에요. 주변을 살피며 건너요.':'주변을 살피며 건너기를 마쳐요.');carT=performance.now()+1500;}}else if(!raw1){const g=W.pairAt?W.pairAt(P.x,P.z):null;if(g)TR.occupy(g);else lastCw=null;}}
     if(Math.hypot(P.x,P.z)>D.r-3&&performance.now()-edge>6000){edge=performance.now();toast('여기까지가 탐험할 수 있는 곳이에요');}
     const t=Math.atan2(-vx,-vz);let q=t-P.face;q=Math.atan2(Math.sin(q),Math.cos(q));P.face+=q*Math.min(1,dt*12);}
   let y=W.hillAt(P.x,P.z);if(W.spanAt&&!snap){const sp=W.spanAt(P.x,P.z);if(sp!==undefined&&P.y<sp-1.2)y=W.groundAt(P.x,P.z);}      /* 38판(3차): 다리 밑에 있으면 골짜기 바닥을 딛는다 */
@@ -303,5 +332,5 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000|
   if(window.Traffic)Traffic.tick(dt);if(on)sigHud();
   Cars.update(dt,P);Life.update(dt,P,t);Decor.update(P);
   Gfx.render();}
-setTimeout(()=>{try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={hudId:()=>hudC&&hudC.id,P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
+setTimeout(()=>{try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={hudId:()=>hudC&&hudC.id,crossStart,P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
 })();
