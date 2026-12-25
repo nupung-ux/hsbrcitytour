@@ -558,7 +558,8 @@ for i,t,p in SH:
         else: k='comm'
     if t.get('hand')=='park': k='park'
     if k=='apt' and lv and lv<=4: k='house' if p.area<500 else 'apt'
-    B.append(dict(id=i,k=k,sn=sn,blue=t.get('roof')=='blue',p=p,c=c,comp=comp,n=nm,lv=lv,H=H,est=lv is None and H is None))
+    B.append(dict(id=i,k=k,sn=sn,blue=t.get('roof')=='blue',p=p,c=c,comp=comp,n=nm,lv=lv,H=H,est=lv is None and H is None,bt=b))
+_CFL=sorted(_ov('commercial.json').get('floors_when_unknown',[]),key=lambda q:-q['min_area_m2']);_NCF=[0]
 known=[b for b in B if b['k']=='apt' and b['lv']]
 KT=STRtree([b['c'] for b in known])
 for b in B:
@@ -575,6 +576,8 @@ for b in B:
         elif b['k']=='office': b['lv']=4
         elif b['k']=='green': b['lv']=1
         elif b['k']=='indus': b['lv']=3
+        elif b.get('bt') in('commercial','retail') and _CFL:      # 38판(7차): 층수가 적히지 않은 상가는 바닥 넓이로 어림(data/overrides/commercial.json. 선생님 사진: 큰길가 상가는 7~8층이 넘는다)
+            _fl=next((q['floors'] for q in _CFL if a>=q['min_area_m2']),None);b['lv']=_fl[r%len(_fl)] if _fl else (3+r%3);_NCF[0]+=1
         else: b['lv']=(3+r%3) if a<1500 else (4+r%5)
     fh={'apt':2.9,'house':3,'comm':3.9,'office':3.8,'school':3.7,'mine':3.7,'indus':3.6,'green':3,'park':3.6}[b['k']]
     b['h']=b['H'] or b['lv']*fh+(1.5 if b['k']=='apt' else .6)
@@ -672,7 +675,7 @@ import shapely.prepared
 _ZT=_zone(8,9,0,6.5);_ZF=_zone(5,7,-2.5,5);_ZL=_zone(4,4,-4,3)
 _ZFg=unary_union([Point(c['x'],c['z']).buffer(math.hypot(c['r']['w']/2+.4,c['dep']/2+1.6)) for c in XWR]+[p.buffer(7) for p in _bs]+[p.buffer(d-2.5) for p,d in _jn]+[p.buffer(5) for p in _dw])
 _MFB=box(*OVZ['median_fence']['box']) if OVZ.get('median_fence') else None
-STT=defaultdict(set);RLAMP=[];FEN=[];FEN2=[];RED=[];MED=[];_MD=[]
+STT=defaultdict(set);RLAMP=[];FEN=[];FEN2=[];RED=[];MED=[];_MD=[];_F2G=[];_F2L=set()
 _MCUT=unary_union([p.buffer(7) for p in _xp]+[p.buffer(d+2) for p,d in _jn])
 def _side(L,d,o):
     p=L.interpolate(d);dx,dz=_dir(L,d);return p.x-dz*o,p.y+dx*o,dx,dz
@@ -732,10 +735,14 @@ for L,r in roadg:
         o=edge.difference(unary_union(gaps)).intersection(CIRC)      # 횡단보도 앞이라고 틔우지 않는다(공원 쪽 난간은 횡단보도 뒤에서도 이어진다). 다른 찻길과 만나는 곳은 위의 gaps 가 틔운다
         n_=0
         for q in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])):
-            if q.geom_type=='LineString' and q.length>3: FEN2.append(enc(q.simplify(.1).coords));n_+=1
+            if q.geom_type=='LineString' and q.length>3: _F2G.append((r['id'],q.simplify(.1)));FEN2.append(enc(_F2G[-1][1].coords));n_+=1
             elif q.geom_type=='MultiLineString':
                 for q2 in q.geoms:
-                    if q2.length>3: FEN2.append(enc(q2.simplify(.1).coords));n_+=1
+                    if q2.length>3: _F2G.append((r['id'],q2.simplify(.1)));FEN2.append(enc(_F2G[-1][1].coords));n_+=1
+        # 38판(7차): 난간을 다른 난간(다리 난간 따위)까지 잇는 손으로 넣은 선(roads.json 의 fence_outer_links). 큰길 모퉁이처럼 '다른 찻길 자리'라서 틔워진 곳을 메운다
+        for _ln in ov.get('fence_outer_links',[]):
+            if ov['id'] not in _F2L: FEN2.append(enc([(float(a),float(b)) for a,b in _ln]))
+        _F2L.add(ov['id'])
         print('바깥 난간',r['id'],'조각',n_,'틈(갈라지는 길)',len(cross),'붙어 가는 길',len(along))
     # 붉은 포장
     for a,b in ov.get('red_pavement_m',[]) if 'osm_way' in ov else []:
@@ -1008,8 +1015,19 @@ if MOUNDS:
         if not up: continue
         U_=unary_union(up).buffer(0);G[k_]=[q for p in G[k_] for q in (polys(p.buffer(0).difference(U_)) if p.intersects(_mz) else [p])]
 DECKS=[dict(id=q['id'],line=q['line'],w=q['width_m']) for q in _ov('terrain.json').get('decks',[])]
+# 38판(7차): 서로 다른 길 토막의 바깥 난간 끝이 3m 안으로 가까우면 짧은 난간으로 잇는다. 한 길을 구간으로 나눠 토막마다 난간을 따로 만들다 보니
+# 길이 꺾이는 이음매에 생긴 좁은 틈이다. 같은 토막 안의 틈(갈래 길·계단 자리)은 일부러 틔운 것이라 잇지 않는다
+_ends=[(rid,e,g.coords[0 if e==0 else -1]) for rid,g in _F2G for e in (0,1)];_nl=0
+for _i in range(len(_ends)):
+    for _j in range(_i+1,len(_ends)):
+        a,b=_ends[_i],_ends[_j]
+        if a[0]==b[0]: continue
+        d_=math.hypot(a[2][0]-b[2][0],a[2][1]-b[2][1])
+        if .3<d_<3: FEN2.append(enc([a[2],b[2]]));_nl+=1;print('  난간 틈 잇기',[round(v,1) for v in a[2]],[round(v,1) for v in b[2]],round(d_,1))
+print('바깥 난간 좁은 틈 이음',_nl)
 # 38판: 상가 간판에 쓰는 교육용 가상 상호(실제 가게 이름이 아니다. 간판 그림에만 쓴다)
-FAKESHOPS=[q['name'] for q in _ov('shop-signs.json').get('names',[])]
+FAKESHOPS=[q['name'] for q in _ov('shop-signs.json').get('names',[])] if _ov('shop-signs.json').get('use',True) else []      # 38판(7차): use 가 false 면 가게 이름을 쓰지 않는다(간판은 글자 없는 색 판)
+print('상가 층수 어림',_NCF[0],'동, 가게 이름',len(FAKESHOPS))
 APTGATES=[{k:q[k] for k in ('id','at','toward','road_width_m','roof_height_m','roof_depth_m','text') if k in q} for q in _ov('apartments.json').get('gates',[])]
 APTSHOPS=[r for q in _ov('apartments.json').get('shop_rows',[]) for r in q.get('rows',[])]
 D=dict(smounds=SMOUNDS,aptGates=APTGATES,aptShops=APTSHOPS,valley=VALLEY,spanCfg=SPANCFG,mounds=MOUNDS,fakeShops=FAKESHOPS,aptOv=APT_OV,bridges=BRIDGES,grade=GRADE,low=LOW,decks=DECKS,r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,

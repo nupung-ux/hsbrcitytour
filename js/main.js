@@ -260,6 +260,20 @@ $('goBtn').onclick=()=>{if(!M.t)return;go(M.t.x,M.t.z);closeMap();toast($('goNam
 
 /* 시작 */
 $('btnGo').onclick=()=>{on=true;$('start').hidden=true;document.body.classList.remove('wait');view=0;C.yaw=0;C.pitch=.2;snap=true;tick=0;$('btnGo').blur();};
+/* 38판(7차, 선생님 말씀): 휴대전화의 '뒤로 가기'. 누르자마자 사이트를 나가지 않고, 열려 있는 것을 위에서부터 하나씩 닫는다.
+   찍은 사진 → 행동 메뉴 → 지도 → 설정 → 사진 찍기 화면 → 탐험(처음 화면으로) 차례다. 처음 화면에서 한 번 더 누르면 그때 사이트를 나간다.
+   무엇이 열릴 때마다 방문 기록에 한 칸을 쌓고(history.pushState), 화면의 단추로 닫으면 그만큼 되돌린다(history.go).
+   무엇이 열려 있는지는 따로 적어 두지 않고 화면 상태에서 그때그때 읽는다(LAY). 그래서 열고 닫는 코드는 그대로 두었다 */
+function toStart(){on=false;for(const k in keys)keys[k]=false;jx=jz=0;$('knob').style.transform='';$('start').hidden=false;document.body.classList.add('wait');view=0;$('btnView').dataset.v=0;
+  $('btnGo').textContent='이어서 탐험하기';$('startMsg').textContent='탐험을 잠깐 멈췄어요. 뒤로 가기를 한 번 더 누르면 사이트에서 나가요.';}
+const LAY=[[()=>on,toStart],[()=>photo,()=>setPhoto(false)],[()=>!$('setPanel').hidden,closeSet],[()=>!$('mapPanel').hidden,closeMap],[()=>!$('actMenu').hidden,hideActs],[()=>!$('shotPanel').hidden,closeShot]];
+let hD=0,hWait=false;const hDepth=()=>LAY.reduce((n,l)=>n+(l[0]()?1:0),0);
+function hSync(){if(hWait)return;const d=hDepth();try{if(d>hD){for(let i=hD+1;i<=d;i++)history.pushState({hs:i},'');hD=d;}
+    else if(d<hD){const n=hD-d;hD=d;hWait=true;history.go(-n);setTimeout(()=>{if(hWait){hWait=false;hSync();}},700);}}catch(e){hWait=false;}}
+addEventListener('popstate',e=>{const n=e.state&&e.state.hs||0;hWait=false;hD=n;      /* n: 지금 서 있는 칸의 번호(처음 화면이 0) */
+  for(let g=0;g<8&&hDepth()>n;g++)for(let i=LAY.length-1;i>=0;i--)if(LAY[i][0]()){LAY[i][1]();break;}hSync();});
+try{if(history.state&&history.state.hs)history.replaceState(null,'');}catch(e){}      /* 새로 고침 뒤에 남은 예전 칸은 처음 화면으로 본다 */
+{const mo=new MutationObserver(hSync);for(const id of['start','setPanel','mapPanel','actMenu','shotPanel'])mo.observe($(id),{attributes:true,attributeFilter:['hidden']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});}
 let last=0;
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden||!$('setPanel').hidden&&0)return;
   if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,P.y+42,P.z+c*75-30);cam.lookAt(P.x-8,P.y+8,P.z-30);hero.position.set(P.x,P.y,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}

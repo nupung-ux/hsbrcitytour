@@ -105,7 +105,7 @@ h2{font-size:16px;margin:18px 0 8px}
 .touch{display:none}
 @media (pointer:coarse){.touch{display:block}.pc{display:none}}
 @media (pointer:fine){#joy{display:none}}
-body.wait #where,body.wait #tr,body.wait #joy,body.wait #pad,body.wait #labels{visibility:hidden}
+body.wait #where,body.wait #tr,body.wait #joy,body.wait #pad,body.wait #labels,body.wait #sigHud{visibility:hidden}
 #mapPanel{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;z-index:4;padding:var(--st) var(--sr) 0 var(--sl)}
 #mapPanel header{display:flex;align-items:center;gap:12px;padding:10px 14px}
 #mapPanel header b{font-size:20px}#mapPanel header button{margin-left:auto}
