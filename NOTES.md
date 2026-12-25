@@ -180,3 +180,8 @@
   아파트 아래층 색은 단지 꾸미기 표의 `foot`(층 수). 상가 간판은 높이 17m를 기준으로 갈린다. 놀이기구 새 종류는 `playground()`의 `t===20`~`25`, 자리는 `tools/build_data.py`의 `TOYS2`.
   가로수를 심지 않을 길은 `data/overrides/roads.json`에서 `"tree_type": "none"`. 사진기 도구가 아니라 카메라를 직접 놓아 찍는 검사 도구(`camshot.js`)는 저장소 밖 임시 폴더에 있다.
 - 기록: `docs/v38-progress.md`, `docs/v38-survey.md`, `docs/v38-verification.md`, 견준 그림 `docs/v38-compare/`.
+- 38판을 올린 뒤(저장 9~11): 땅 높이 함수가 넷으로 나뉜다. `hillAt`(다리 위에서는 다리 바닥), `groundAt`(다리 밑 땅), `preAt`(골짜기를 파기 전 높이 = 다리 바닥), `hillG`(바닥 그림이 깔리는 땅).
+  두 높이 다리는 `SPANS`(가운데 밑이 1.5m 넘게 깎인 다리), 가장자리 막기 `spanRail`, 기둥 `PIERS`/`pierAt`, 다리 바닥 그림은 `put` 의 `'@b'` 묶음(`spanDrape`). 주인공이 다리 위인지 밑인지는 `js/main.js` 가 높이(`P.y`)로 가린다.
+  골짜기는 `terrain.json` 의 `valleys`, 다리 설정은 `bridge_spans`. 지도에 없는 길은 `roads.json` 의 `add_ways`, 단지 문주와 1층 가게 줄은 `apartments.json` 의 `gates`, `shop_rows`.
+  신호 시간은 `js/traffic.js` 맨 위(보행 초록 8~10초, 차 초록 8초 이상, 한 방향 건널목은 차 초록 11초). 찻길 막기에서 다리는 `isCar`(두 높이 다리)와 그 아래 "그 밖의 큰 찻길 다리" 블록.
+

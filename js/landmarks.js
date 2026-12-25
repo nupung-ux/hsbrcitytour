@@ -158,11 +158,15 @@ function fire(b,G,A){const F=frontFrame(b,G,A,[0,1]);if(!F)return false;const C=
   {const f=fronts.fire,c=F.W(gb/2,0);let ap=8.6;for(let t=2;t<40;t+=.5){const x=c[0]+f.nx*t,z=c[1]+f.nz*t;let hit=false;for(const r of A.roads){if(r.k>3||x<r.b[0]-8||x>r.b[2]+8||z<r.b[1]-8||z>r.b[3]+8)continue;for(let k=0;k+3<r.p.length;k+=2)if(A.segD(x,z,r.p[k],r.p[k+1],r.p[k+2],r.p[k+3])[0]<r.w/2){hit=true;break;}if(hit)break;}if(hit){ap=t;break;}}
     f.ap=ap;f.g0=F.W(-10.4,0);f.g1=F.W(gb+.4,0);f.d0=F.W(doors[0][0],0);f.d1=F.W(gb-1.3,0);f.gy=F.base;
     if(A.clear){const m=F.W((gb-10)/2,0);A.clear.push({x:m[0],z:m[1],ux:f.ux,uz:f.uz,nx:f.nx,nz:f.nz,hw:(gb+10.8)/2+.6,d:ap+.6});}
-    /* 바닥 표시(로드뷰): 노란 점선 네모 테두리와 노란 "119". 흰 글자도 있으나 무슨 글자인지 보지 못해 넣지 않았다. 빛을 받는 납작한 판 한 장 */
-    {const T=A.T,w=gb-3.4,d=Math.max(6,ap-5.5),cv=document.createElement('canvas');cv.width=1024;cv.height=Math.round(1024*d/w);const q=cv.getContext('2d'),W2=cv.width,H2=cv.height;q.strokeStyle='#e2b521';q.lineWidth=W2*.008;q.setLineDash([W2*.03,W2*.022]);q.strokeRect(W2*.02,H2*.05,W2*.96,H2*.9);
-      q.fillStyle='#e2b521';q.textAlign='center';q.textBaseline='middle';q.font='900 '+Math.round(H2*.34)+'px Arial Black,Arial,sans-serif';q.save();q.translate(W2*.5,H2*.5);q.scale(1.5,1);q.fillText('119',0,0);q.restore();
+    /* 바닥 표시(로드뷰): 노란 점선 네모 테두리와 노란 "119". 빛을 받는 납작한 판 한 장.
+       38판(3차, 두 번째 조사): 네모는 차고 문 세 칸 앞 전체에 서쪽(왼쪽) 천막 차고 앞까지 이어지고, 동·서 두 끝은 노란 빗금 띠다. 노란 "119"는 동쪽 문 앞.
+       그 바로 서쪽 옆(앞마당 가운데쯤)에 흰 글자 한 줄(세 글자쯤)이 있으나 읽지 못해 넣지 않았다. 빗금 띠의 폭과 글자 크기는 어림 */
+    {const T=A.T,aL=-9.9,aR=gb+.3,w=aR-aL,d=Math.max(6,ap-5.5),cv=document.createElement('canvas');cv.width=2048;cv.height=Math.round(2048*d/w);const q=cv.getContext('2d'),W2=cv.width,H2=cv.height,px=W2/w,YL='#e2b521',y0=H2*.05,y1=H2*.95,hb=1.3*px;
+      q.strokeStyle=YL;q.lineWidth=.17*px;for(const x0 of[.1*px,W2-.1*px-hb]){q.save();q.beginPath();q.rect(x0,y0,hb,y1-y0);q.clip();for(let t=-(y1-y0);t<hb+.6*px;t+=.62*px){q.beginPath();q.moveTo(x0+t,y1);q.lineTo(x0+t+(y1-y0),y0);q.stroke();}q.restore();}
+      q.lineWidth=.13*px;q.setLineDash([.48*px,.34*px]);q.strokeRect(.1*px,y0,W2-.2*px,y1-y0);q.setLineDash([]);
+      const a9=(doors[1][0]+doors[2][1])/2,fh=Math.min(d*.3,2.2)*px;q.fillStyle=YL;q.textAlign='center';q.textBaseline='middle';q.font='900 '+Math.round(fh)+'px Arial Black,Arial,sans-serif';q.fillText('119',(a9-aL)*px,H2*.5);
       const tx=new T.CanvasTexture(cv);if(T.SRGBColorSpace)tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshLambertMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})),
-        cc=F.W(gb/2,-(2.6+d/2));m.rotation.order='YXZ';m.rotation.y=Math.atan2(f.nx,f.nz);m.rotation.x=-Math.PI/2;      /* 글자는 찻길 쪽에서 읽힌다 */m.position.set(cc[0],F.base+.05,cc[1]);m.renderOrder=2;m.receiveShadow=true;m.updateMatrix();m.matrixAutoUpdate=false;A.scene.add(m);}}
+        cc=F.W((aL+aR)/2,-(2.6+d/2));m.rotation.order='YXZ';m.rotation.y=Math.atan2(f.nx,f.nz);m.rotation.x=-Math.PI/2;      /* 글자는 찻길 쪽에서 읽힌다 */m.position.set(cc[0],F.base+.05,cc[1]);m.renderOrder=2;m.receiveShadow=true;m.updateMatrix();m.matrixAutoUpdate=false;A.scene.add(m);}}
   F.parapet(0,gb,0,Dp,HG,.35,cg2);
   /* 지붕 위 검은 철골 계단 탑 둘, 잇는 가로 막대, 깃대 셋 */
   for(const a of[3.5,gb-3.5]){for(const[u,v]of[[-1.2,-1.2],[1.2,-1.2],[1.2,1.2],[-1.2,1.2]])F.box(a+u-.07,a+u+.07,9+v-.07,9+v+.07,HG,HG+6.2,bk);for(const y of[2,4,6.1]){F.box(a-1.3,a+1.3,7.7,10.3,HG+y,HG+y+.08,bk);}for(const y of[1,3,5])F.box(a-1.25,a+1.25,8.9,9.1,HG+y,HG+y+.06,bk);}

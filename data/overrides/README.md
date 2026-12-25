@@ -13,6 +13,15 @@ OSM 원본을 다시 받아 `data/town-data.js`를 다시 만들어도 여기 �
 - `shop-signs.json` 상가 간판에 쓰는 교육용 가상 상호(38판). 실제 가게 이름이 아니며 간판 그림에만 쓴다(장소 이름표·지도에는 쓰지 않는다)
 - `apartments.json` 아파트 단지별 확인 기록과 겉모습 보정(35판). `style`에 값을 적으면 `js/styles.js`의 표보다 먼저 쓰인다
 
+38판을 올린 뒤 더한 것:
+- `terrain.json` 의 `valleys`: 물길 둘레를 골짜기로 낮춘다. `line` 의 점은 [x, z, 바닥 높이, 왼쪽 평평한 폭, 오른쪽 평평한 폭, 왼쪽 비탈 폭, 오른쪽 비탈 폭](뒤 넷은 생략하면 `half_m`, `bank_m`). 찻길 가장자리에서 `road_guard_m` 까지는 깎지 않는다.
+- `terrain.json` 의 `bridge_spans`: 골짜기 위 다리를 위·밑 두 높이로 만든다(판 두께 `slab_m`, 지나갈 수 있는 머리 높이 `min_clearance_m`, 기둥 `piers`).
+- `terrain.json` 의 `mounds`: `bumps` 의 [x, z, 반지름, 높이]. 땅이 5m 격자라 적은 높이보다 낮게 나온다.
+- `roads.json` 의 `add_ways`(지도에 없는 길 더하기), `path_looks`(산책길 겉모습), 길 항목의 `sidewalk_left_color`/`sidewalk_right_color`(`"dark"` 면 짙은 회색 포장).
+- `apartments.json` 의 `gates`(단지 문주), `shop_rows`(아파트 1층 가게 줄. 간판은 `shop-signs.json` 의 교육용 가상 상호).
+- `building-sites.json` 의 학교 항목: `side_entrance`(돌담의 계단 들머리), `east_garden`(유치원 옆 정원).
+- `crosswalks.json` 의 `add`: 지도에 없는 횡단보도. 신호등을 보지 못한 곳은 `signal: false`.
+
 항목마다 적는 것: `id`(고유 이름), `source`(근거), `observed`(실제로 본 것), `estimated`(어림한 것),
 `confidence`(high/mid/low), `needs_check`(거리뷰로 다시 볼 것). 거리뷰를 본 달은 `streetview_date`에 적는다(이번 판은 보지 못해 비어 있다).
 
