@@ -50,6 +50,9 @@ function frontFrame(b,G,A,pref){const p=b.g[0],n=p.length/2;let best=null,mx=0;f
   let a0=1e9,a1=-1e9,f0=-1e9,f1=1e9;for(let i=0;i<n;i++){const pa=p[i*2]*ux+p[i*2+1]*uz,pf=p[i*2]*best.nx+p[i*2+1]*best.nz;a0=Math.min(a0,pa);a1=Math.max(a1,pa);f0=Math.max(f0,pf);f1=Math.min(f1,pf);}
   const ox=ux*a0+best.nx*f0,oz=uz*a0+best.nz*f0,F=frame(b,G,A,ox,oz,ux,uz);F.L=a1-a0;F.Dp=f0-f1;fronts[b.lm]={x:ox+ux*F.L/2,z:oz+uz*F.L/2,nx:best.nx,nz:best.nz,ux,uz,L:F.L};return F;}
 
+/* 39판: (x,z)에서 (nx,nz) 쪽으로 가다가 처음 만나는 찻길 인도의 바깥 가장자리까지의 거리. 없으면 0 */
+function reach(A,x0,z0,nx,nz,max){for(let t=2;t<max;t+=.5){const x=x0+nx*t,z=z0+nz*t;for(const r of A.roads){if(r.k>3||x<r.b[0]-12||x>r.b[2]+12||z<r.b[1]-12||z>r.b[3]+12)continue;const m=r.w/2+Math.max(r.sl||0,r.sr||0)-.2;for(let k=0;k+3<r.p.length;k+=2)if(A.segD(x,z,r.p[k],r.p[k+1],r.p[k+2],r.p[k+3])[0]<m)return t;}}return 0;}
+
 /* ---------- 동탄9동 행정복지센터 ----------
    로드뷰(2026년 9월)로 본 앞모습: 베이지 가로 판 벽, 서쪽의 주황빨강 덩어리, 그 앞 2층 높이로 튀어나온 짙은 회색 상자(아래가 정문),
    2층이 안으로 들어간 긴 본체와 흰 기둥, 3층의 푸른 띠창, 갈색 세로 살, 동쪽 끝 위의 낱글자 간판, 서쪽에 붙은 시립바른어린이집.
@@ -114,6 +117,14 @@ function ground(K){
      문 바로 앞은 밝은 회색 돌, 큰길 쪽은 분홍빛 베이지 블록. 양옆은 잔디. 길의 폭은 어림 */
   {const fc=Landmarks.fronts.civic||{ux:.99965,uz:-.0263,nx:.0263,nz:.99965},ox=-148+fc.ux*39.25,oz=186+fc.uz*39.25,at=d=>[ox+fc.nx*d,oz+fc.nz*d],seg=(d0,d1,w,col)=>{const a=at(d0),b=at(d1);K.ribbon('side',[a[0],a[1],b[0],b[1]],w,col,.5,false);},pk=K.C('#d6bcaa'),gy=K.C('#cfcdc6');
     seg(.1,5.2,9.4,gy);seg(5.2,15.6,7.6,pk);seg(15.6,17.6,9.2,pk);seg(17.6,19.4,11.4,pk);seg(19.4,21.6,14,pk);}
+  /* 39판: 동탄3지구대 앞 블록 주차장과 남동탄우체국 문 앞 포장. 전에는 두 곳 모두 문 앞까지 잔디였다.
+     지구대(로드뷰 2026년 9월로 본 것): 앞에 블록 주차장, 들머리에 기둥 간판, 서쪽 상자 아래 열린 주차 자리. 주차장의 깊이, 주차 칸, 찻길로 나가는 길의 자리는 어림.
+     우체국(로드뷰 2026년 9월로 본 것): 들어간 1층과 유리문 두 곳, 남쪽 끝 앞 우체통. 문 앞 포장의 폭과 인도로 나가는 길은 어림. 우편 차 자리는 보지 못해 만들지 않았다 */
+  {const mk=f=>({P:(a,d)=>[f.ox+f.ux*a+f.nx*d,f.oz+f.uz*a+f.nz*d]}),lay=(f,a,d0,d1,w,col,n)=>{const p=mk(f).P(a,d0),q=mk(f).P(a,d1);K.ribbon(n||'side',[p[0],p[1],q[0],q[1]],w,col,.5,false);};
+    const fp=fronts.police;if(fp&&fp.ox!==undefined){const bk=K.C('#c8c2b4'),dkb=K.C('#a8a49a'),wh=K.C('#eeeeea'),L=fp.L;
+      lay(fp,L/2,.1,13.6,L+3,bk);lay(fp,(fp.m0+L)/2,-fp.Dp+.3,.2,L-fp.m0,dkb);if(fp.dr>14)lay(fp,fp.da,13.4,fp.dr,6,bk);
+      for(let i=0;i<6;i++)lay(fp,L*.5+i*2.6-2,8.6,13.2,.12,wh,'mark');}
+    const fo=fronts.post;if(fo&&fo.ox!==undefined){const gy=K.C('#cfcdc6'),L=fo.bl;lay(fo,L/2+1,-1.7,4.6,L-2,gy);if(fo.dr>4.6)lay(fo,fo.wa,4.4,fo.dr,4,gy);}}
   /* 35판: 119안전센터 앞마당. 차고 문 앞은 인도까지 턱 없이 이어진 콘크리트 바닥(로드뷰에서 본 것), 깊이는 어림 */
   const f=fronts.fire;if(f&&f.g0){const d=(f.ap||8.6)+.4,mx=(f.g0[0]+f.g1[0])/2,mz=(f.g0[1]+f.g1[1])/2,w=Math.hypot(f.g1[0]-f.g0[0],f.g1[1]-f.g0[1]);
     /* 38판(로드뷰 2026년 9월): 차고 앞은 짙은 회색 포장이 찻길까지 끊김 없이 이어진다(사이에 인도·잔디·나무 없음, 턱 없음).
@@ -151,7 +162,10 @@ function fire(b,G,A){const F=frontFrame(b,G,A,[0,1]);if(!F)return false;const C=
       for(const a of[a0,a1-.09])F.box(a,a+.09,.08,.26,0,4.5,C('#7b8086'));});}
   for(const a of[0,doors[0][1],doors[1][1],gb-1.3])F.slab('S',a,a+(a===0||a===gb-1.3?1.3:1.5),0,0,4.9,.22,tl);
   F.slab('S',0,gb,0,4.9,HG,.3,cg2);F.pattern('S',gb*.3,gb*.74,-.3,5.2,6.9,(q,w,h)=>{q.fillStyle='#565a5f';q.fillRect(0,0,w,h);q.fillStyle='#6fb0f5';q.textAlign='center';q.textBaseline='middle';q.font='bold '+Math.round(h*.3)+'px '+FONT;q.fillText('화성소방서',w/2,h*.27);q.font='bold '+Math.round(h*.42)+'px '+FONT;q.fillText('목동119안전센터',w/2,h*.7);},1024,150);
-  F.text('119','S',gb*.14,-.3,6.05,3.2,1.25,'#e0342b','#565a5f','Arial Black,Arial,sans-serif');F.slab('S',gb*.84,gb*.84+1.3,-.3,5.4,6.7,.06,C('#e2b93a'));
+  F.text('119','S',gb*.14,-.3,6.05,3.2,1.25,'#e0342b','#565a5f','Arial Black,Arial,sans-serif');
+  /* 39판: 차고 윗벽과 서쪽 옆벽의 판 이음선(간판과 글자를 피해서 긋는다. 간격은 어림) */
+  {const jc=C('#44484d');for(const q of[gb*.14-2.1,gb*.14+2.1,gb*.3-.35,gb*.74+.35,gb*.84-.5,gb*.84+1.8])if(q>.3&&q<gb-.3)F.box(q-.02,q+.02,-.325,-.3,4.95,HG,jc);
+    for(let d=2.4;d<Dp-.5;d+=2.4)F.box(-.025,0,d-.02,d+.02,0,HG,jc);for(const y of[2.4,4.8])F.box(-.025,0,.5,Dp,y-.02,y+.02,jc);}F.slab('S',gb*.84,gb*.84+1.3,-.3,5.4,6.7,.06,C('#e2b93a'));
   /* 차는 앞머리가 길 쪽을 보게 세운다(뒤로 넣어 둔 모습). 소방차 둘, 구급차 하나. 모두 꾸밈 */
   F.car(doors[0][0]+2.2,5.3,-Math.PI/2,'fire');F.car(doors[0][1]-2.2,5.3,-Math.PI/2,'fire');F.car((doors[1][0]+doors[1][1])/2,4.2,-Math.PI/2,'amb');
   /* 차고 앞에서 찻길 가장자리까지의 거리: 앞마당 포장을 거기까지 잇는다 */
@@ -205,6 +219,9 @@ function post(b,G,A){const F=frontFrame(b,G,A,[-1,0]);if(!F)return false;const C
   F.pattern('S',L*.5,L*.5+9,1.5,2.9,3.7,(q,w,h)=>{q.fillStyle='#f6f6f3';q.fillRect(0,0,w,h);q.fillStyle='#d2261e';q.fillRect(h*.2,h*.14,h*.72,h*.72);q.textBaseline='middle';q.font='bold '+Math.round(h*.6)+'px '+FONT;q.fillText('남동탄우체국',h*1.2,h/2+2);},1024,92);
   F.rows('E',2,Dp-2,L,[[5.6,7.6],[9.7,11.7]],4.4,1.2,dk);F.rows('N',10,L-2,Dp,[[1.2,3.2],[5.6,7.6],[9.7,11.7]],4.6,2.4,dk);
   F.parapet(9.4,L,0,Dp,H,.5,wl);F.parapet(0,8,-.9,Dp*.7,HT,.4,gs);F.box(L*.5,L*.78,Dp*.35,Dp*.7,H,H+2.4,C('#b7b6b0'));
+  /* 39판: 문 앞 포장과 인도로 나가는 길(바닥은 ground에서 깐다). a는 탑 끝에서 잰 거리 */
+  {const f=fronts.post,o=F.W(0,0);f.ox=o[0];f.oz=o[1];f.bl=L;f.wa=14;f.dr=reach(A,o[0]+f.ux*f.wa,o[1]+f.uz*f.wa,f.nx,f.nz,40);
+    if(A.clear){const m=F.W(L/2+1,0);A.clear.push({x:m[0],z:m[1],ux:f.ux,uz:f.uz,nx:f.nx,nz:f.nz,hw:L/2-.6,d:5});if(f.dr){const w=F.W(f.wa,0);A.clear.push({x:w[0],z:w[1],ux:f.ux,uz:f.uz,nx:f.nx,nz:f.nz,hw:2.4,d:f.dr+.5});}}}
   /* 남쪽 끝 앞 화단 가장자리의 빨간 우체통 */
   F.box(L-3.3,L-2.7,-3.4,-2.85,0,1.25,red);F.box(L-3.36,L-2.64,-3.46,-2.79,1.25,1.34,C('#8f1f1a'));
   return true;}
@@ -225,6 +242,9 @@ function police(b,G,A){const F=frontFrame(b,G,A,[0,-1]);if(!F)return false;const
   /* 오른쪽(서쪽): 숯색 세로 줄 금속 상자, 아래는 흰 기둥만 있는 열린 주차 자리 */
   F.box(m0,L,0,Dp,3.5,H+.4,ch);for(let a=m0+.3;a<L;a+=.6)F.box(a,a+.08,-.05,0,3.5,H+.4,C('#3c4044'));for(const[a,d]of[[m0+.3,.4],[L-.4,.4],[L-.4,Dp-.4],[m0+.3,Dp-.4]])F.box(a-.2,a+.2,d-.2,d+.2,0,3.5,wf);
   F.car(m0+3.7,6,Math.PI/2,'police');
+  /* 39판: 앞 블록 주차장과 찻길로 나가는 길(바닥은 ground에서 깐다) */
+  {const f=fronts.police,o=F.W(0,0);f.ox=o[0];f.oz=o[1];f.m0=m0;f.Dp=Dp;f.da=5.5;f.dr=reach(A,o[0]+f.ux*f.da,o[1]+f.uz*f.da,f.nx,f.nz,45);
+    if(A.clear){A.clear.push({x:f.x,z:f.z,ux:f.ux,uz:f.uz,nx:f.nx,nz:f.nz,hw:L/2+2,d:14});if(f.dr){const w=F.W(f.da,0);A.clear.push({x:w[0],z:w[1],ux:f.ux,uz:f.uz,nx:f.nx,nz:f.nz,hw:3.4,d:f.dr+.5});}}}
   F.rows('W',1.5,Dp-1.5,0,[[1.1,2.9],[4.7,6.4]],3.6,2,dk);F.rows('N',1.5,m0-1.5,Dp,[[1.1,2.9],[4.7,6.4]],3.8,2,dk);
   F.parapet(0,m0,.7,Dp,H,.4,wl);F.box(m0*.55,m0*.85,Dp*.35,Dp*.75,H,H+1.5,C('#b7b6b0'));
   /* 깃대 셋(문 왼쪽 앞)과 들머리의 기둥 간판 */

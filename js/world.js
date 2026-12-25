@@ -693,6 +693,13 @@ function build(scene,ani,onStep){
   /* 건물 */
   for(const b of blds)if(!(SC&&b.t==='mine'))building(b,G);
   if(SC)schoolModel(SC,G,mats,lam);
+  /* 39판: 상가·사무 건물 앞. 인도와 건물 사이에 남아 있던 잔디 띠(가게 문 앞까지 잔디였다)를 블록 포장으로 바꾼다.
+     찻길 쪽을 보는 벽에서 인도 가장자리까지 10m 안일 때만 깐다(벽의 세 군데에서 재어 가장 먼 곳까지). 포장의 실제 재질과 색은 보지 못해 어림 */
+  {const fc=C('#c9c5bb'),sideW=r=>r.w/2+Math.max(r.sl||0,r.sr||0),gap=(x,z,nx,nz)=>{for(let t=.5;t<=10;t+=.5){const px=x+nx*t,pz=z+nz*t;if(inBuilding(px,pz,0)||inWater(px,pz))return-1;const nr=nearRoad(px,pz,16,r=>r.k<=3);if(nr&&nr.d<sideW(nr.r)+.1)return t;}return-1;};
+    for(const b of blds){if((b.t!=='comm'&&b.t!=='office')||b.lm)continue;const p=b.g[0],n=p.length/2;
+      for(let i=0;i<n;i++){const j=(i+1)%n,ax=p[i*2],az=p[i*2+1],bx=p[j*2],bz=p[j*2+1],l=Math.hypot(bx-ax,bz-az);if(l<6)continue;const ux=(bx-ax)/l,uz=(bz-az)/l,nx=uz,nz=-ux;
+        let g=0,ok=true;for(const t of[.15,.5,.85]){const q=gap(ax+ux*l*t,az+uz*l*t,nx,nz);if(q<0){ok=false;break;}g=Math.max(g,q);}if(!ok||g<.9)continue;
+        const mx=(ax+bx)/2,mz=(az+bz)/2;ribbon('side',[mx-nx*.6,mz-nz*.6,mx+nx*(g+.15),mz+nz*(g+.15)],l-.3,fc,.5,false);b.fc=(b.fc||0)+1;}}}
   /* 공공기관 둘레 바닥(건물을 지은 뒤라야 건물 앞면 자리를 안다) */
   if(window.Landmarks&&Landmarks.ground)Landmarks.ground({ribbon,band,disc,C});
   /* 덩어리로 묶기 */
