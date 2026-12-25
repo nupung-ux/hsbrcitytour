@@ -21,6 +21,10 @@ OSM 원본을 다시 받아 `data/town-data.js`를 다시 만들어도 여기 �
 - `apartments.json` 의 `gates`(단지 문주), `shop_rows`(아파트 1층 가게 줄. 간판은 `shop-signs.json` 의 교육용 가상 상호).
 - `building-sites.json` 의 학교 항목: `side_entrance`(돌담의 계단 들머리), `east_garden`(유치원 옆 정원).
 - `crosswalks.json` 의 `add`: 지도에 없는 횡단보도. 신호등을 보지 못한 곳은 `signal: false`.
+- `roads.json` 길 항목의 `fence_sides`(`"left"`/`"right"`: 찻길 쪽 울타리를 그쪽 인도에만), `fence_outer`(`"left"`/`"right"`: 그쪽 인도의 바깥 가장자리에도 난간. 인도에서 갈라지는 길·계단 자리와 다른 찻길을 만나는 자리는 틔운다).
+- `building-sites.json` 의 `east_garden`: `pines`(받침대 댄 소나무), `cones`(뾰족한 원뿔 상록수), `shrubs`(낮은 둥근 관목), `bollards`(노란 말뚝). 모두 [x, z].
+- `tree-types.json` 의 `garden_pine`, `garden_cone`: 정원에만 심는 나무 유형.
+- 놀이터의 바닥 색, 작은 언덕(`SMOUNDS`), 돌 축대(`swalls`), 놀이기구 목록(`TOYS2`)은 아직 `tools/build_data.py` 안에 적혀 있다(자리가 모두 어림이라 따로 파일로 빼지 않았다).
 
 항목마다 적는 것: `id`(고유 이름), `source`(근거), `observed`(실제로 본 것), `estimated`(어림한 것),
 `confidence`(high/mid/low), `needs_check`(거리뷰로 다시 볼 것). 거리뷰를 본 달은 `streetview_date`에 적는다(이번 판은 보지 못해 비어 있다).

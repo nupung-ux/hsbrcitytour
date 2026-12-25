@@ -184,4 +184,8 @@
   두 높이 다리는 `SPANS`(가운데 밑이 1.5m 넘게 깎인 다리), 가장자리 막기 `spanRail`, 기둥 `PIERS`/`pierAt`, 다리 바닥 그림은 `put` 의 `'@b'` 묶음(`spanDrape`). 주인공이 다리 위인지 밑인지는 `js/main.js` 가 높이(`P.y`)로 가린다.
   골짜기는 `terrain.json` 의 `valleys`, 다리 설정은 `bridge_spans`. 지도에 없는 길은 `roads.json` 의 `add_ways`, 단지 문주와 1층 가게 줄은 `apartments.json` 의 `gates`, `shop_rows`.
   신호 시간은 `js/traffic.js` 맨 위(보행 초록 8~10초, 차 초록 8초 이상, 한 방향 건널목은 차 초록 11초). 찻길 막기에서 다리는 `isCar`(두 높이 다리)와 그 아래 "그 밖의 큰 찻길 다리" 블록.
-
+- 저장 12(아직 올리지 않음): 사진을 보고 만든 놀이기구는 `js/playsets.js`(`window.PlaySets.draw(종류, 도구)`). `js/world.js` 의 `playground()` 가 먼저 물어보고, 없는 종류만 예전 코드로 그린다. 새 기구는 `tools/build_data.py` 의 `TOYS2` 에 [종류, x, z, 각도]로 넣는다.
+  놀이터 그물은 한쪽 면만 그리므로 세모꼴 방향을 맞춰야 하고 음수 배율(뒤집기)은 쓰지 못한다. 구멍이 있거나 오목한 바닥 칠은 잘못 잘리므로 볼록한 조각으로 나눠 넣는다.
+  작은 언덕은 `D.smounds`(`moundAt`): 땅 그물과 `hillAt`(내부)은 그대로이고 `World.hillAt` 에만 더해 사람이 딛고 오른다. 돌 축대는 `E.swalls`.
+  인도에 붙어 가는 보행길은 `sideLook`/`vrib` 가 그 인도의 포장으로 그린다(`SLK` 가 포장 열쇠). 인도 바깥쪽 난간은 `D.fences2`(`roads.json` 의 `fence_outer`), 한쪽만 세우는 찻길 쪽 울타리는 `fence_sides`.
+  난간은 기둥을 자리마다 한 번만, 살과 아래 가로대는 얇은 면으로 그린다(세모꼴을 줄이려고). 지붕 난간은 종류별 것을 그리면 공통 것을 그리지 않는다(`par`).

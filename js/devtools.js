@@ -38,7 +38,7 @@ function crosswalks(){const W=window.World,D=W.D,out=[],add=(type,id,x,z,v,sev)=
 /* 풀·꽃·갈대 자리 검사(38판): 심는 규칙(Life.plantAt)이 심겠다고 한 자리를, 규칙과 따로 적은 '심으면 안 되는 곳' 목록으로 다시 본다.
    rad: 학교에서 이 거리 안을 본다(기본 1300m). step: 몇 칸마다 하나씩 볼지(기본 2: 2.2m 간격). 돌려주는 값: {seen, planted, reed, bad:{종류:건수}, list:[앞 60건]} */
 function plants(rad=1300,step=2){const W=window.World,L=window.Life,S=1.1,out={seen:0,planted:0,reed:0,grass:0,flower:0,bad:{},list:[]},rnd=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);},n=Math.ceil(rad/S),
-    add=(t,k,x,z)=>{out.bad[t]=(out.bad[t]||0)+1;if(out.list.length<60)out.list.push({type:t,kind:k,x:+x.toFixed(1),z:+z.toFixed(1)});},PAVED={parking:1,plaza:1,school:1,pitch:1,rubber:1,rubberD:1,rubber2:1,rubberR:1,sand:1,play:1,deck:1,dirt:1,comm:1,indus:1,water:1,isle:0};
+    add=(t,k,x,z)=>{out.bad[t]=(out.bad[t]||0)+1;if(out.list.length<60)out.list.push({type:t,kind:k,x:+x.toFixed(1),z:+z.toFixed(1)});},PAVED={parking:1,plaza:1,school:1,pitch:1,rubber:1,rubberD:1,rubber2:1,rubberR:1,rubberG:1,rubberY:1,rubberO:1,rubberM:1,clay:1,sand:1,play:1,deck:1,dirt:1,comm:1,indus:1,water:1,isle:0};
   for(let gx=-n;gx<=n;gx+=step)for(let gz=-n;gz<=n;gz+=step){const h=rnd(gx,gz),x=(gx+rnd(gx+.5,gz))*S,z=(gz+rnd(gx,gz+.5))*S;if(x*x+z*z>rad*rad)continue;out.seen++;const p=L.plantAt(x,z,gx,gz,h);if(!p)continue;out.planted++;out[p.k]++;
     if(W.rawRoad(x,z))add('찻길 위',p.k,x,z);const nr=W.nearRoad(x,z,16);
     /* 38판: 찻길은 '가장 가까운 길'과 따로 본다(좁은 산책길이 더 가까우면 다리 위 인도의 갈대를 놓쳤다) */

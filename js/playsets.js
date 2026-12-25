@@ -1,0 +1,182 @@
+/* 38판(5차): 다올공원 놀이터의 놀이기구. 선생님이 주신 사진(숲놀이터, 모험놀이터, 물놀이터, 물놀이터 북서쪽 놀이터)을 눈으로 보고
+   종류와 색을 맞춘 것이다. 사진은 저장소에 넣지 않았다. 크기와 자리는 어림이다(data/overrides 가 아니라 tools/build_data.py 의 놀이터 대목에 자리가 있다).
+   world.js 의 playground() 가 놀이기구 하나마다 PlaySets.draw(종류 번호, 도구 묶음)을 부른다. 여기서 그렸으면 true 를 돌려준다. */
+(()=>{'use strict';
+window.PlaySets={draw(t,k){const f=SET[t];if(!f)return false;f(mk(k));return true;}};
+/* 가볍게 그리기: 기둥과 통 미끄럼틀의 공은 면이 적은 도형을 쓴다(멀리서 보는 놀이기구라 차이가 거의 없다) */
+const SPL=new THREE.SphereGeometry(1,8,6),CYL=new THREE.CylinderGeometry(1,1,1,7);
+/* 도구: L(u,y,v) = 놀이기구 안쪽 자리를 세상 자리로. beam = 두 점을 잇는 네모 막대(기울어진 것도 됨). */
+function mk(k){const{g,x,z,yaw,at,C}=k,L=(u,y,v)=>{const q=at(u,v);return[q[0],y,q[1]];};
+  const quad=(P,n,col)=>{const i0=g.v(P[0][0],P[0][1],P[0][2],n[0],n[1],n[2],0,0,col);for(let i=1;i<4;i++)g.v(P[i][0],P[i][1],P[i][2],n[0],n[1],n[2],0,0,col);
+    const ax=P[1][0]-P[0][0],ay=P[1][1]-P[0][1],az=P[1][2]-P[0][2],bx=P[3][0]-P[0][0],by=P[3][1]-P[0][1],bz=P[3][2]-P[0][2];
+    if((ay*bz-az*by)*n[0]+(az*bx-ax*bz)*n[1]+(ax*by-ay*bx)*n[2]>0)g.i.push(i0,i0+1,i0+2,i0,i0+2,i0+3);else g.i.push(i0,i0+2,i0+1,i0,i0+3,i0+2);};
+  const beam=(a,b,w,col,h)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(d[0],d[1],d[2])||1;d[0]/=l;d[1]/=l;d[2]/=l;const r=Math.abs(d[1])>.97?[1,0,0]:[0,1,0];
+    let s=[d[1]*r[2]-d[2]*r[1],d[2]*r[0]-d[0]*r[2],d[0]*r[1]-d[1]*r[0]];const sl=Math.hypot(s[0],s[1],s[2])||1;s=[s[0]/sl,s[1]/sl,s[2]/sl];
+    const u=[s[1]*d[2]-s[2]*d[1],s[2]*d[0]-s[0]*d[2],s[0]*d[1]-s[1]*d[0]],hw=w/2,hh=(h||w)/2,c=(p,i,j)=>[p[0]+s[0]*hw*i+u[0]*hh*j,p[1]+s[1]*hw*i+u[1]*hh*j,p[2]+s[2]*hw*i+u[2]*hh*j],ng=v=>[-v[0],-v[1],-v[2]];
+    quad([c(a,1,-1),c(a,1,1),c(b,1,1),c(b,1,-1)],s,col);quad([c(a,-1,-1),c(a,-1,1),c(b,-1,1),c(b,-1,-1)],ng(s),col);
+    quad([c(a,-1,1),c(a,1,1),c(b,1,1),c(b,-1,1)],u,col);quad([c(a,-1,-1),c(a,1,-1),c(b,1,-1),c(b,-1,-1)],ng(u),col);
+    if(Math.min(w,h||w)>=.14){quad([c(a,-1,-1),c(a,1,-1),c(a,1,1),c(a,-1,1)],ng(d),col);quad([c(b,-1,-1),c(b,1,-1),c(b,1,1),c(b,-1,1)],d,col);}};      /* 가는 막대는 끝 면을 생략 */
+  const lb=(u0,y0,v0,u1,y1,v1,w,col,h)=>beam(L(u0,y0,v0),L(u1,y1,v1),w,col,h);      /* 안쪽 자리로 쓰는 막대 */
+  const post=(u,v,h,r,col,y0)=>{const q=at(u,v);g.shape(r>.3?k.CY:CYL,q[0],(y0||0)+h/2,q[1],r,h,r,col);};
+  const bx=(u,y,v,w,h,d,col,dy)=>{const q=at(u,v);g.box(q[0],y,q[1],w,h,d,col,yaw+(dy||0));};
+  const ball=(u,y,v,rx,ry,rz,col)=>{const q=at(u,v);g.shape(SPL,q[0],y,q[1],rx,ry,rz,col,yaw);};
+  /* 통 미끄럼틀: 점들을 따라 공을 이어 놓는다. 색을 번갈아 써서 마디진 통처럼 보이게 한다 */
+  const tube=(pts,r,cols,n)=>{let tot=0;const sg=[];for(let i=0;i+1<pts.length;i++){const l=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1],pts[i+1][2]-pts[i][2]);sg.push(l);tot+=l;}
+    const m=n||Math.max(4,Math.round(tot/(r*.9)));for(let j=0;j<m;j++){let d=(j+.5)/m*tot,i=0;while(i<sg.length-1&&d>sg[i]){d-=sg[i];i++;}const f=d/sg[i],a=pts[i],b=pts[i+1],q=at(a[0]+(b[0]-a[0])*f,a[2]+(b[2]-a[2])*f);
+      g.shape(SPL,q[0],a[1]+(b[1]-a[1])*f,q[1],r,r,r,cols[Math.floor(j*cols.length*2/m)%cols.length]);}};
+  /* 난간 달린 다리나 비탈길: 바닥 널, 양쪽 살과 손잡이 */
+  const walk=(u0,y0,v0,u1,y1,v1,w,fc,rc,hc)=>{const du=u1-u0,dv=v1-v0,l=Math.hypot(du,dv)||1,nu=-dv/l,nv=du/l;lb(u0,y0,v0,u1,y1,v1,w,fc,.1);
+    for(const sd of[-1,1]){const o=sd*w/2;lb(u0+nu*o,y0+.95,v0+nv*o,u1+nu*o,y1+.95,v1+nv*o,.07,hc||rc);const n=Math.max(2,Math.round(l/.6));for(let i=0;i<=n;i++){const f=i/n;post(u0+du*f+nu*o,v0+dv*f+nv*o,.92,.035,rc,y0+(y1-y0)*f);}}};
+  return Object.assign({},k,{L,quad,beam,lb,post,bx,ball,tube,walk});}
+
+const SET={};
+/* ───────── 숲놀이터 ───────── */
+/* 30: 기울어진 나무 집 놀이대와 갈색 통 미끄럼틀(색색 널 벽, 갈색 널 지붕, 울타리 두른 마루, 초록 고깔 기둥) */
+SET[30]=o=>{const{g,C,lb,post,bx,tube,hillAt,x,z}=o,wd=C('#6f4a33'),wd2=C('#8a5f40'),rf=C('#6a4630'),st=['#f0e2a8','#e7b94a','#c96a3a','#8a5a3a','#f0e2a8','#d98a3c'].map(C);
+  g.base=hillAt(x,z);
+  for(const[u,v]of[[-1.3,-1.2],[1.3,-1.2],[1.3,1.2],[-1.3,1.2]])post(u,v,1.8,.12,wd);bx(0,1.7,0,3.1,.12,2.9,wd2);
+  /* 몸통: 위로 갈수록 한쪽으로 밀려 기울어져 보인다. 앞뒤 벽은 색색 널 */
+  for(let i=0;i<5;i++){const s=i*.1;bx(s,1.82+i*.48,0,2.6,.48,2.4,wd2);for(const sd of[-1,1])for(let j=0;j<7;j++)bx(-1.11+j*.37+s,1.82+i*.48,sd*1.22,.35,.48,.05,st[(j+((i/2)|0))%6]);}
+  for(const sd of[-1,1])bx(.3,2.7,sd*1.26,.8,.65,.04,C('#3b3f45'));      /* 창 */
+  lb(-1.8,4.05,0,.5,5.35,0,3.2,rf,.13);lb(.5,5.35,0,2.3,4.3,0,3.2,rf,.13);      /* 지붕 두 장(한쪽이 더 길어 기울어져 보인다) */
+  bx(2.85,1.7,0,2.6,.12,2.3,wd2);for(const v of[-1,1])for(let i=0;i<9;i++)bx(1.7+i*.29,1.82,v*1.12,.1,.9,.05,wd);for(const v of[-1,1])bx(2.85,2.7,v*1.12,2.6,.07,.07,wd);
+  for(const[u,v]of[[1.65,-1.15],[4.1,-1.15],[4.1,1.15],[1.65,1.15]])post(u,v,2.85,.1,wd);
+  {const q=o.at(4.1,-1.15);g.shape(o.CO,q[0],3.35,q[1],.34,1,.34,C('#3f9a5a'));}      /* 초록 고깔 */
+  for(const[u,v,h]of[[-2.5,-1.7,3.5],[4.9,1.8,3.1]]){post(u,v,h,.1,C('#7a5236'));bx(u+.2,h-.15,v,.75,.16,.2,C('#7a5236'),.4);}      /* 새 모양 머리의 통나무 기둥 */
+  tube([[4.3,2.1,.2],[5.9,1.5,.9],[7.2,.8,1.5],[8,.48,1.85]],.44,[C('#6a3f2c'),C('#6a3f2c'),C('#aebcc2'),C('#6a3f2c')]);
+  for(let i=0;i<7;i++)bx(-1.9-i*.36,1.45-i*.24,0,.4,.1,1.2,wd2);      /* 뒤쪽 계단 */
+  bx(1.1,.9,-1.45,.16,1.6,.05,C('#e0b23c'));g.base=null;};
+/* 31: 새싹 모양 초록 기둥 무리 */
+SET[31]=o=>{const{g,C,post,ball,bx,hillAt,moundAt,at,rand,x,z}=o,gr=C('#5fb347');
+  for(let i=0;i<9;i++){const a=i*2.4,r=.6+rand(x+i,z)*2.6,u=Math.cos(a)*r,v=Math.sin(a)*r,h=1.4+rand(z,x+i)*1.1,q=at(u,v);g.base=hillAt(q[0],q[1])+moundAt(q[0],q[1]);post(u,v,h,.07,gr);ball(u+.14,h+.02,v,.2,.11,.11,gr);ball(u+.3,h-.08,v,.1,.1,.1,gr);}g.base=null;};
+/* 32: 색 기둥 숲(초록·연두·갈색 기둥이 둥글게 서 있다) */
+SET[32]=o=>{const{g,C,post,hillAt,moundAt,at,rand,x,z}=o,cs=['#3f9a4a','#a9c93a','#8a5a3a','#2f7f45','#c6d84a'].map(C);
+  for(let i=0;i<18;i++){const a=i/18*6.283+rand(x,i)*.2,r=2.9+rand(i,z)*1.1,u=Math.cos(a)*r,v=Math.sin(a)*r,q=at(u,v);g.base=hillAt(q[0],q[1])+moundAt(q[0],q[1]);post(u,v,1.3+rand(x+i,z+i)*1.1,.11,cs[i%5]);}g.base=null;};
+/* 33: 초록 고깔 의자와 공 의자(붉은 받침) */
+SET[33]=o=>{const{g,C,at,hillAt,x,z}=o,rd=C('#a8433a'),g1=C('#3f9a5a'),g2=C('#2a5f3d');g.base=hillAt(x,z);
+  {const q=at(-.8,0);g.shape(o.CY,q[0],.11,q[1],.24,.22,.24,rd);[[.4,g1],[.34,g2],[.27,g1],[.2,g1]].forEach(([r,c],i)=>g.shape(o.CY,q[0],.31+i*.17,q[1],r,.17,r,c));}
+  {const q=at(.8,.3);g.shape(o.CY,q[0],.11,q[1],.2,.22,.2,rd);g.shape(o.SP,q[0],.55,q[1],.38,.36,.38,g1);g.shape(o.SP,q[0]+.1,.82,q[1],.16,.12,.16,g1);}g.base=null;};
+/* 34: 통나무 그물 오르기 틀(주황빛 통나무 두 짝과 가로 통나무, 밧줄 그물) */
+SET[34]=o=>{const{g,C,lb,hillAt,x,z}=o,lg=C('#b5733f'),lg2=C('#c98a4a'),rp=C('#d8c08a');g.base=hillAt(x,z);
+  for(const u of[-2,2]){lb(u,0,-1.5,u,2.7,0,.2,lg);lb(u,0,1.5,u,2.7,0,.2,lg);lb(u,1.2,-.84,u,1.2,.84,.14,lg2);}
+  lb(-2.3,2.7,0,2.3,2.7,0,.2,lg);lb(-2.6,0,.2,-2,2.9,0,.16,lg2);lb(2.7,0,-.3,2,3,0,.16,lg2);
+  for(let i=0;i<=8;i++)lb(-1.8+i*.45,0,-1.45,-1.8+i*.45,2.65,-.03,.04,rp);for(let j=1;j<6;j++){const f=j/6;lb(-1.9,2.7*f,-1.5*(1-f),1.9,2.7*f,-1.5*(1-f),.04,rp);}
+  lb(-2,.5,1.2,2,.5,1.2,.14,lg2);lb(-2,1.5,.68,2,1.5,.68,.14,lg2);g.base=null;};
+/* 35: 통나무 그루터기 둥근 자리(노란 바닥 위, 가운데 키 큰 통나무) */
+SET[35]=o=>{const{g,C,post,at,hillAt,rand,x,z}=o,lg=C('#8a5a36'),tp=C('#c79a62');g.base=hillAt(x,z);
+  const st=(u,v,h)=>{post(u,v,h,.23,lg);const q=at(u,v);g.shape(CYL,q[0],h+.02,q[1],.21,.04,.21,tp);};
+  for(let i=0;i<22;i++){const a=i/22*6.283;st(Math.cos(a)*3.7,Math.sin(a)*3.7,.3+rand(x+i,z)*.3);}for(let i=0;i<7;i++){const a=i/7*6.283+.3;st(Math.cos(a)*1.5,Math.sin(a)*1.5,.28+rand(z,i)*.25);}
+  post(0,0,3,.17,lg);o.lb(0,2.5,0,.7,2.9,.2,.1,lg);g.base=null;};
+/* 36: 통나무 균형 놀이(통나무 다리, 초록 디딤판, 밧줄 사다리, 높은 기둥) */
+SET[36]=o=>{const{g,C,lb,post,at,hillAt,x,z}=o,lg=C('#b5733f'),gn=C('#4fae5a'),rp=C('#d8c08a');g.base=hillAt(x,z);
+  post(-5.2,0,1.5,.12,lg);lb(-5.2,.35,0,-2.6,.35,.5,.2,lg);for(const u of[-4.4,-3.2])post(u,(u+5.2)/2.6*.5,.3,.09,lg);
+  for(let i=0;i<4;i++){const u=-2+i*.8,v=.6-(i%2)*.7,h=.3+i*.14;post(u,v,h,.08,lg);const q=at(u,v);g.shape(o.CY,q[0],h+.04,q[1],.26,.08,.26,gn);}
+  for(const u of[1.4,4.2])for(const v of[-.5,.5])post(u,v,2.2,.1,lg);for(const v of[-.5,.5])lb(1.4,2.1,v,4.2,2.1,v,.12,lg);
+  for(let i=0;i<7;i++)lb(1.6+i*.4,.75,-.45,1.6+i*.4,.75,.45,.07,rp);for(const v of[-.45,.45])lb(1.4,.75,v,4.2,.75,v,.05,rp);for(let i=0;i<7;i++)for(const v of[-.45,.45])lb(1.6+i*.4,.75,v,1.6+i*.4,2.1,v,.025,rp);
+  lb(4.2,.9,0,6,0,.4,.16,lg);g.base=null;};
+/* 37: 통나무 틀 두 짝(그물 침대가 걸린 틀, 초록 층층 디딤판이 달린 틀) */
+SET[37]=o=>{const{g,C,lb,post,bx,hillAt,x,z}=o,lg=C('#8f5b34'),gn=C('#63b548'),rp=C('#d8c08a');g.base=hillAt(x,z);
+  for(const[u,v]of[[-3.6,-.9],[-1.6,-.9],[-1.6,.9],[-3.6,.9]])post(u,v,2.7,.11,lg);lb(-3.6,2.3,-.9,-1.6,2.3,-.9,.12,lg);lb(-3.6,2.3,.9,-1.6,2.3,.9,.12,lg);lb(-3.6,1.2,-.9,-3.6,1.2,.9,.12,lg);lb(-1.6,1.2,-.9,-1.6,1.2,.9,.12,lg);
+  lb(-3.5,1.15,0,-1.7,1.15,0,1.5,rp,.04);lb(-3.9,2.75,-.9,-3.3,3,-1,.1,lg);bx(-1.6,2.7,.9,.3,.34,.3,C('#a8754a'));
+  for(const[u,v]of[[1.6,-.8],[3.6,-.8],[2.6,.9]])post(u,v,2.9,.11,lg);lb(1.6,2.5,-.8,3.6,2.5,-.8,.12,lg);lb(3.6,2.3,-.8,2.6,2.3,.9,.12,lg);lb(1.3,2.9,-.9,2,3.2,-.7,.1,lg);
+  [[2,.3,.5],[2.9,.6,0],[3.5,.9,.6]].forEach(([u,y,v])=>{post(u,v,y,.07,lg);bx(u,y,v,1.1,.1,.8,gn,u);});g.base=null;};
+/* 38: 두 사람이 타는 그네(갈색 다리, 회색 가로대, 초록 앉을 자리) */
+SET[38]=o=>{const{g,C,lb,bx,hillAt,x,z}=o,br=C('#7a4a36'),gy=C('#c9ccd0'),gn=C('#3f9a5a'),ch=C('#6b7076');g.base=hillAt(x,z);
+  for(const u of[-2,2])for(const v of[-1.1,1.1]){lb(u,0,v,u,2.55,0,.15,br);o.post(u,v,.4,.09,gy);}lb(-2.1,2.6,0,2.1,2.6,0,.12,gy);
+  for(const u of[-.9,.9]){for(const d of[-.24,.24])lb(u+d,2.55,0,u+d,.62,0,.025,ch);bx(u,.5,0,.62,.12,.3,gn);}g.base=null;};
+/* 39: 데크 위의 검은 정자(검은 기둥과 평평한 검은 지붕, 안에 긴 의자) */
+SET[39]=o=>{const{g,C,post,bx,hillAt,x,z}=o,bk=C('#2b2d31'),wd=C('#b08a5a');g.base=hillAt(x,z)+.1;
+  for(const[u,v]of[[-2,-2],[2,-2],[2,2],[-2,2]]){post(u,v,2.8,.1,bk);post(u,v,.9,.16,bk);}bx(0,2.8,0,4.7,.2,4.7,bk);bx(0,2.55,0,4.3,.25,4.3,C('#3a3d42'));
+  for(const v of[-1.7,1.7])bx(0,.42,v,3,.08,.5,wd);g.base=null;};
+/* ───────── 물놀이터 ───────── */
+/* 20: 배 모양 조합놀이대. 큰 탑(검은 기둥, 돌무늬 아랫벽, 청록 문, 분홍 격자 난간, 꼭대기의 검은 깔때기와 무지개 줄무늬 굴뚝),
+   작은 탑(얼굴 그림 판, 붉은 미끄럼틀), 둘을 잇는 밧줄 그물다리, 갈색·회색 마디 통 미끄럼틀 */
+SET[20]=o=>{const{g,C,lb,post,bx,tube,at,hillAt,rain,x,z,yaw}=o,bk=C('#1d1f22'),pk=C('#d9437a'),tq=C('#2f8f94'),stn=C('#8f968a'),stn2=C('#a6ab9c'),yl=C('#f0c232'),fl=C('#8a6a4a');g.base=hillAt(x,z);
+  const R=1.95,P8=i=>[Math.cos(i*Math.PI/4+.393)*R,Math.sin(i*Math.PI/4+.393)*R];
+  for(let i=0;i<8;i++){const a=P8(i),b=P8(i+1),mu=(a[0]+b[0])/2,mv=(a[1]+b[1])/2,ph=Math.atan2(b[1]-a[1],b[0]-a[0]),l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    post(a[0],a[1],4,.08,bk);bx(mu,0,mv,l,1.05,.1,i%2?stn:stn2,-ph);if(i===5||i===6)bx(mu,1.05,mv,l*.9,1.35,.08,tq,-ph);      /* 돌무늬 아랫벽, 앞쪽 두 칸은 청록 문 */
+    lb(a[0],3.05,a[1],b[0],3.05,b[1],.07,pk);lb(a[0],3.75,a[1],b[0],3.75,b[1],.07,pk);for(let j=1;j<5;j++){const f=j/5;lb(a[0]+(b[0]-a[0])*f,3.05,a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*(f+.2),3.75,a[1]+(b[1]-a[1])*(f+.2),.035,pk);lb(a[0]+(b[0]-a[0])*f,3.75,a[1]+(b[1]-a[1])*f,a[0]+(b[0]-a[0])*(f+.2),3.05,a[1]+(b[1]-a[1])*(f+.2),.035,pk);}}
+  {const q=at(0,0);g.shape(o.CY,q[0],1.6,q[1],1.85,.12,1.85,fl);g.shape(o.CY,q[0],3,q[1],1.85,.1,1.85,fl);g.shape(o.CY,q[0],4.02,q[1],2.05,.12,2.05,C('#7a2f4a'));
+    [.2,.28,.36,.44,.5].forEach((r,i)=>g.shape(o.CY,q[0],4.21+i*.26,q[1],r,.26,r,bk));      /* 위로 벌어지는 검은 깔때기 */
+    ['#f4f4f0','#3f9a4a','#f0c232','#d9372f','#2f5fc0','#1d1f22'].forEach((c,i)=>g.shape(o.CY,q[0],5.56+i*.3,q[1],.5,.3,.5,C(c)));}
+  /* 작은 탑과 얼굴 판 */
+  for(const[u,v]of[[-5.2,-.8],[-3.7,-.8],[-3.7,.8],[-5.2,.8]])post(u,v,3,.08,bk);bx(-4.45,1.3,0,1.6,.12,1.7,fl);
+  bx(-4.45,1.45,-.86,1.7,1.7,.08,C('#6a4636'));bx(-4.45,3.15,-.86,1.1,.4,.1,C('#2f6f8f'));bx(-4.45,3.5,-.86,.5,.3,.1,C('#2f6f8f'));
+  for(const u of[-4.85,-4.05]){const q=at(u,-.92);g.shape(o.SP,q[0],2.6,q[1],.24,.24,.05,C('#f2df9a'),yaw);}bx(-4.45,1.95,-.92,.55,.3,.05,C('#e58aa6'));
+  lb(-4.45,1.3,-.9,-4.45,.12,-3.3,.8,C('#d9372f'),.08);for(const d of[-.42,.42])lb(-4.45+d,1.5,-.9,-4.45+d,.3,-3.3,.06,C('#d9372f'),.3);      /* 붉은 미끄럼틀 */
+  /* 밧줄 그물다리 */
+  for(let i=0;i<7;i++){const f=i/6;bx(-3.6+f*1.75,1.3+f*.3,0,.2,.06,1.2,yl);}for(const v of[-.62,.62]){lb(-3.7,2.2,v,-1.85,2.5,v,.05,yl);for(let i=0;i<6;i++){const f=(i+.5)/6;lb(-3.7+f*1.85,1.33+f*.3,v,-3.7+f*1.85,2.23+f*.3,v,.03,C('#d9372f'));}}
+  /* 마디 통 미끄럼틀: 큰 탑에서 돌아 내려온다 */
+  {const pts=[];for(let i=0;i<=10;i++){const a=-1.2+i/10*4.6,r=1.25;pts.push([3.15+Math.cos(a)*r,3.1-i*.27,.4+Math.sin(a)*r]);}tube(pts,.5,[C('#6a3f2c'),C('#b7b9bd')]);}
+  post(2.6,-2.3,3.3,.07,yl);{const q=at(2.6,-2.3);g.shape(o.CY,q[0],3.5,q[1],.22,.45,.22,yl);}g.base=null;};
+/* 40: 하늘색 틀에 매단 나무 통 악기 */
+SET[40]=o=>{const{g,C,lb,post,at,hillAt,x,z}=o,bl=C('#8ec3e6'),wd=C('#d9a24a'),dk=C('#3a3d42');g.base=hillAt(x,z);
+  for(const u of[-1.6,1.6]){post(u,0,1.9,.07,bl);lb(u,.55,0,u+(u<0?-.3:.3),.55,0,.12,bl);post(u+(u<0?-.3:.3),0,.55,.06,bl);}
+  lb(-1.6,1.9,0,-.7,2.15,0,.13,bl);lb(-.7,2.15,0,.7,2.15,0,.13,bl);lb(.7,2.15,0,1.6,1.9,0,.13,bl);
+  for(const u of[-1,-.34,.34,1]){post(u,0,2.05,.025,dk);const q=at(u,0);g.shape(o.CY,q[0],1.25,q[1],.17,.75,.17,wd);}g.base=null;};
+/* 42: 지붕 달린 흔들 의자(짙은 회색 틀, 살로 된 평평한 지붕, 짙은 나무 의자) */
+SET[42]=o=>{const{g,C,lb,bx,hillAt,x,z}=o,dg=C('#4a4d52'),wd=C('#5e4636');g.base=hillAt(x,z);
+  for(const u of[-1.25,1.25]){lb(u,0,.75,u,2.3,.25,.1,dg);lb(u,0,-.75,u,2.3,-.25,.1,dg);}bx(0,2.3,0,3,.1,1.9,C('#3a3d42'));for(let i=0;i<6;i++)bx(0,2.4,-.75+i*.3,2.9,.05,.12,wd);
+  bx(0,.45,.05,2.3,.08,.55,wd);bx(0,.55,-.28,2.3,.6,.07,wd);g.base=null;};
+/* 43: 바위 위의 물 뿜는 기둥(초록, 검정) */
+SET[43]=o=>{const{g,C,post,ball,hillAt,x,z}=o;g.base=hillAt(x,z);ball(0,.22,0,.75,.38,.6,C('#8b8a86'));ball(.7,.18,.3,.5,.3,.45,C('#9a9892'));post(0,0,1.9,.05,C('#3f9a4a'));ball(0,1.95,0,.1,.14,.1,C('#3f9a4a'));post(.7,.3,1.6,.05,C('#2b2d31'));ball(.7,1.65,.3,.1,.14,.1,C('#2b2d31'));g.base=null;};
+/* ───────── 물놀이터 북서쪽 놀이터(붉은 탄성 바닥 위의 나무 조합놀이대) ───────── */
+/* 44: 비탈길로 이어진 나무 조합놀이대. 초록 지붕 탑 둘, 노란 지붕 탑, 버섯 갓 기둥, 초록 통 미끄럼틀, 붉은 밧줄 그물,
+   바람개비·과녁 놀이판, 꽃 장식. 휠체어도 오를 수 있게 계단 대신 긴 비탈길이 많다 */
+SET[44]=o=>{const{g,C,lb,post,bx,ball,tube,walk,at,hillAt,x,z,yaw}=o,wd=C('#7a5238'),wd2=C('#9a6e48'),gn=C('#3f9a4a'),yl=C('#f0c232'),rd=C('#c2362f');g.base=hillAt(x,z);
+  const tower=(u,v,y,s)=>{for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]])post(u+a*s,v+b*s,y+2.5,.1,wd);bx(u,y,v,s*2+.2,.12,s*2+.2,wd2);};
+  const rail=(u0,v0,u1,v1,y)=>{const l=Math.hypot(u1-u0,v1-v0),n=Math.round(l/.45);lb(u0,y+.95,v0,u1,y+.95,v1,.07,yl);for(let i=0;i<=n;i++){const f=i/n;post(u0+(u1-u0)*f,v0+(v1-v0)*f,.92,.04,wd,y);}};
+  tower(-3,0,1.2,1.2);tower(3.6,-1,1.2,1.1);tower(.2,5.2,.9,1.1);tower(8.4,3,.6,1);
+  /* 지붕: 큰 초록 외쪽 지붕, 작은 초록 지붕, 노란 지붕 */
+  lb(-4.6,3.6,0,-1.3,4.4,0,3,gn,.12);lb(2.3,3.7,-1,4.9,3.3,-1,2.6,gn,.12);lb(-1,3.3,5.2,1.4,3.6,5.2,2.5,yl,.12);
+  rail(-4.2,-1.2,-1.8,-1.2,1.2);rail(-4.2,-1.2,-4.2,1.2,1.2);rail(2.5,-2.1,4.7,-2.1,1.2);rail(4.7,-2.1,4.7,.1,1.2);rail(-.9,6.3,1.3,6.3,.9);
+  /* 비탈길과 다리 */
+  walk(-11.5,.05,0,-8,.62,0,1.5,wd2,wd,yl);bx(-7.25,.6,0,1.5,.1,1.5,wd2);walk(-6.5,.62,0,-4.2,1.2,0,1.5,wd2,wd,yl);      /* 서쪽 긴 비탈길(가운데에 쉬는 자리) */
+  walk(-1.8,1.2,0,2.5,1.2,-1,1.4,wd2,wd,yl);walk(-3,1.2,1.2,-.6,.9,4.3,1.4,wd2,wd,yl);walk(4.7,1.2,-.6,7.6,.6,2.4,1.4,wd2,wd,yl);walk(9.4,.6,3,12.6,.05,3,1.4,wd2,wd,yl);walk(1.3,.9,5.2,5,.05,6.4,1.4,wd2,wd,yl);
+  /* 초록 통 미끄럼틀(가운데 띠는 크림색), 붉은 밧줄 그물, 계단 */
+  tube([[3.6,1.75,-2.3],[3.6,1.2,-3.6],[3.6,.55,-5]],.52,[gn,gn,C('#e8e2c8'),gn]);
+  for(let i=0;i<=4;i++)lb(-3.9+i*.45,1.2,-1.25,-3.9+i*.45,0,-2.5,.035,rd);for(let j=1;j<5;j++){const f=j/5;lb(-3.9,1.2*(1-f),-1.25-1.25*f,-2.1,1.2*(1-f),-1.25-1.25*f,.035,rd);}
+  for(let i=0;i<5;i++)bx(.2,.72-i*.18,6.6+i*.34,1.3,.1,.36,wd2);
+  /* 놀이판: 노란 바람개비, 초록 과녁, 흑백 무늬 판 */
+  {const pan=(u,v,c1,c2)=>{bx(u,1.35,v,.9,.9,.06,C('#6a4636'));const q=at(u,v-.05);g.shape(o.SP,q[0],1.8,q[1],.36,.36,.04,c1,yaw);g.shape(o.SP,q[0],1.8,q[1]-.0,.2,.2,.06,c2,yaw);};
+    pan(-2.4,1.25,yl,C('#f6f5f0'));pan(-1.3,1.25,gn,yl);bx(-.3,1.35,1.25,.8,.8,.06,C('#2b2d31'));for(let i=0;i<3;i++)bx(-.56+i*.26,1.45,1.21,.12,.6,.04,C('#f6f5f0'));}
+  /* 버섯 갓 기둥, 꽃 장식, 둥근 흰 판 */
+  for(const[u,v,h]of[[8.4,3,3.3],[7.4,4.3,2.9],[9.5,1.9,3]]){post(u,v,h,.09,wd);ball(u,h,v,.75,.2,.75,C('#a8533a'));}
+  post(5.6,-2.4,2.9,.07,wd);{const q=at(5.6,-2.45);g.shape(o.SP,q[0],3,q[1],.42,.42,.05,C('#e0473a'),yaw);g.shape(o.SP,q[0],3,q[1],.16,.16,.08,yl,yaw);}
+  post(-5.4,1.5,2.6,.07,wd);{const q=at(-5.4,1.45);g.shape(o.SP,q[0],2.7,q[1],.34,.34,.05,C('#f6f5f0'),yaw);}g.base=null;};
+/* 45: 통나무 시소(가운데 기둥에 무당벌레 장식, 양 끝 아래 반쪽 타이어) */
+SET[45]=o=>{const{g,C,lb,post,at,hillAt,x,z,yaw}=o,lg=C('#9a6a40'),gn=C('#4fae5a');g.base=hillAt(x,z);
+  post(0,0,1.25,.16,lg);lb(-2.7,.42,0,2.7,.68,0,.22,lg);for(const s of[-1,1]){lb(s*2.1,.55+s*.1,0,s*2.1,.95+s*.1,0,.05,gn);lb(s*2.1,.95+s*.1,-.2,s*2.1,.95+s*.1,.2,.05,gn);lb(s*2.75,.48+s*.13,0,s*2.45,.48+s*.13,0,.24,gn);
+    const q=at(s*2.55,0);g.shape(o.SP,q[0],.05,q[1],.32,.3,.12,C('#2b2d31'),yaw);}
+  {const q=at(0,-.2);g.shape(o.SP,q[0],1.3,q[1],.34,.34,.07,C('#d9372f'),yaw);for(const[a,b]of[[-.14,.1],[.14,.1],[0,-.12],[-.16,-.12],[.16,-.12]]){const p=at(a,-.26);g.shape(o.SP,p[0],1.3+b,p[1],.06,.06,.03,C('#1d1f22'),yaw);}}g.base=null;};
+/* ───────── 모험놀이터 ───────── */
+/* 46: 고리 나무(검은 기둥 위에 짙은 청록 고리 모양 그늘) */
+SET[46]=o=>{const{g,C,lb,post,at,hillAt,x,z}=o,bk=C('#26282c'),tq=C('#1f6f72');g.base=hillAt(x,z);post(0,0,4.5,.09,bk);
+  const ring=(r,y,w)=>{for(let i=0;i<16;i++){const a=i/16*6.283,b=(i+1)/16*6.283;lb(Math.cos(a)*r,y,Math.sin(a)*r,Math.cos(b)*r,y,Math.sin(b)*r,w,tq,.07);}};ring(1.55,5,.36);ring(.8,4.85,.2);
+  for(let i=0;i<8;i++){const a=i/8*6.283+.2;lb(0,3.9,0,Math.cos(a)*1.5,4.98,Math.sin(a)*1.5,.05,bk);}g.base=null;};
+/* 47: 연두 통나무 세모 탑 둘을 잇는 밧줄 그물다리. 탑마다 제 자리 땅(봉우리) 위에 서고, 다리는 그 사이 골 위를 건넌다 */
+SET[47]=o=>{const{g,C,lb,at,hillAt}=o,yg=C('#a9c93a'),wd=C('#8a5a36'),rp=C('#d8c08a'),H=4.2;g.base=0;
+  const E=[-H,H].map(u=>{const q=at(u,0);return hillAt(q[0],q[1]);});
+  [-H,H].forEach((u,i)=>{const b=E[i];for(const v of[-1.5,1.5]){lb(u+(i?.9:-.9),b-.3,v,u,b+3.5,v*.12,.2,yg);lb(u+(i?-.5:.5),b-.3,v*.8,u,b+3.3,v*.1,.16,wd);}lb(u,b+3.45,-.5,u,b+3.45,.5,.16,wd);
+    lb(u-.55,b+1.5,0,u+.55,b+1.5,0,1.5,wd,.1);lb(u+(i?.55:-.55),b+1.5,-.7,u+(i?.55:-.55),b+2.3,-.7,.08,wd);lb(u+(i?.55:-.55),b+2.3,-.7,u+(i?.55:-.55),b+2.3,.7,.08,wd);lb(u+(i?.55:-.55),b+1.5,.7,u+(i?.55:-.55),b+2.3,.7,.08,wd);});
+  const n=14,Y=f=>E[0]+(E[1]-E[0])*f+1.5-.45*Math.sin(f*Math.PI),U=f=>-H+.55+(2*H-1.1)*f;
+  for(let i=0;i<n;i++){const f0=i/n,f1=(i+1)/n;lb(U(f0),Y(f0),0,U(f1),Y(f1),0,.9,rp,.05);for(const v of[-.5,.5]){lb(U(f0),Y(f0)+.9,v,U(f1),Y(f1)+.9,v,.05,rp);lb(U(f0),Y(f0),v,U(f0),Y(f0)+.9,v,.03,rp);}}g.base=null;};
+/* 48: 언덕을 오르는 나무 널 길과 양옆 통나무(땅 모양을 따라 붙는다) */
+SET[48]=o=>{const{g,C,at,hillAt}=o,pl=C('#6a5446'),lg=C('#c98a4a');
+  for(let i=0;i<10;i++){const q=at(-2.2+i*.49,0);g.base=hillAt(q[0],q[1])+.03;o.bx(-2.2+i*.49,0,0,.45,.08,1.7,pl);}
+  for(const v of[-1.25,1.25])for(let i=0;i<6;i++){const u=-2+i*.8,q=at(u,v);g.base=hillAt(q[0],q[1]);if(i===0||i===5){o.post(u,v,.5,.2,lg);o.post(u+.35,v,.42,.18,lg);}else{const a=at(u-.38,v),b=at(u+.38,v);o.beam([a[0],.2,a[1]],[b[0],.2+hillAt(b[0],b[1])-hillAt(a[0],a[1]),b[1]],.34,lg);}}g.base=null;};
+/* 49: 발 씻는 곳(검은 지붕 아래 개수대와 둥근 돌 발판, 걸상, 신발 보관함) */
+SET[49]=o=>{const{g,C,post,bx,ball,hillAt,x,z}=o,dg=C('#4a4d52'),wd=C('#8a5a3c'),bk=C('#2b2d31');g.base=hillAt(x,z);
+  for(const[u,v]of[[-3.2,-2.2],[3.2,-2.2],[3.2,2.2],[-3.2,2.2]])post(u,v,2.8,.09,bk);bx(0,2.8,0,7,.16,5,bk);
+  bx(-.8,0,0,2.4,.95,1,dg);bx(-.8,.95,0,2.5,.07,1.1,wd);bx(-.8,0,1,2.6,.18,1,dg);for(const u of[-1.6,-.8,0]){ball(u,.24,1,.34,.06,.34,C('#a09a8c'));post(u,.55,.5,.025,C('#5f8fd0'),.35);}
+  for(const[u,v]of[[-2.9,.6],[-2.6,1.5],[-2.9,-.5],[.9,.3]]){bx(u,0,v,.55,.4,.55,dg);bx(u,.4,v,.58,.06,.58,wd);}
+  for(const u of[1.3,3.4])for(const s of[-1,1])bx(u+s*.95,0,-1.6,.07,1.35,.5,dg);for(const u of[1.3,3.4])for(const y of[.25,.75,1.25])bx(u,y,-1.6,1.9,.06,.5,wd);g.base=null;};
+/* 50: 황토 체험장의 테두리(두 변은 통나무, 두 변은 낮은 황토색 턱) */
+SET[50]=o=>{const{g,C,lb,bx,hillAt,x,z}=o,lg=C('#d8b676'),wl=C('#c79a5c');g.base=hillAt(x,z);
+  lb(-5,.16,2.2,5,.16,2.2,.32,lg);lb(-5,.16,-2.2,-5,.16,2.2,.32,lg);bx(0,0,-2.3,10.2,.55,.3,wl);bx(5.1,0,0,.3,.55,4.9,wl);g.base=null;};
+/* ───────── 그 밖 ───────── */
+/* 51: 낮은 둥근 나무(관목) */
+SET[51]=o=>{const{g,C,ball,hillAt,rand,x,z}=o,s=.55+rand(x,z)*.3;g.base=hillAt(x,z);ball(0,s*.55,0,s,s*.7,s,C(rand(z,x)>.5?'#4f8a3f':'#5a9646'));g.base=null;};
+/* 52: 노란 말뚝(횡단보도 턱의 차 막이) */
+SET[52]=o=>{const{g,C,post,hillAt,x,z}=o;g.base=hillAt(x,z);post(0,0,.85,.075,C('#f2c81e'));post(0,0,.1,.08,C('#2b2d31'),.55);post(0,0,.06,.085,C('#d8ae12'),.85);g.base=null;};
+})();

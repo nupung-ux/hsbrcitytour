@@ -203,6 +203,42 @@
    "tint": "mixed",
    "source": "32판 값 유지",
    "confidence": "low"
+  },
+  "garden_pine": {
+   "label": "정원의 키 큰 소나무(받침대)",
+   "h": [
+    6.5,
+    8.5
+   ],
+   "crown": [
+    3.4,
+    4.6
+   ],
+   "models": {
+    "pine_c": 1.0
+   },
+   "stake": true,
+   "tint": "conifer",
+   "source": "선생님이 보여 주신 로드뷰 화면 두 장(학교 북동 모퉁이 정원, 2026-12-25에 봄. 눈으로만 보고 저장하지 않음): 받침대를 댄 키 큰 소나무 무리",
+   "confidence": "mid"
+  },
+  "garden_cone": {
+   "label": "정원의 뾰족한 원뿔 모양 상록수",
+   "h": [
+    2.4,
+    3.4
+   ],
+   "crown": [
+    1.2,
+    1.7
+   ],
+   "models": {
+    "pine_c": 1.0
+   },
+   "stake": false,
+   "tint": "conifer",
+   "source": "선생님이 보여 주신 로드뷰 화면 두 장(학교 북동 모퉁이 정원, 2026-12-25에 봄. 눈으로만 보고 저장하지 않음): 줄지어 선 사람 키 1.5~2배의 뾰족한 상록수",
+   "confidence": "mid"
   }
  }
 }
