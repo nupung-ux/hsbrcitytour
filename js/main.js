@@ -260,6 +260,22 @@ $('goBtn').onclick=()=>{if(!M.t)return;go(M.t.x,M.t.z);closeMap();toast($('goNam
 
 /* 시작 */
 $('btnGo').onclick=()=>{on=true;$('start').hidden=true;document.body.classList.remove('wait');view=0;C.yaw=0;C.pitch=.2;snap=true;tick=0;$('btnGo').blur();};
+/* 38판(8차, 선생님 말씀): 버전 표시. 지금 열려 있는 화면이 몇 번째 버전인지, 올라와 있는 가장 새 버전과 같은지 알려 준다.
+   이 화면의 버전은 index.html 맨 위(<html data-ver data-date>)에 적혀 있고, 올라와 있는 버전은 version.json 을 그때그때 새로 받아 견준다.
+   둘 다 tools/set_version.py 가 한 번에 바꾼다. 화면 아래의 출처 글에도 번호를 붙여서, 화면을 찍은 그림만 보고도 어느 버전인지 알 수 있다 */
+const VER=document.documentElement.dataset.ver||'?',VDATE=document.documentElement.dataset.date||'';let verNew='',verT=-1e9;
+const vnewer=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0;}return false;};
+function verShow(st){const msg={ok:'최신 버전이에요',new:'새 버전 '+verNew+'이 나왔어요',off:'최신인지 확인하지 못했어요'}[st]||'최신인지 확인하는 중…';
+  for(const id of['verStart','verSet']){const el=$(id);el.dataset.st=st;el.querySelector('.vt').textContent='버전 '+VER+(id==='verSet'&&VDATE?' ('+VDATE+')':'');el.querySelector('.vs').textContent=msg;el.querySelector('button').hidden=st!=='new';}
+  $('credit').textContent='© OpenStreetMap · 출처 · 버전 '+VER+(st==='new'?' (새 버전 있음)':'');}
+function verCheck(){if(location.protocol==='file:'){verShow('off');return;}const t=performance.now();if(t-verT<60000)return;verT=t;
+  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{verNew=String(j&&j.v||'');verShow(verNew&&vnewer(verNew,VER)?'new':'ok');}).catch(()=>verShow('off'));}
+/* 새 버전 받기: 이 화면(index.html)을 서버에서 새로 받아 다시 연다. 그래도 예전 것이 나오면 두 번째에는 주소 뒤에 ?v=번호 를 붙여 연다 */
+function verGo(){let tried='';try{tried=sessionStorage.getItem('verTry')||'';sessionStorage.setItem('verTry',verNew);}catch(e){}
+  if(tried===verNew){location.replace(location.pathname+'?v='+encodeURIComponent(verNew));return;}
+  fetch(location.pathname+location.search,{cache:'reload'}).catch(()=>{}).then(()=>location.reload());}
+for(const id of['verStart','verSet'])$(id).querySelector('button').onclick=verGo;
+verShow('');verCheck();addEventListener('pageshow',verCheck);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck();});
 /* 38판(7차, 선생님 말씀): 휴대전화의 '뒤로 가기'. 누르자마자 사이트를 나가지 않고, 열려 있는 것을 위에서부터 하나씩 닫는다.
    찍은 사진 → 행동 메뉴 → 지도 → 설정 → 사진 찍기 화면 → 탐험(처음 화면으로) 차례다. 처음 화면에서 한 번 더 누르면 그때 사이트를 나간다.
    무엇이 열릴 때마다 방문 기록에 한 칸을 쌓고(history.pushState), 화면의 단추로 닫으면 그만큼 되돌린다(history.go).
