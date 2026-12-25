@@ -112,7 +112,57 @@ function civic(b,G,A){fronts.civic={x:-105,z:185,nx:.0263,nz:.99965,ux:.99965,uz
       const l=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2],yw=-Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);P.box(m[0],0,m[1],l+.05,1.15,.22,bg,yw);P.box(m[0],y0-.35,m[1],l+.05,.4,.25,bg,yw);if(i%3===0)P.box(p1[0],0,p1[1],.3,y0,.3,wf,0);}}
   return true;}
 /* 행정복지센터 앞마당 바닥(정문까지의 길)과 119안전센터 앞마당 */
+/* 39.1판: 지도 자료(OpenStreetMap)에 없어 손으로 더한 건물들(data/overrides/buildings.json 의 add).
+   모두 선생님이 주신 로드뷰 화면과 사진을 눈으로 보고 지었다(그림은 저장하지 않았다). 자리와 치수는 어림이다.
+   가게 이름은 선생님이 넣으라고 한 것(CU, 이마트)만 우리 글씨로 적었고 간판 그림은 베끼지 않았다. 다른 가게는 이름 없는 색 판이다 */
+/* 파크릭스 동 앞의 1층 기단부와 가게 줄(5길, 정류장 '행복주택' 맞은편) */
+function podium(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[1,0]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h,st=C('#d9d5cc'),st2=C('#c4c0b6'),bk=C('#1f2124');
+  F.box(0,L,0,Dp,0,H,st);F.slab('S',0,L,0,H-.3,H,.1,st2);F.slab('S',0,L,0,0,.35,.06,st2);
+  /* 테라스의 검은 쇠 난간 */
+  F.box(0,L,-.04,.04,H+1.0,H+1.07,bk);for(let a=.1;a<L;a+=1.9)F.box(a,a+.06,-.03,.03,H,H+1.0,bk);
+  /* 남쪽: 세로 틈이 있는 돌벽 */
+  const s0=Math.max(2,L-27.5);for(let a=1.6;a<s0-1.5;a+=2.6)F.box(a,a+.45,-.03,0,.5,H-.6,C('#55585d'));
+  /* 가게 셋: 짙은 간판 가게, 보라 차양 가게, CU */
+  const U=[[s0,s0+9.5,'#2a2c30',null],[s0+9.5,s0+17.5,'#4a3566','#6d4aa6'],[s0+17.5,L-.6,'#6a3f9c',null]];
+  U.forEach(([a0,a1,sg,aw],i)=>{F.glass('S',a0+.35,a1-.35,0,.25,2.95,1.5,2.7,[210,226,238]);F.box(a0,a0+.35,-.12,0,0,H-.3,st2);F.slab('S',a0+.36,a1-.01,0,3.1,3.95,.14,C(sg));
+    if(aw)F.box(a0+.4,a1-.05,-1.15,-.15,2.78,2.92,C(aw));
+    if(i===2&&o.sign)F.text(o.sign,'S',(a0+a1)/2,-.16,3.52,Math.min(3,a1-a0-1),.68,'#ffffff','#6a3f9c','Arial Black,Arial,sans-serif');});
+  F.box(L-.6,L,-.12,0,0,H-.3,st2);return true;}
+/* 목동 상가 네거리의 이마트(자리는 어림) */
+function emart(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h,gr=C('#8d9095'),g2=C('#7b7e83'),yl=C('#f2c200'),rd=C('#b3262c'),bk=C('#222427'),a0=L-11.5;
+  F.box(0,L,0,Dp,0,H-.5,gr);F.box(-.1,L+.1,-.1,Dp+.1,H-.5,H+.15,yl);F.box(.25,L-.25,.25,Dp-.25,H+.15,H+.2,C('#6f7276'));
+  for(let a=3;a<a0-1;a+=3)F.box(a,a+.05,-.025,0,0,H-.5,g2);
+  /* 모퉁이의 가게 앞면: 유리와 붉은 차양(길 쪽 벽의 동쪽 끝과 동쪽 벽) */
+  F.glass('S',a0,L-.4,0,.2,2.85,1.4,2.65,[205,222,235]);F.box(a0-.2,L,-1.35,-.02,2.9,3.12,rd);
+  F.glass('E',.4,Dp*.78,L,.2,2.85,1.4,2.65,[205,222,235]);F.box(L+.02,L+1.35,-1.35,Dp*.8,2.9,3.12,rd);
+  if(o.sign)F.text(o.sign,'S',a0-4.6,-.06,H-1.85,7.6,1.15,'#ffd21f','#8d9095');
+  if(o.sign2)F.text(o.sign2,'E',Dp*.4,L+.06,H-1.75,4.4,.95,'#ffd21f','#8d9095');
+  /* 앞마당: 짙은 파라솔 하나와 검은 말뚝 줄 */
+  {const c=F.W(L+6.5,5);F.cyl(L+6.5,5,0,.06,2.5,bk,8);F.P.shape(new A.T.ConeGeometry(2.4,1.05,4),c[0],2.95,c[1],1,1,1,C('#4b3a30'),F.yaw+Math.PI/4);}
+  for(let i=0;i<6;i++)F.cyl(L+10.6,-3.5+i*2.4,0,.08,.85,bk,8);return true;}
+/* 만의천5교 건너 오른쪽의 주황 벽돌 건물(3층, 덩어리 셋). 쓰임새를 몰라 이름표는 없다 */
+function brick3(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[-1,0]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h,bk=C('#b96a41'),oc=C('#ad8650'),st=C('#cfcdc7'),gy=C('#8b8f94'),dg=C('#4a4d52'),HB=H-1.6,g0=L*.32,g1=g0+5;
+  /* 밝은 회색 돌 상자(더 높다): 창 없는 넓은 벽, 1층 셔터 문 둘. 뒷벽 가운데에 크고 짙은 회색 면, 옆벽에 가늘고 긴 세로 창 넷 */
+  F.box(0,g0,0,Dp,0,H,st);for(const a of[g0*.14,g0*.56]){F.box(a,a+g0*.3,-.04,0,0,3.4,gy);for(let y=.4;y<3.3;y+=.42)F.box(a,a+g0*.3,-.06,-.04,y,y+.04,dg);}
+  for(let y=2.9;y<H-.5;y+=2.9)F.box(0,g0,-.02,0,y,y+.04,C('#b4b2ac'));
+  F.slab('N',g0*.2,g0*.8,Dp,1.8,H-1.6,.06,dg);
+  for(let i=0;i<4;i++){const d=1.6+i*(Dp-3.2)/3;F.glass('W',d-.25,d+.25,0,1.4,H-1.6,.5,H-3);}
+  /* 가운데: 푸른빛 유리벽 띠(조금 들어가 있다) */
+  F.box(g0+.02,g1-.02,1.4,Dp-.5,0,HB-.3,C('#7da3b6'));F.glass('S',g0+.02,g1-.02,1.4,0,HB-.3,1.25,1.55,[150,196,222]);
+  /* 주황·황토 벽돌 덩어리: 2·3층 작은 네모 창 줄, 1층 유리 들머리와 회색 기둥 */
+  F.box(g1,L,0,Dp,0,HB,bk);F.box(g1,L,-.05,0,3.5,3.9,oc);F.box(g1-.02,L+.02,-.06,Dp+.06,HB,HB+.35,C('#a9643a'));
+  F.rows('S',g1+.8,L-.8,0,[[4.7,6.1],[7.5,8.9]],2.3,1.15,gy);
+  {const m=(g1+L)/2;F.glass('S',m-3.6,m+3.6,0,.25,3.2,1.2,2.95,[200,220,235]);for(const a of[m-4.2,m+3.7])F.box(a,a+.5,-.9,0,0,3.5,gy);F.box(m-4.4,m+4.4,-1.3,0,3.5,3.78,gy);}
+  return true;}
+/* 만의천5교 건너 왼쪽 개울가의 낮고 긴 짙은 회색 2층 건물. 쓰임새를 몰라 이름표는 없다 */
+function lowgrey(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[-1,0]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h,dg=C('#54575c'),d2=C('#3e4145');
+  F.box(0,L-4,0,Dp,0,H,dg);F.box(-.5,L-3.6,-.7,Dp+.4,H,H+.28,d2);F.box(-.3,L-3.8,-.5,Dp+.2,H/2-.12,H/2+.12,d2);
+  for(const[y0,y1]of[[1.0,H/2-.5],[H/2+.9,H-.6]])for(const sd of['S','N'])F.glass(sd,1.5,L-6,sd==='S'?0:Dp,y0,y1,1.8,y1-y0,[130,158,176]);
+  /* 다리 쪽 끝의 비스듬한 벽: 계단처럼 낮아지는 덩어리로 어림 */
+  for(let i=0;i<4;i++)F.box(L-4+i,L-3+i,0,Dp,0,H*(1-(i+1)/5),dg);return true;}
 function ground(K){
+  /* 39.1판: 이마트 앞마당과 길 쪽 포장, 5길 가게 줄 앞마당(밝은 블록). 넓이는 어림 */
+  {const bl=K.C('#d5d1c8');K.ribbon('side',[-1537.2,-97.2,-1500,-89.3],6,bl,.5,false);K.ribbon('side',[-1501,-111,-1504.8,-93.3],11,bl,.5,false);K.ribbon('side',[201.7,-624.5,201.7,-585.5],4.6,bl,.5,false);}
   /* 38판(로드뷰 2026년 9월): 큰길 인도에서 정문까지 곧게 뻗은 넓은 포장길 하나. 인도 쪽에서 나팔처럼 넓어진다.
      문 바로 앞은 밝은 회색 돌, 큰길 쪽은 분홍빛 베이지 블록. 양옆은 잔디. 길의 폭은 어림 */
   {const fc=Landmarks.fronts.civic||{ux:.99965,uz:-.0263,nx:.0263,nz:.99965},ox=-148+fc.ux*39.25,oz=186+fc.uz*39.25,at=d=>[ox+fc.nx*d,oz+fc.nz*d],seg=(d0,d1,w,col)=>{const a=at(d0),b=at(d1);K.ribbon('side',[a[0],a[1],b[0],b[1]],w,col,.5,false);},pk=K.C('#d6bcaa'),gy=K.C('#cfcdc6');
@@ -268,5 +318,5 @@ function police(b,G,A){const F=frontFrame(b,G,A,[0,-1]);if(!F)return false;const
   /* 들머리의 기둥 간판(39판: 땅 위 깃대 셋은 조사에서 보이지 않아 옥상으로 옮겼다) */
   F.box(1.6,2.3,-13.2,-13,0,3.2,bl);F.box(1.6,2.3,-13.22,-12.98,3.2,3.9,C('#2f8f5b'));
   return true;}
-return{civic,fire,post,police,ground,fronts};
+return{civic,fire,post,police,podium,emart,brick3,lowgrey,ground,fronts};
 })();

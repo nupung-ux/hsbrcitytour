@@ -169,6 +169,8 @@ let hudC=null;
      실제로 들어서도 되는지는 아래 step 의 red() 가 '발을 디딜 자리'의 횡단보도로 따로 따진다.
    - 시간: 기다리는 초록불은 '새로 들어설 수 있는 시간'(깜빡이기 전까지), 깜빡임은 '다음 초록불까지', 빨간불은 '초록불까지', 건너는 중에는 '빨간불까지'를 보여 준다 */
 const SIGTXT={g:['초록불','차가 멈췄는지 확인하고 건너요.',n=>n+'초 뒤 깜빡여요'],b:['초록불 깜빡임','다음 신호를 기다려요.',n=>'다음 초록불까지 '+n+'초'],r:['빨간불','인도에서 기다려요.',n=>'초록불까지 '+n+'초'],
+  /* 39.1판(선생님 말씀): 빨간불에 찻길 바로 앞(노란 띠보다 찻길 쪽)에 서 있으면 물러서라고 알린다. w 빨간불, v 초록불 깜빡임 */
+  w:['빨간불','너무 가까워요. 노란색 안으로 들어가세요!',n=>'초록불까지 '+n+'초'],v:['초록불 깜빡임','건너지 말고 노란색 안으로 들어가세요!',n=>'다음 초록불까지 '+n+'초'],
   c:['건너는 중','주변을 살피며 건너기를 마쳐요.',n=>n?'빨간불까지 '+n+'초':''],n:['신호등 없는 횡단보도','멈춰서 양쪽을 살펴요.',()=>'']};
 function sigHud(){const TR=window.Traffic,el=$('sigHud');if(!TR||!el)return;let best=null,bs=1e9,bd=16,keep=null,ks=0,kd=0;
   const fx=-Math.sin(P.face),fz=-Math.cos(P.face),vx=-Math.sin(C.yaw),vz=-Math.cos(C.yaw);
@@ -183,7 +185,10 @@ function sigHud(){const TR=window.Traffic,el=$('sigHud');if(!TR||!el)return;let 
   if(cr)TR.occupy(cr);
   /* 신호등 없는 횡단보도 앞(2.6m 안)에 서 있으면 차가 멈추도록 알린다. 화면에 안내하는 바로 그 횡단보도에 알린다 */
   if(best&&!best.sig&&!cr&&bd<2.6&&!low)TR.want(best);
-  let k='';if(best){const st=best.sig?TR.get(best):null;if(cr)k='c'+(st&&st.p?Math.ceil(st.rem):'');else if(st)k=st.p===1?'g'+Math.ceil(st.ent):st.p===2?'b'+Math.ceil(st.nx):'r'+Math.ceil(st.rem);else k='n';}
+  let k='';if(best){const st=best.sig?TR.get(best):null;if(cr)k='c'+(st&&st.p?Math.ceil(st.rem):'');else if(st){k=st.p===1?'g'+Math.ceil(st.ent):st.p===2?'b'+Math.ceil(st.nx):'r'+Math.ceil(st.rem);
+      /* 39.1판: 노란 점자 띠(찻길 끝에서 0.31~0.93m)보다 찻길 쪽에 서 있는가. 횡단보도 줄무늬 폭 안에서만 본다 */
+      if(st.p!==1&&!low){const dx=P.x-best.x,dz=P.z-best.z,al=Math.abs(dx*best.ux+dz*best.uz),la=Math.abs(dz*best.ux-dx*best.uz);if(al<best.dep/2+.8&&la<best.w/2+.34&&la>best.w/2-.6){k=(st.p===2?'v':'w')+k.slice(1);if(performance.now()-sigT>4000){sigT=performance.now();toast('빨간불이에요. 노란색 안으로 들어가세요!');}}}}
+    else k='n';}
   if(carT&&performance.now()>carT){carT=0;if(lastCw&&Cars.list.some(c=>c.r&&Math.hypot(c.x-P.x,c.z-P.z)<32))toast('자동차가 멈췄는지 확인해요!');}
   if(k===hudK)return;hudK=k;if(!k){el.hidden=true;return;}el.hidden=false;const m=k[0],n=k.slice(1),tx=SIGTXT[m],sec=tx[2](n);el.className='glass sig-'+m;
   el.innerHTML='<i></i><b>'+tx[0]+'</b>'+(sec?'<em>'+sec+'</em>':'')+'<span>'+tx[1]+'</span>';}
@@ -216,7 +221,7 @@ function step(dt){
     const lowP=(x,z)=>{if(!W.spanAt)return false;const sp=W.spanAt(x,z);return sp!==undefined&&P.y<sp-1.2;};      /* 38판(3차): 그 자리로 가면 다리 밑인가 */
     const in0=W.onRoad(P.x,P.z)&&!lowP(P.x,P.z),raw0=W.rawRoad(P.x,P.z)&&!lowP(P.x,P.z),TR=window.Traffic;
     const pg=W.pairAt?W.pairAt(P.x,P.z):null;      /* 37판: 큰길 횡단보도의 가운데 띠에 서 있으면 나머지 절반도 그대로 건넌다 */
-    const red=(x,z)=>{if(raw0||!TR||!W.rawRoad(x,z))return false;const c=W.cwAt(x,z);if(!c||TR.canEnter(c))return false;if(pg&&(pg===c||pg.mate===c))return false;if(performance.now()-sigT>3200){sigT=performance.now();toast(TR.get(c).p===2?'초록불이 깜빡여요. 다음 신호를 기다려요.':'빨간불이에요. 인도에서 기다려요.');}return true;};
+    const red=(x,z)=>{if(raw0||!TR||!W.rawRoad(x,z))return false;const c=W.cwAt(x,z);if(!c||TR.canEnter(c))return false;if(pg&&(pg===c||pg.mate===c))return false;if(performance.now()-sigT>3200){sigT=performance.now();toast(TR.get(c).p===2?'초록불이 깜빡여요. 다음 신호를 기다려요.':'빨간불이에요. 노란색 안으로 들어가세요!');}return true;};
     /* 38판(3차): 골짜기 위의 다리. 위(다리 바닥)와 밑(골짜기 바닥)을 따로 걷는다.
        sp: 그 자리 다리 바닥의 높이(다리 위가 아니면 undefined). 밑에 있다 = 내 높이가 다리 바닥보다 1.2m 넘게 낮다.
        밑에서는 머리가 닿는 곳(높이 SPC.clear 미만)과 다릿발, 물로는 못 가고, 위에서는 다리 가장자리(난간) 밖으로 못 나간다. 옆 비탈에서 다리 위로 바로 올라서지도 못한다 */
@@ -224,7 +229,8 @@ function step(dt){
     /* 39판: 나무 데크와 계단은 끝에서만 드나든다. 옆에서 올라서거나 뛰어내리면 높이가 한 번에(많게는 1.9m) 바뀌어 몸이 튀었다.
        데크 위이거나 데크로 가는 걸음에서, 딛을 자리의 높이가 지금 선 자리와 0.7m 넘게 다르면 막는다(난간이 있는 옆면) */
     /* 39판(이어서): 데크 위에서 데크 위로(계단 디딤판)는 0.75m까지, 땅과 데크 사이는 0.4m까지만 딛는다. 전에는 둘 다 0.7m여서 비탈이 데크 옆에 바짝 올라온 곳에서 옆으로 0.65m를 한 번에 올라섰다 */
-    const dk0=W.deckAt&&W.deckAt(P.x,P.z)!==undefined,dkB=W.deckAt?(x,z)=>{const a=W.deckAt(x,z)!==undefined;return(a||dk0)&&Math.abs(W.groundAt(x,z)-W.groundAt(P.x,P.z))>(a&&dk0?.75:.4);}:()=>false;
+    /* 39.1판: 높은 데크(달팽이 언덕의 데크 다리)는 밑으로 지나갈 수 있다. 내 높이(P.y)를 함께 물어 위·밑을 가린다. 밑에서는 머리가 닿는 곳(2.1m 미만)으로 못 간다 */
+    const dk0=W.deckAt&&W.deckAt(P.x,P.z,P.y)!==undefined,dkB=W.deckAt?(x,z)=>{const a=W.deckAt(x,z,P.y)!==undefined;if(!a&&W.deckClear){const c=W.deckClear(x,z);if(c!==undefined&&c<2.1)return true;}return(a||dk0)&&Math.abs(W.groundAt(x,z,P.y)-W.groundAt(P.x,P.z,P.y))>(a&&dk0?.75:.4);}:()=>false;
     const B0=(x,z)=>W.blocked(x,z)||(!in0&&W.onRoad(x,z))||red(x,z)||dkB(x,z);
     const B=W.spanAt&&W.SPANS.length?(x,z)=>{const sp=W.spanAt(x,z);
       if(sp!==undefined){if(P.y<sp-1.2)return sp-W.groundAt(x,z)<W.SPC.clear||W.pierAt(x,z)||W.wetLow(x,z)||W.blocked(x,z);      /* 다리 밑으로 */
@@ -240,7 +246,7 @@ function step(dt){
     if(TR){const raw1=W.rawRoad(P.x,P.z)&&!lowP(P.x,P.z),c=raw1?W.cwAt(P.x,P.z):null;if(c){TR.occupy(c);if(!raw0&&c!==lastCw&&c.mate===lastCw&&lastCw)lastCw=c;if(!raw0&&c!==lastCw){lastCw=c;sigT=performance.now();toast(!c.sig?'신호등이 없는 횡단보도예요. 주변을 살피며 건너요.':TR.get(c).p===1?'초록불이에요. 주변을 살피며 건너요.':'주변을 살피며 건너기를 마쳐요.');carT=performance.now()+1500;}}else if(!raw1){const g=W.pairAt?W.pairAt(P.x,P.z):null;if(g)TR.occupy(g);else lastCw=null;}}
     if(Math.hypot(P.x,P.z)>D.r-3&&performance.now()-edge>6000){edge=performance.now();toast('여기까지가 탐험할 수 있는 곳이에요');}
     const t=Math.atan2(-vx,-vz);let q=t-P.face;q=Math.atan2(Math.sin(q),Math.cos(q));P.face+=q*Math.min(1,dt*12);}
-  let y=W.hillAt(P.x,P.z);if(W.spanAt&&!snap){const sp=W.spanAt(P.x,P.z);if(sp!==undefined&&P.y<sp-1.2)y=W.groundAt(P.x,P.z);}      /* 38판(3차): 다리 밑에 있으면 골짜기 바닥을 딛는다 */
+  let y=W.hillAt(P.x,P.z,snap?undefined:P.y);if(W.spanAt&&!snap){const sp=W.spanAt(P.x,P.z);if(sp!==undefined&&P.y<sp-1.2)y=W.groundAt(P.x,P.z);}      /* 38판(3차): 다리 밑에 있으면 골짜기 바닥을 딛는다 */
   P.y+=(y-P.y)*(snap?1:Math.min(1,dt*14));
   hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.face;hero.visible=view!==1;hero.scale.setScalar(view===2?Math.max(.82,sky.h/28):.82);if(avatar&&hero.visible)avatar.update(dt*(speed>8?1.6:1),moving);
   camera(dt);

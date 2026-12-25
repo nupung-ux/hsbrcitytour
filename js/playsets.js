@@ -161,6 +161,20 @@ SET[47]=o=>{const{g,C,lb,at,hillAt}=o,yg=C('#a9c93a'),wd=C('#8a5a36'),rp=C('#d8c
     lb(u-.55,b+1.5,0,u+.55,b+1.5,0,1.5,wd,.1);lb(u+(i?.55:-.55),b+1.5,-.7,u+(i?.55:-.55),b+2.3,-.7,.08,wd);lb(u+(i?.55:-.55),b+2.3,-.7,u+(i?.55:-.55),b+2.3,.7,.08,wd);lb(u+(i?.55:-.55),b+1.5,.7,u+(i?.55:-.55),b+2.3,.7,.08,wd);});
   const n=14,Y=f=>E[0]+(E[1]-E[0])*f+1.5-.45*Math.sin(f*Math.PI),U=f=>-H+.55+(2*H-1.1)*f;
   for(let i=0;i<n;i++){const f0=i/n,f1=(i+1)/n;lb(U(f0),Y(f0),0,U(f1),Y(f1),0,.9,rp,.05);for(const v of[-.5,.5]){lb(U(f0),Y(f0)+.9,v,U(f1),Y(f1)+.9,v,.05,rp);lb(U(f0),Y(f0),v,U(f0),Y(f0)+.9,v,.03,rp);}}g.base=null;};
+/* 39.1판(선생님이 주신 하늘 사진): 61 = 달팽이 언덕 꼭대기에 세워 놓은 고리 조형물과 작은 안내판(51, 52는 학교 모퉁이 정원의 관목과 말뚝이 쓴다) */
+SET[61]=o=>{const{g,C,lb,bx,hillAt,x,z}=o,st=C('#b4b8bd'),dk=C('#4a4d52');g.base=hillAt(x,z);
+  const R=1.05,n=14;for(let i=0;i<n;i++){const a0=i/n*Math.PI*2,a1=(i+1)/n*Math.PI*2;lb(Math.cos(a0)*R,1.3+Math.sin(a0)*R,0,Math.cos(a1)*R,1.3+Math.sin(a1)*R,0,.34,st,.16);}
+  bx(0,0,0,1.1,.22,.6,dk);bx(2.2,0,.3,.08,1.05,.08,dk);bx(2.2,.72,.3,.55,.38,.05,dk);g.base=null;};
+/* 62: 언덕 비탈에 붙은 미끄럼틀. 등성이(u=0)에서 비탈을 따라 내려간다(땅 모양을 따라 붙는다). 위에는 작은 나무 마루와 손잡이 */
+SET[62]=o=>{const{g,C,at,hillAt,x,z,beam}=o,cols=['#e2574c','#f2c230','#3f9bd8','#57b36a','#f08a3c','#8e6bd1'],rc=C(cols[Math.abs(Math.round(x*3+z*7))%6]),st=C('#c9cdd2'),wd=C('#a9764c'),dk=C('#4a4d52');g.base=0;
+  const Lg=7.4,n=9,P=[];for(let i=0;i<=n;i++){const u=i/n*Lg,q=at(u,0);P.push([u,hillAt(q[0],q[1])+.16+(i===0?.25:0)]);}
+  const W=(u,y,v)=>{const q=at(u,v);return[q[0],y,q[1]];};
+  for(let i=0;i<n;i++){const a=P[i],b=P[i+1];beam(W(a[0],a[1],0),W(b[0],b[1],0),.62,st,.06);for(const v of[-.35,.35])beam(W(a[0],a[1]+.12,v),W(b[0],b[1]+.12,v),.08,rc,.26);}
+  const y0=P[0][1];beam(W(-1.1,y0,0),W(0,y0,0),1.0,wd,.08);for(const v of[-.48,.48]){beam(W(-.05,y0,v),W(-.05,y0+.95,v),.07,dk);beam(W(-1.05,y0-.5,v),W(-1.05,y0,v),.1,dk);}beam(W(-.05,y0+.95,-.48),W(-.05,y0+.95,.48),.07,dk);g.base=null;};
+/* 63: 여러 색 면을 이어 붙인 낮은 벽(색 그림 벽). 실제 그림을 베끼지 않고 색 면과 동그라미만 그린다 */
+SET[63]=o=>{const{g,C,bx,ball,hillAt,x,z}=o,cols=['#5bb6e6','#f4c84a','#f08fa8','#7cc98a','#f2a65a','#9d8be0','#f6f1e4'],k0=Math.abs(Math.round(x*5+z*11));g.base=hillAt(x,z)-.35;
+  bx(0,0,0,5.25,1.55,.26,C('#e9e3d4'));for(let i=0;i<4;i++){const u=-1.95+i*1.3,c=cols[(k0+i*3)%7],c2=cols[(k0+i*3+2)%7];bx(u,.4,0,1.24,1.1,.32,C(c));if((k0+i)%2===0)for(const v of[-.17,.17])ball(u,1.02,v,.34,.34,.03,C(c2));}
+  bx(0,1.5,0,5.3,.09,.36,C('#8d8a82'));g.base=null;};
 /* 48: 언덕을 오르는 나무 널 길과 양옆 통나무(땅 모양을 따라 붙는다) */
 SET[48]=o=>{const{g,C,at,hillAt}=o,pl=C('#6a5446'),lg=C('#c98a4a');
   for(let i=0;i<10;i++){const q=at(-2.2+i*.49,0);g.base=hillAt(q[0],q[1])+.03;o.bx(-2.2+i*.49,0,0,.45,.08,1.7,pl);}

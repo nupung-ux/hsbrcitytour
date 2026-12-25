@@ -29,6 +29,7 @@
     }
   },
   "ways": [
+    {"id": "lh38-main-entry", "near": [432, -320], "radius_m": 14, "kinds": ["service"], "as_kind": "residential", "lanes": 2, "set_width_m": 6.4, "sidewalk_m": 2.6, "sidewalk_color": "brick", "tree_type": "none", "name": "38단지 행복주택 들머리 길(5가길에서 정문까지)", "source": "선생님이 주신 로드뷰 화면(카카오맵 로드뷰 2024년 5월·2026년 3월 촬영분, 2026-12-25 받음). 눈으로만 보고 저장소에 넣지 않았다", "observed": "두 줄 찻길(가운데 노란 선), 양쪽 붉은 블록 인도, 짧은 다리와 회색 쇠 난간, 들머리 앞 흰 줄 횡단보도", "estimated": "찻길과 인도의 너비", "confidence": "mid", "needs_check": true},
     {
       "id": "sinricheon5gil-junction-south",
       "osm_way": "966200334",
@@ -90,7 +91,10 @@
       "sidewalk_right_m": 3.0,
       "fence": true,
       "fence_sides": "right",
-      "fence_outer": "right",
+      "fence_outer": "both",
+      "fence_outer_west_source": "39.1판. 선생님이 보여 주신 로드뷰 화면(2026년 3월 촬영분, 2026-12-25 받음): 아파트 쪽(서쪽) 인도 바깥에도 검은 쇠 울타리(정류장 승차대 뒤, 가게 테라스 가장자리). 구간 전체에 이어지는지는 어림",
+      "red_pavement_m": [[816, 852], [882, 906]],
+      "red_pavement_note": "39.1판. 같은 로드뷰 화면: 만의천5교 갈림길 북쪽 횡단보도 앞과 LH38단지 다리 길 어귀 횡단보도 둘레의 찻길이 붉게 칠해져 있음. 실제로는 아파트 쪽 차로만 붉은 곳도 있으나 길 폭 전체로 단순하게 그림. 길이는 어림",
       "tree_type": "street_new",
       "tree_spacing_m": 8,
       "source": "선생님 말씀(2026-12-25)과 선생님이 보여 주신 로드뷰 화면 한 장(화면에 2026년 3월 촬영분이라고 적힘. 눈으로만 보고 저장하지 않음)",
@@ -190,6 +194,42 @@
       "median_m": 3.2,
       "sidewalk_color": "brick",
       "fence_in_zone": true
+    },
+    {
+      "id": "sinricheon5gil-a51",
+      "near": [244, -797],
+      "radius_m": 5,
+      "kinds": ["residential"],
+      "name": "동탄신리천로5길(둥근 교차로 북쪽, A51-2BL 옆)",
+      "lanes": 2,
+      "fence_outer": "both",
+      "sidewalk_color": "brick",
+      "tree_type": "street_new",
+      "tree_spacing_m": 10,
+      "source": "선생님이 보여 주신 로드뷰 화면 한 장(화면에 2026년 3월 촬영분이라고 적힘, 2026-12-25 받음. 눈으로만 보고 저장하지 않음)",
+      "streetview_date": "2026-03",
+      "observed": "2차로, 노란 가운데 두 줄, 바닥에 40 글자와 마름모. 양쪽 인도는 붉은 블록. 인도 바깥 가장자리에 검은 쇠 울타리(세로 살, 허리 높이)가 양쪽 모두 끊기지 않고 이어짐(개울·공원 쪽, 아파트 쪽). 찻길 쪽에는 울타리가 없음. 한쪽에 노란 빗금 구역과 주황 말뚝",
+      "estimated": "울타리가 구간 끝까지 이어지는지(지도 자료의 보행길·계단이 갈라지는 자리에서는 틔움), 인도 폭 2.9m(유형 기본값), 가로수 간격. 빗금 구역과 주황 말뚝, 바닥 글자는 넣지 않음",
+      "confidence": "mid",
+      "needs_check": true
+    }
+  ],
+  "bridge_looks": [
+    {"id":"lh38-entry-bridge","name":"38단지 행복주택 들머리의 짧은 다리","near":[432,-319.5],"radius_m":8,"rail":"grey2","source":"선생님이 주신 로드뷰 화면(카카오맵 로드뷰 2024년 5월 촬영분)","observed":"양쪽 회색 쇠 난간(가로대 두 줄)","confidence":"mid"},
+    {"id": "manuicheon5", "name": "만의천5교", "near": [215.5, -500.5], "radius_m": 18, "rail": "white2", "walk_band": "left", "hoops": "left", "source": "선생님이 주신 로드뷰 화면(카카오맵 로드뷰 2026년 3월 촬영분, 2026-12-25 받음). 눈으로만 봄", "observed": "양쪽 흰 쇠 난간(가로대 두 줄), 왼쪽(북쪽)에 붉게 칠한 걷는 띠와 검은 ∩ 모양 말뚝 줄(흰·노란 띠), 가운데 노란 선, 바닥에 큰 화살표와 30", "estimated": "걷는 띠의 너비와 말뚝 간격. 바닥의 화살표와 30 글자는 그리지 않았다", "confidence": "mid", "needs_check": true}
+  ],
+  "paved_patches": [
+    {
+      "id": "pave-school-se-corner-1",
+      "color": "brick",
+      "poly": [[5.2, 118.4], [11.7, 118.4], [11.7, 119.7], [7.3, 128.7], [5.2, 123.2]],
+      "why": "39.1판(선생님 말씀 '바닥의 초록색이 엉뚱한 곳에 있음', 게임 화면 한 장): 학교 남동 세 갈래의 남서 모퉁이. 두 인도의 뒤 가장자리와 굽은 겸용길 사이에 남은 세모꼴 풀밭(흰 테두리)을 인도와 같은 붉은 블록으로 메운다. 자리는 게임 안에서 잰 값"
+    },
+    {
+      "id": "pave-school-se-corner-2",
+      "color": "brick",
+      "poly": [[0.9, 118.3], [5.5, 118.3], [5.5, 119.7], [0.9, 119.3]],
+      "why": "위와 같은 모퉁이의 서쪽에 남은 가는 풀 조각"
     }
   ],
   "path_looks": [
