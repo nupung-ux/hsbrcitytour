@@ -4,7 +4,7 @@
 (()=>{'use strict';
 window.PlaySets={draw(t,k){const f=SET[t];if(!f)return false;f(mk(k));return true;}};
 /* 가볍게 그리기: 기둥과 통 미끄럼틀의 공은 면이 적은 도형을 쓴다(멀리서 보는 놀이기구라 차이가 거의 없다) */
-const SPL=new THREE.SphereGeometry(1,8,6),CYL=new THREE.CylinderGeometry(1,1,1,7);
+const SPL=new THREE.SphereGeometry(1,8,6),CYL=new THREE.CylinderGeometry(1,1,1,7),NUB=new THREE.SphereGeometry(1,5,3);      /* NUB: 암벽 손잡이처럼 아주 작은 것(면 20개) */
 /* 도구: L(u,y,v) = 놀이기구 안쪽 자리를 세상 자리로. beam = 두 점을 잇는 네모 막대(기울어진 것도 됨). */
 function mk(k){const{g,x,z,yaw,at,C}=k,L=(u,y,v)=>{const q=at(u,v);return[q[0],y,q[1]];};
   const quad=(P,n,col)=>{const i0=g.v(P[0][0],P[0][1],P[0][2],n[0],n[1],n[2],0,0,col);for(let i=1;i<4;i++)g.v(P[i][0],P[i][1],P[i][2],n[0],n[1],n[2],0,0,col);
@@ -179,7 +179,7 @@ SET[62]=o=>{const{g,C,at,hillAt,x,z,beam,ball}=o,kv=Math.abs(Math.round(x*3+z*7)
 SET[63]=o=>{const{g,C,bx,ball,hillAt,x,z}=o,cols=['#e2574c','#f4c84a','#3f9bd8','#57b36a','#f08a3c','#9d8be0','#f6f1e4','#f08fa8'].map(C),k0=Math.abs(Math.round(x*5+z*11));g.base=hillAt(x,z)-.3;
   bx(0,0,0,5.3,1.65,.3,C('#b8946a'));bx(0,1.62,0,5.36,.1,.42,C('#7a5a40'));
   for(let i=0;i<3;i++){const u=-1.7+i*1.7+((k0+i)%3-1)*.2;bx(u,.6,0,1.0,.7,.34,cols[(k0+i*3)%8]);}
-  for(let i=0;i<14;i++){const u=-2.4+((i*37+k0*13)%48)/10,y=.45+((i*53+k0*7)%11)/10,c=cols[(i+k0+3)%8];for(const v of[-.2,.2])ball(u,y,v,.1,.1,.07,c);}
+  for(let i=0;i<14;i++){const u=-2.4+((i*37+k0*13)%48)/10,y=.45+((i*53+k0*7)%11)/10,c=cols[(i+k0+3)%8];for(const v of[-.2,.2]){const q=o.at(u,v);g.shape(NUB,q[0],y,q[1],.1,.1,.07,c,o.yaw);}}      /* 39.3판: 손잡이는 한 뼘짜리라 면이 적은 공으로(조각마다 28개, 암벽 전체에서 삼각형 2만 개쯤 줄어든다) */
   g.base=null;};
 /* 64: 세모 그늘막 아래 작은 나무 성(39.3판, 선생님 사진과 말씀 "위에 케노피 같은거 있고 아래 작은 성같이 있는"): 낮은 모래빛 둔덕 위에
    통나무 널을 세워 두른 작은 성, 높은 나무 기둥 셋에 맨 세모 그늘막, 둘레에 통나무 그루터기와 흰 디딤 널. 크기와 널의 수는 어림 */

@@ -84,15 +84,18 @@ const GRADE=(()=>{const L=D.grade||[],MB=D.mounds||[],VAL=D.valley||[];if(!L.len
       else if(t>1&&q.c===r.p[m-2]&&q.d===r.p[m-1]&&atBE(q.c,q.d))e=(Math.hypot(x-q.c,z-q.d)-V.eh)/V.el;
       else e=(segD(x,z,q.a,q.b,q.c,q.d)[0]-r.w/2-V.sh)/V.sl;
       e=sst(e);if(e<g)g=e;if(!g)break;}return g;};
-  const LS=L.map(([half,blend,f])=>{const P=[];for(let i=0;i<f.length;i+=3){const d=f[i+2]==null?0:f[i+2]-rawHill0(f[i],f[i+1]);P.push([f[i],f[i+1],d]);x0=Math.min(x0,f[i]-half-blend);x1=Math.max(x1,f[i]+half+blend);z0=Math.min(z0,f[i+1]-half-blend);z1=Math.max(z1,f[i+1]+half+blend);}return{half,blend,P};});
+  const LS=L.map(([half,blend,f])=>{const P=[],bb=[1e9,1e9,-1e9,-1e9],hb=half+blend;for(let i=0;i<f.length;i+=3){const d=f[i+2]==null?0:f[i+2]-rawHill0(f[i],f[i+1]);P.push([f[i],f[i+1],d]);bb[0]=Math.min(bb[0],f[i]-hb);bb[1]=Math.min(bb[1],f[i+1]-hb);bb[2]=Math.max(bb[2],f[i]+hb);bb[3]=Math.max(bb[3],f[i+1]+hb);x0=Math.min(x0,f[i]-half-blend);x1=Math.max(x1,f[i]+half+blend);z0=Math.min(z0,f[i+1]-half-blend);z1=Math.max(z1,f[i+1]+half+blend);}return{half,blend,P,bb};});
+  /* 39.3판: 격자가 넓어져(터널 언덕, 인라인 연습장) 처음 여는 시간이 늘었다. 길 높이 보정·언덕·골짜기마다 '닿을 수 있는 상자'를 먼저 보고, 그 밖의 칸은 셈하지 않는다.
+     상자 밖에서는 어차피 무게가 0 이라 결과는 전과 같다 */
+  const VB=VAL.map(V=>{let a0=1e9,b0=1e9,a1=-1e9,b1=-1e9,m=0;for(const a of V.P){m=Math.max(m,a[3]+a[5],a[4]+a[6]);a0=Math.min(a0,a[0]);b0=Math.min(b0,a[1]);a1=Math.max(a1,a[0]);b1=Math.max(b1,a[1]);}return[a0-m,b0-m,a1+m,b1+m];});
   x0=DX+Math.floor((x0-DX)/GS)*GS;z0=DX+Math.floor((z0-DX)/GS)*GS;const nx=Math.ceil((x1-x0)/GS)+2,nz=Math.ceil((z1-z0)/GS)+2,G=new Float32Array(nx*nz),VC=new Float32Array(nx*nz),nodes=[];
-  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*GS,z=z0+j*GS;let best=0;for(const l of LS){let bd=1e9,dv=0;for(let k=0;k+1<l.P.length;k++){const a=l.P[k],b=l.P[k+1],q=segD(x,z,a[0],a[1],b[0],b[1]);if(q[0]<bd){bd=q[0];const len=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=Math.max(0,Math.min(1,((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/(len*len)));dv=a[2]+(b[2]-a[2])*t;}}
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*GS,z=z0+j*GS;let best=0;for(const l of LS){if(x<l.bb[0]||x>l.bb[2]||z<l.bb[1]||z>l.bb[3])continue;let bd=1e9,dv=0;for(let k=0;k+1<l.P.length;k++){const a=l.P[k],b=l.P[k+1],q=segD(x,z,a[0],a[1],b[0],b[1]);if(q[0]<bd){bd=q[0];const len=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=Math.max(0,Math.min(1,((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/(len*len)));dv=a[2]+(b[2]-a[2])*t;}}
       let f=bd<=l.half?1:1-(bd-l.half)/l.blend;if(f<=0)continue;f=f*f*(3-2*f);if(Math.abs(dv*f)>Math.abs(best))best=dv*f;}
     if(LOW.length){let f=0,drop=0;for(const Z of LOW){if(Z.lv!==null)continue;const q=zoneF(Z,x,z);if(!q)continue;if(!drop||q[0]*q[1]*Z.drop>f*drop){f=q[0]*q[1];drop=Z.drop;}}if(f>0)best-=f*drop;
       /* 39.3판: 정해 둔 높이로 맞추는 구역. 적힌 차례대로, 그때까지의 높이에서 그 높이 쪽으로 옮긴다(both 가 아니면 높은 곳만 내린다) */
       for(const Z of LOW){if(Z.lv===null)continue;const q=zoneF(Z,x,z);if(!q)continue;const d=rawHill0(x,z)+best-Z.lv;if(Z.both||d>0)best-=q[0]*q[1]*d;}}
-    {let mb=0;for(const[mx,mz,mr,mh]of MB){const d=Math.hypot(x-mx,z-mz)/mr;if(d<1){const f=1-d*d;mb=Math.max(mb,mh*f*f);}}best+=mb;}
-    if(VAL.length){let cut=0;for(const V of VAL){let bd=1e9,bk=0,bt=0;for(let k=0;k+1<V.P.length;k++){const a=V.P[k],b=V.P[k+1],u=b[0]-a[0],v=b[1]-a[1],l2=u*u+v*v||1,t=Math.max(0,Math.min(1,((x-a[0])*u+(z-a[1])*v)/l2)),d=Math.hypot(x-a[0]-u*t,z-a[1]-v*t);if(d<bd){bd=d;bk=k;bt=t;}}
+    {let mb=0;for(const[mx,mz,mr,mh]of MB){const ux=x-mx,uz=z-mz;if(ux>=mr||ux<=-mr||uz>=mr||uz<=-mr)continue;const d=Math.hypot(ux,uz)/mr;if(d<1){const f=1-d*d;mb=Math.max(mb,mh*f*f);}}best+=mb;}
+    if(VAL.length){let cut=0;for(let vi=0;vi<VAL.length;vi++){const vb=VB[vi];if(x<vb[0]||x>vb[2]||z<vb[1]||z>vb[3])continue;const V=VAL[vi];let bd=1e9,bk=0,bt=0;for(let k=0;k+1<V.P.length;k++){const a=V.P[k],b=V.P[k+1],u=b[0]-a[0],v=b[1]-a[1],l2=u*u+v*v||1,t=Math.max(0,Math.min(1,((x-a[0])*u+(z-a[1])*v)/l2)),d=Math.hypot(x-a[0]-u*t,z-a[1]-v*t);if(d<bd){bd=d;bk=k;bt=t;}}
         const a=V.P[bk],b=V.P[bk+1],rt=(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])>0?1:0,Lp=i=>a[i]+(b[i]-a[i])*bt,half=Lp(3+rt),bank=Lp(5+rt);let f=bd<=half?1:1-(bd-half)/bank;if(f<=0)continue;
         const dep=rawHill0(x,z)+best-Lp(2);if(dep<=0)continue;f=sst(f)*vGuard(x,z,V);if(f*dep>cut)cut=f*dep;}
       if(cut>.004){best-=cut;VC[j*nx+i]=cut;}}
@@ -120,12 +123,19 @@ const gL=new Grid(50);wl.forEach(o=>{const p=o.p;for(let i=0;i+3<p.length;i+=2)g
    골짜기(data/overrides/terrain.json 의 valleys)를 파기 전의 땅 높이 preAt 이 곧 다리 바닥의 높이다(전에는 둑이었다).
    지도 자료에 다리로 적힌 길 가운데 밑의 땅이 1.5m 넘게 깎인 것만 다리(SPANS)로 삼는다. L, R 은 길 가운데에서 왼쪽·오른쪽 끝까지의 폭.
    spanAt: 그 자리가 다리 위이고 밑이 비어 있으면 다리 바닥의 높이, 아니면 undefined. hillAt 은 다리 위를, groundAt 은 다리 밑 땅을 돌려준다 */
+/* 39.3판: 다리(SPANS)와 다리 들머리 띠(APR)를 20m 칸에 나눠 담는다. 다리가 서쪽 끝(인라인 연습장)과 다올공원 통로에도 생겨 '모든 다리를 감싼 상자'가 넓어졌고,
+   그 안의 자리마다 다리를 하나씩 다 견주느라 처음 여는 시간이 늘었다. 이제 그 칸에 걸친 것만 견준다(견주는 차례와 결과는 전과 같다) */
+const bucket=(arr,pad)=>{if(!arr.length)return()=>null;const CS=20;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const S of arr){x0=Math.min(x0,S.b[0]-pad);z0=Math.min(z0,S.b[1]-pad);x1=Math.max(x1,S.b[2]+pad);z1=Math.max(z1,S.b[3]+pad);}
+  const nx=Math.floor((x1-x0)/CS)+1,nz=Math.floor((z1-z0)/CS)+1,G=new Array(nx*nz).fill(null);
+  for(const S of arr)for(let j=Math.floor((S.b[1]-pad-z0)/CS);j<=Math.floor((S.b[3]+pad-z0)/CS);j++)for(let i=Math.floor((S.b[0]-pad-x0)/CS);i<=Math.floor((S.b[2]+pad-x0)/CS);i++){const k=j*nx+i;(G[k]||(G[k]=[])).push(S);}
+  return(x,z)=>{const i=Math.floor((x-x0)/CS),j=Math.floor((z-z0)/CS);return i<0||j<0||i>=nx||j>=nz?null:G[j*nx+i];};};
 const SPC=D.spanCfg||{T:1,clear:2.3,pier:[],pt:.9},SPANS=[],SRAIL=[],PIERS=[];let SPB=null;
 if(GRADE&&(D.valley||[]).length)for(const r of roads){if(!r.br)continue;const p=r.p;let mx=0;for(let i=0;i+3<p.length;i+=2){const l=Math.hypot(p[i+2]-p[i],p[i+3]-p[i+1]),n=Math.max(1,Math.ceil(l/2));for(let k=0;k<=n;k++)mx=Math.max(mx,GRADE.cut(p[i]+(p[i+2]-p[i])*k/n,p[i+1]+(p[i+3]-p[i+1])*k/n));}
   if(mx<1.5)continue;const h=r.w/2;let L,R;if(r.k<=4&&r.side){const ml=r.fl&8,mr=r.fl&16,mg=Math.max(.3,(r.gap-r.w)/2+.3);L=ml?h+mg+.1:h+(r.sl>0?r.sl+.35:.35);R=mr?h+mg+.1:h+(r.sr>0?r.sr+.35:.35);}else L=R=h+.45;
   const m=Math.max(L,R)+1,b=box(p);r.span={L,R};SPANS.push({r,L,R,b:[b[0]-m,b[1]-m,b[2]+m,b[3]+m]});}
 if(SPANS.length){SPB=[1e9,1e9,-1e9,-1e9];for(const S of SPANS){SPB[0]=Math.min(SPB[0],S.b[0]);SPB[1]=Math.min(SPB[1],S.b[1]);SPB[2]=Math.max(SPB[2],S.b[2]);SPB[3]=Math.max(SPB[3],S.b[3]);}}
-const inSpan=(x,z,m=0,not)=>{if(!SPB||x<SPB[0]||x>SPB[2]||z<SPB[1]||z>SPB[3])return null;for(const S of SPANS){if(S===not||x<S.b[0]||x>S.b[2]||z<S.b[1]||z>S.b[3])continue;const p=S.r.p;
+const spanG=bucket(SPANS,0);
+const inSpan=(x,z,m=0,not)=>{if(!SPB||x<SPB[0]||x>SPB[2]||z<SPB[1]||z>SPB[3])return null;const B=spanG(x,z);if(!B)return null;for(const S of B){if(S===not||x<S.b[0]||x>S.b[2]||z<S.b[1]||z>S.b[3])continue;const p=S.r.p;
     for(let i=0;i+3<p.length;i+=2){const u=p[i+2]-p[i],v=p[i+3]-p[i+1],l=Math.hypot(u,v)||1,t=((x-p[i])*u+(z-p[i+1])*v)/l,o=((z-p[i+1])*u-(x-p[i])*v)/l;if(t>=-.3&&t<=l+.3&&o>=-S.L-m&&o<=S.R+m)return S;}}return null;};
 const spanAt=(x,z)=>{if(!inSpan(x,z))return undefined;const c=GRADE.cut(x,z);return c<.05?undefined:hillB(x,z)+c;};
 const preAt=(x,z)=>hillB(x,z)+(GRADE&&GRADE.cut?GRADE.cut(x,z):0);
@@ -138,21 +148,25 @@ if(SPANS.length){const ends=[];for(const S of SPANS){const p=S.r.p;ends.push([p[
       if(q.length<4)continue;const h=r.w/2;let L,R;if(r.k<=4&&r.side){const ml=r.fl&8,mr=r.fl&16,mg=Math.max(.3,(r.gap-r.w)/2+.3);L=ml?h+mg+.1:h+(r.sl>0?r.sl+.35:.35);R=mr?h+mg+.1:h+(r.sr>0?r.sr+.35:.35);}else L=R=h+.15;
       if(hd){const t=L;L=R;R=t;}const mm=Math.max(L,R)+1.5,b=box(q);APR.push({p:q,L:L+.5,R:R+.5,b:[b[0]-mm,b[1]-mm,b[2]+mm,b[3]+mm]});}}
   if(APR.length){APB=[1e9,1e9,-1e9,-1e9];for(const S of APR){APB[0]=Math.min(APB[0],S.b[0]);APB[1]=Math.min(APB[1],S.b[1]);APB[2]=Math.max(APB[2],S.b[2]);APB[3]=Math.max(APB[3],S.b[3]);}}}
-const inApr=(x,z)=>{if(!APB||x<APB[0]||x>APB[2]||z<APB[1]||z>APB[3])return false;for(const S of APR){if(x<S.b[0]||x>S.b[2]||z<S.b[1]||z>S.b[3])continue;const p=S.p;
+const aprG=bucket(APR,0),aprGW=bucket(APR,3);      /* aprGW 의 3 은 아래 APBL(띠 밖 비탈 폭)과 같아야 한다 */
+const inApr=(x,z)=>{if(!APB||x<APB[0]||x>APB[2]||z<APB[1]||z>APB[3])return false;const B=aprG(x,z);if(!B)return false;for(const S of B){if(x<S.b[0]||x>S.b[2]||z<S.b[1]||z>S.b[3])continue;const p=S.p;
     for(let i=0;i+3<p.length;i+=2){const u=p[i+2]-p[i],v=p[i+3]-p[i+1],l=Math.hypot(u,v)||1,t=((x-p[i])*u+(z-p[i+1])*v)/l,o=((z-p[i+1])*u-(x-p[i])*v)/l;if(t>=-1&&t<=l+.3&&o>=-S.L&&o<=S.R)return true;}}return false;};
 /* 39판: 다리 들머리 띠의 가장자리를 비탈로 잇는다. 전에는 띠 안은 파기 전 높이, 띠 밖은 판 높이라서 가장자리에서 땅이 한 번에(많게는 1.9m) 바뀌었다.
    풀밭에서 길 끝으로 걸어 들어가면 몸이 튀어 올랐고, 5m 풀밭 조각은 그 턱을 따라가지 못해 땅과 어긋났다(38판 검증에 남은 17조각).
    띠 밖 APBL m 까지(다리 쪽 끝에서는 APBE m 까지) 무게를 1 → 0 으로 줄인다. 그 둘레의 바닥 조각은 APF m 까지 잘게 자른다(aprNear, refPoly) */
 const APBL=3,APBE=2.5,APF=.625,apS=t=>t>=1?1:t<=0?0:t*t*(3-2*t);      /* apS: 꺾이는 데 없이 부드럽게 줄어드는 무게 */
-const aprW=(x,z)=>{if(!APB||x<APB[0]-APBL||x>APB[2]+APBL||z<APB[1]-APBL||z>APB[3]+APBL)return 0;let w=0;
-  for(const S of APR){if(x<S.b[0]-APBL||x>S.b[2]+APBL||z<S.b[1]-APBL||z>S.b[3]+APBL)continue;const p=S.p,last=p.length-4;
+const aprW=(x,z)=>{if(!APB||x<APB[0]-APBL||x>APB[2]+APBL||z<APB[1]-APBL||z>APB[3]+APBL)return 0;const B=aprGW(x,z);if(!B)return 0;let w=0;
+  for(const S of B){if(x<S.b[0]-APBL||x>S.b[2]+APBL||z<S.b[1]-APBL||z>S.b[3]+APBL)continue;const p=S.p,last=p.length-4;
     for(let i=0;i+3<p.length;i+=2){const u=p[i+2]-p[i],v=p[i+3]-p[i+1],l=Math.hypot(u,v)||1,t=((x-p[i])*u+(z-p[i+1])*v)/l,o=((z-p[i+1])*u-(x-p[i])*v)/l;
       const wo=o<-S.L?1-(-S.L-o)/APBL:o>S.R?1-(o-S.R)/APBL:1;if(wo<=0)continue;
       const wt=t<-1?1-(-1-t)/(i?APBL:APBE):t>l+.3?1-(t-l-.3)/APBL:1;if(wt<=0)continue;const q=apS(wo)*apS(wt);if(q>w){w=q;if(w>=1)return 1;}}}
   return w;};
 /* 조각이 그 비탈(무게가 0과 1 사이인 곳)에 걸쳐 있는가. 큰 조각은 상자만 보고, 5m 이하 조각은 꼭짓점·변의 가운데·한가운데의 무게를 본다 */
 const aprNear=(poly,x0,z0,x1,z1)=>{if(!APB||x1<APB[0]-APBL||x0>APB[2]+APBL||z1<APB[1]-APBL||z0>APB[3]+APBL)return false;
-  let hit=false;for(const S of APR){if(x1<S.b[0]-APBL||x0>S.b[2]+APBL||z1<S.b[1]-APBL||z0>S.b[3]+APBL)continue;hit=true;break;}if(!hit)return false;
+  let hit=false;
+  if(x1-x0<=20&&z1-z0<=20){for(let c=0;c<4&&!hit;c++){const B=aprGW(c&1?x1:x0,c&2?z1:z0);if(B)for(const S of B){if(x1<S.b[0]-APBL||x0>S.b[2]+APBL||z1<S.b[1]-APBL||z0>S.b[3]+APBL)continue;hit=true;break;}}}      /* 39.3판: 20m 칸보다 작은 조각은 네 귀가 든 칸만 본다(조각이 걸칠 수 있는 칸은 그 넷뿐이다) */
+  else for(const S of APR){if(x1<S.b[0]-APBL||x0>S.b[2]+APBL||z1<S.b[1]-APBL||z0>S.b[3]+APBL)continue;hit=true;break;}
+  if(!hit)return false;
   if(x1-x0>5.01||z1-z0>5.01)return true;
   let a=0,b=0,cx=0,cz=0;const n=poly.length;for(let i=0;i<n;i++){const p=poly[i],q=poly[(i+1)%n];cx+=p[0];cz+=p[2];
     let w=aprW(p[0],p[2]);if(w<=0)a++;else if(w>=1)b++;else return true;w=aprW((p[0]+q[0])/2,(p[2]+q[2])/2);if(w<=0)a++;else if(w>=1)b++;else return true;}
