@@ -166,15 +166,71 @@ SET[61]=o=>{const{g,C,lb,bx,hillAt,x,z}=o,st=C('#b4b8bd'),dk=C('#4a4d52');g.base
   const R=1.05,n=14;for(let i=0;i<n;i++){const a0=i/n*Math.PI*2,a1=(i+1)/n*Math.PI*2;lb(Math.cos(a0)*R,1.3+Math.sin(a0)*R,0,Math.cos(a1)*R,1.3+Math.sin(a1)*R,0,.34,st,.16);}
   bx(0,0,0,1.1,.22,.6,dk);bx(2.2,0,.3,.08,1.05,.08,dk);bx(2.2,.72,.3,.55,.38,.05,dk);g.base=null;};
 /* 62: 언덕 비탈에 붙은 미끄럼틀. 등성이(u=0)에서 비탈을 따라 내려간다(땅 모양을 따라 붙는다). 위에는 작은 나무 마루와 손잡이 */
-SET[62]=o=>{const{g,C,at,hillAt,x,z,beam}=o,cols=['#e2574c','#f2c230','#3f9bd8','#57b36a','#f08a3c','#8e6bd1'],rc=C(cols[Math.abs(Math.round(x*3+z*7))%6]),st=C('#c9cdd2'),wd=C('#a9764c'),dk=C('#4a4d52');g.base=0;
+SET[62]=o=>{const{g,C,at,hillAt,x,z,beam,ball}=o,kv=Math.abs(Math.round(x*3+z*7))%3,st=C('#c9cdd2'),gy=C('#b9bcc0'),bn=C('#6f5546'),rc=kv===1?gy:bn,wd=C('#a9764c'),dk=C('#4a4d52');g.base=0;
   const Lg=7.4,n=9,P=[];for(let i=0;i<=n;i++){const u=i/n*Lg,q=at(u,0);P.push([u,hillAt(q[0],q[1])+.16+(i===0?.25:0)]);}
   const W=(u,y,v)=>{const q=at(u,v);return[q[0],y,q[1]];};
-  for(let i=0;i<n;i++){const a=P[i],b=P[i+1];beam(W(a[0],a[1],0),W(b[0],b[1],0),.62,st,.06);for(const v of[-.35,.35])beam(W(a[0],a[1]+.12,v),W(b[0],b[1]+.12,v),.08,rc,.26);}
+  /* 39.3판(선생님 사진): 미끄럼틀은 알록달록하지 않다. 셋에 하나는 회색·갈색 고리가 번갈아 이어진 통 미끄럼틀(아래 끝 가까이에 노란 둥근 판), 나머지는 회색 물결 미끄럼틀 */
+  if(kv===0){const m=17;for(let j=0;j<m;j++){const u=.3+(j+.5)/m*(Lg-.9),i=Math.min(n-1,Math.floor(u/Lg*n)),a=P[i],b=P[i+1],y=a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]);ball(u,y+.5,0,.6,.6,.6,(j>>1)%2?gy:bn);
+      if(j===m-4)ball(u,y+.95,0,.07,.46,.46,C('#f2c230'));}}
+  else for(let i=0;i<n;i++){const a=P[i],b=P[i+1],wv=kv===1?Math.sin(i*1.4)*.07:0,wv2=kv===1?Math.sin((i+1)*1.4)*.07:0;beam(W(a[0],a[1]+wv,0),W(b[0],b[1]+wv2,0),.62,st,.06);for(const v of[-.35,.35])beam(W(a[0],a[1]+.12+wv,v),W(b[0],b[1]+.12+wv2,v),.08,rc,.26);}
   const y0=P[0][1];beam(W(-1.1,y0,0),W(0,y0,0),1.0,wd,.08);for(const v of[-.48,.48]){beam(W(-.05,y0,v),W(-.05,y0+.95,v),.07,dk);beam(W(-1.05,y0-.5,v),W(-1.05,y0,v),.1,dk);}beam(W(-.05,y0+.95,-.48),W(-.05,y0+.95,.48),.07,dk);g.base=null;};
-/* 63: 여러 색 면을 이어 붙인 낮은 벽(색 그림 벽). 실제 그림을 베끼지 않고 색 면과 동그라미만 그린다 */
-SET[63]=o=>{const{g,C,bx,ball,hillAt,x,z}=o,cols=['#5bb6e6','#f4c84a','#f08fa8','#7cc98a','#f2a65a','#9d8be0','#f6f1e4'],k0=Math.abs(Math.round(x*5+z*11));g.base=hillAt(x,z)-.35;
-  bx(0,0,0,5.25,1.55,.26,C('#e9e3d4'));for(let i=0;i<4;i++){const u=-1.95+i*1.3,c=cols[(k0+i*3)%7],c2=cols[(k0+i*3+2)%7];bx(u,.4,0,1.24,1.1,.32,C(c));if((k0+i)%2===0)for(const v of[-.17,.17])ball(u,1.02,v,.34,.34,.03,C(c2));}
-  bx(0,1.5,0,5.3,.09,.36,C('#8d8a82'));g.base=null;};
+/* 63: 낮은 암벽(아이들용 암벽등반). 39.3판(선생님 말씀: "노란색 아이들용 암벽등반(높이는 낮음)"): 전에는 '색 그림 벽'으로만 알고 색 면을 이어 붙였다.
+   어른 가슴 높이의 굽은 벽에 색색 손잡이 돌이 박혀 있고 군데군데 색 그림이 있다(실제 그림은 베끼지 않고 색 면만). 손잡이의 수와 자리는 어림 */
+SET[63]=o=>{const{g,C,bx,ball,hillAt,x,z}=o,cols=['#e2574c','#f4c84a','#3f9bd8','#57b36a','#f08a3c','#9d8be0','#f6f1e4','#f08fa8'].map(C),k0=Math.abs(Math.round(x*5+z*11));g.base=hillAt(x,z)-.3;
+  bx(0,0,0,5.3,1.65,.3,C('#b8946a'));bx(0,1.62,0,5.36,.1,.42,C('#7a5a40'));
+  for(let i=0;i<3;i++){const u=-1.7+i*1.7+((k0+i)%3-1)*.2;bx(u,.6,0,1.0,.7,.34,cols[(k0+i*3)%8]);}
+  for(let i=0;i<14;i++){const u=-2.4+((i*37+k0*13)%48)/10,y=.45+((i*53+k0*7)%11)/10,c=cols[(i+k0+3)%8];for(const v of[-.2,.2])ball(u,y,v,.1,.1,.07,c);}
+  g.base=null;};
+/* 64: 세모 그늘막 아래 작은 나무 성(39.3판, 선생님 사진과 말씀 "위에 케노피 같은거 있고 아래 작은 성같이 있는"): 낮은 모래빛 둔덕 위에
+   통나무 널을 세워 두른 작은 성, 높은 나무 기둥 셋에 맨 세모 그늘막, 둘레에 통나무 그루터기와 흰 디딤 널. 크기와 널의 수는 어림 */
+SET[64]=o=>{const{g,C,at,post,bx,quad,hillAt,moundAt}=o,wd=C('#b0794a'),wd2=C('#8f5f3a'),pl=C('#9a6a3e'),sl=C('#b39468'),wh=C('#e9e4d8'),H=(u,v)=>{const q=at(u,v);return hillAt(q[0],q[1])+(moundAt?moundAt(q[0],q[1]):0);};
+  const PT=[[-3.3,2.6,4.7],[3.5,2.2,4.2],[.4,-3.6,5.0]],top=[];for(const[u,v,h]of PT){g.base=H(u,v);post(u,v,h,.1,pl);const q=at(u,v);top.push([q[0],g.base+h-.15,q[1]]);}
+  g.base=0;quad([top[0],top[1],top[2],top[2]],[0,1,0],sl);quad([top[0],top[1],top[2],top[2]],[0,-1,0],sl);
+  const wall=(u0,v0,u1,v1,gap)=>{const n=Math.round(Math.hypot(u1-u0,v1-v0)/.26);for(let i=0;i<=n;i++){const f=i/n,u=u0+(u1-u0)*f,v=v0+(v1-v0)*f;if(gap&&Math.abs(f-.5)<.2)continue;const h=(i===0||i===n)?1.9:1.25+((i*7)%3)*.14;g.base=H(u,v);bx(u,0,v,.24,h,.24,(i%2)?wd:wd2);}};
+  wall(-1.3,-1,1.3,-1,true);wall(1.3,-1,1.3,1);wall(1.3,1,-1.3,1);wall(-1.3,1,-1.3,-1);
+  g.base=H(0,0);bx(0,1.0,0,2.3,.1,1.8,wd2);bx(0,1.45,-1.02,.9,.18,.2,wd2);
+  for(let i=0;i<7;i++){const a=.5+i*.55,u=Math.cos(a)*3.2,v=Math.sin(a)*3.0;g.base=H(u,v);post(u,v,.45+(i%3)*.15,.16,pl);}
+  for(let i=0;i<4;i++){const u=2.0+i*.5,v=-2.0+i*.35;g.base=H(u,v);bx(u,.02,v,.9,.1,.28,wh,.5);}
+  g.base=null;};
+/* 65: 길고 굽은 쇠 미끄럼틀(39.3판, 선생님 사진). 등성이 위의 작은 나무 집에서 가운데 바닥까지 살짝 굽으며 길게 내려온다. 가는 다리로 받친다. 길이와 굽은 정도는 어림 */
+SET[65]=o=>{const{g,C,at,hillAt,beam,bx,x,z}=o,st=C('#cfd3d7'),st2=C('#a9aeb4'),dk=C('#3f4246'),wd=C('#a9764c'),rf=C('#7a5236');g.base=0;
+  const Lg=13,n=13,y0=hillAt(x,z)+1.5,qe=at(Lg,0),ye=hillAt(qe[0],qe[1])+.35,P=[];
+  for(let i=0;i<=n;i++){const f=i/n,q=at(f*Lg,Math.sin(f*Math.PI)*1.5),gy=hillAt(q[0],q[1]);P.push([q[0],Math.max(gy+.3,y0+(ye-y0)*f),q[1],gy]);}
+  for(let i=0;i<n;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,px=-dz/l*.5,pz=dx/l*.5;beam([a[0],a[1],a[2]],[b[0],b[1],b[2]],.95,st,.05);
+    for(const s of[-1,1])beam([a[0]+px*s,a[1]+.14,a[2]+pz*s],[b[0]+px*s,b[1]+.14,b[2]+pz*s],.06,st2,.3);
+    if(i%2===1&&a[1]-a[3]>.6)for(const s of[-1,1])beam([a[0]+px*s*.8,a[3],a[2]+pz*s*.8],[a[0]+px*s*.8,a[1],a[2]+pz*s*.8],.07,dk);}
+  g.base=hillAt(x,z);for(const[u,v]of[[-1.8,-.8],[-.2,-.8],[-.2,.8],[-1.8,.8]])bx(u,0,v,.12,2.7,.12,dk);bx(-1,1.4,0,1.8,.1,1.8,wd);for(const v of[-.86,.86])bx(-1,1.5,v,1.8,1.1,.07,wd);bx(-1.86,1.5,0,.07,1.1,1.8,wd);
+  bx(-1,2.7,0,2.2,.12,2.2,rf);bx(-1,2.82,0,1.4,.22,1.4,rf);g.base=null;};
+/* ───────── 신리천 공원의 경사놀이공간과 물 없는 물놀이 마당(39.3판) ─────────
+   선생님이 주신 사진 4장과 안내판 그림, 하늘 사진 화면을 눈으로 보고 종류와 색을 맞춘 것이다(사진은 저장소에 넣지 않았다). 크기·수·자리는 어림 */
+/* 66: 비탈을 따라 내려오는 통 미끄럼틀(회색·주황·노랑 고리가 번갈아 이어진 통, 위에는 청록 상자 받침과 흰 문틀, 아래 끝에 붉은 띠). u=0 이 비탈 위 */
+SET[66]=o=>{const{g,C,at,hillAt,tube,bx,ball}=o,H=u=>{const q=at(u,0);return hillAt(q[0],q[1]);},Lg=9.5,P=[];g.base=0;
+  for(let i=0;i<=8;i++){const u=-.6+i/8*Lg;P.push([u,H(u)+.8+(i===0?.45:0),0]);}
+  tube(P,.72,['#b9bcc0','#f08a3c','#f2c230'].map(C),26);ball(Lg-1.3,H(Lg-1.3)+.8,0,.24,.82,.82,C('#e2574c'));
+  g.base=H(-1.7);bx(-1.7,0,0,2.2,1.0,2.4,C('#2fa58a'));for(const v of[-.8,.8])bx(-.62,1.0,v,.12,1.7,.12,C('#f3f1ea'));bx(-.62,2.6,0,.12,.14,1.72,C('#f3f1ea'));g.base=null;};
+/* 67: 비탈을 오르는 계단. 양옆은 위가 물결처럼 오르내리는 벽(색 동그라미 그림), 디딤판은 땅 모양을 따라 놓인다 */
+SET[67]=o=>{const{g,C,at,hillAt,bx,ball}=o,st=C('#cfc8b8'),wl=C('#e7d9b5'),ds=['#5bb6e6','#f08fa8','#7cc98a','#f4c84a'].map(C),H=u=>{const q=at(u,0);return hillAt(q[0],q[1]);};
+  for(let i=0;i<20;i++){const u=i*.45;g.base=H(u+.2);bx(u,0,0,.47,.18,1.5,st);for(const sd of[-1,1]){const hh=.95+.4*Math.sin(i*.75+(sd>0?0:1.2));bx(u,0,sd*.85,.47,hh,.12,wl);if(i%3===1)ball(u,hh*.55,sd*.93,.16,.16,.03,ds[(i+(sd>0?1:0))%4]);}}
+  g.base=null;};
+/* 68: 비탈 위 가장자리의 세로 널 울타리(연노랑·연두·하늘색·살구색 널) 5m 한 칸. 셋에 하나는 나비 장식을 단 가는 초록 기둥이 선다 */
+SET[68]=o=>{const{g,C,at,hillAt,bx,post,ball,x,z}=o,cs=['#f3e6a0','#bfe08a','#a9d8ee','#f1c9a0'].map(C),k0=Math.abs(Math.round(x+z)),br=C('#b08a5a');
+  for(let i=0;i<20;i++){const u=-2.4+i*.25,q=at(u,0);g.base=hillAt(q[0],q[1]);bx(u,.12,0,.2,1.15+(i%2)*.08,.06,cs[(i+k0)%4]);}
+  g.base=hillAt(x,z);bx(0,.35,0,5,.07,.09,br);bx(0,.95,0,5,.07,.09,br);
+  if(k0%3===0){post(0,-.6,3.6,.05,C('#6fbf4a'));for(const s of[-1,1])ball(s*.3,3.72,-.6,.3,.36,.05,C('#d8343a'));ball(0,3.7,-.6,.06,.32,.06,C('#2c2c30'));}g.base=null;};
+/* 69: 통나무 기둥 놀이대 둘(널 울타리 마루, 짙은 네모 지붕)과 그 사이 그물 다리, 오르는 비탈 널 */
+SET[69]=o=>{const{g,C,post,bx,walk,lb,hillAt,x,z}=o,lg=C('#8a6a4a'),lt=C('#c9a36a'),dk=C('#5a4636'),rf=C('#4f463c'),nt=C('#7a5a48');g.base=hillAt(x,z);
+  for(const[cu,hh]of[[-4,2.0],[4,1.6]]){for(const[a,b]of[[-1.2,-1.2],[1.2,-1.2],[1.2,1.2],[-1.2,1.2]])post(cu+a,b,hh+2.4,.13,lg);bx(cu,hh,0,2.7,.12,2.7,dk);
+    for(const sd of[-1,1])for(let j=0;j<9;j++)bx(cu-1.2+j*.3,hh+.12,sd*1.25,.1,.95,.05,j%3?lg:lt);
+    bx(cu,hh+2.3,0,3.2,.14,3.2,rf);bx(cu,hh+2.44,0,2.2,.3,2.2,rf);bx(cu,hh+2.74,0,1.1,.3,1.1,rf);}
+  walk(-2.65,2.0,0,2.65,1.6,0,1.2,nt,nt,dk);lb(-7.4,.1,0,-5.3,2.0,0,.9,dk,.08);lb(7.2,.1,0,5.3,1.6,0,.9,dk,.08);g.base=null;};
+/* 70: 물놀이 마당의 굽은 연두 기둥(머리는 갈색. 물이 나올 때만 쓰는 물 기둥) */
+SET[70]=o=>{const{g,C,lb,ball,hillAt,x,z}=o,gr=C('#4fb53a'),bn=C('#6a4a35');g.base=hillAt(x,z);let pu=0,py=0;
+  for(let i=1;i<=7;i++){const y=i*.4,u=Math.sin(i*.75)*.28;lb(pu,py,0,u,y,0,.14,gr);pu=u;py=y;}lb(pu,py,0,pu+.25,py+.45,0,.2,bn);ball(0,.04,0,.3,.05,.3,C('#3a3d40'));g.base=null;};
+/* 71: 마당 가장자리의 파란 네모 그늘막(기둥 넷)과 그 아래 돌 걸상 */
+SET[71]=o=>{const{g,C,post,bx,hillAt,x,z}=o,bl=C('#2f6fb8'),po=C('#d9dcdf');g.base=hillAt(x,z);for(const[a,b]of[[-1.9,-1.9],[1.9,-1.9],[1.9,1.9],[-1.9,1.9]])post(a,b,2.6,.06,po);
+  bx(0,2.6,0,4.3,.08,4.3,bl);bx(0,2.68,0,2.6,.18,2.6,bl);bx(0,0,0,1.6,.45,.7,C('#c9c6bd'));g.base=null;};
+/* 72: 마당 안의 낮고 긴 돌 걸상 */
+SET[72]=o=>{const{g,C,bx,hillAt,x,z}=o;g.base=hillAt(x,z);bx(0,0,0,3.2,.42,1.1,C('#bdb9ae'));bx(0,.42,0,3.3,.06,1.2,C('#d2cec4'));g.base=null;};
 /* 48: 언덕을 오르는 나무 널 길과 양옆 통나무(땅 모양을 따라 붙는다) */
 SET[48]=o=>{const{g,C,at,hillAt}=o,pl=C('#6a5446'),lg=C('#c98a4a');
   for(let i=0;i<10;i++){const q=at(-2.2+i*.49,0);g.base=hillAt(q[0],q[1])+.03;o.bx(-2.2+i*.49,0,0,.45,.08,1.7,pl);}

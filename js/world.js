@@ -41,12 +41,16 @@ areas.forEach(a=>{if(a.k==='water')gW.add(a.b,a);});
 /* 37판: 낮은 땅(data/overrides/terrain.json 의 lowlands). 원본 높이 자료에는 하천과 공원이 찻길과 같은 높이로 들어 있어,
    테두리(zone) 안의 땅을 drop 만큼 내린다. 찻길 가장자리에서 sh 까지는 길 높이 그대로, 그다음 sl 에 걸쳐 비탈.
    lowAt: 그 자리가 낮아지는 정도 f(0~1), 찻길 때문에 덜 낮아지는 정도 fr(1이면 다 낮아짐), 낮추는 깊이 drop */
-const LOW=(D.low||[]).map(q=>{const P=[];for(const v of q.zone)P.push(v[0],v[1]);return{P,z:q.zone,b:box(P),drop:q.drop,sh:q.shoulder,sl:q.slope};});
+const LOW=(D.low||[]).map(q=>{const P=[];for(const v of q.zone)P.push(v[0],v[1]);return{P,z:q.zone,b:box(P),drop:q.drop,sh:q.shoulder,sl:q.slope,lv:q.level===undefined?null:q.level,both:!!q.both};});
 const sst=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-const lowAt=(x,z)=>{let f=0,fr=1,drop=0;for(const L of LOW){if(x<L.b[0]||x>L.b[2]||z<L.b[1]||z>L.b[3]||!inRing(L.P,x,z))continue;let e=1;const n=L.z.length;
+/* 한 구역에서 그 자리가 낮아지는 정도: [테두리에서 안쪽으로 서서히(0~1), 찻길 때문에 덜 낮아지는 정도(1이면 다 낮아짐)]. 구역 밖이면 null */
+const zoneF=(L,x,z)=>{if(x<L.b[0]||x>L.b[2]||z<L.b[1]||z>L.b[3]||!inRing(L.P,x,z))return null;let e=1;const n=L.z.length;
     for(let i=0;i<n&&e>0;i++){const a=L.z[i],b=L.z[(i+1)%n];if(!a[2])continue;const d=segD(x,z,a[0],a[1],b[0],b[1])[0];if(d<a[2])e=Math.min(e,sst(d/a[2]));}
     let dr=1e9;for(const q of gR.near(x,z,L.sh+L.sl+14)){const r=q.r;if(r.k>4)continue;const d=segD(x,z,q.a,q.b,q.c,q.d)[0]-r.w/2;if(d<dr)dr=d;}
-    const r2=sst((dr-L.sh)/L.sl);if(!drop||e*r2*L.drop>f*drop){f=e*r2;fr=r2;drop=L.drop;}}return{f,fr,drop};};
+    return[e,sst((dr-L.sh)/L.sl)];};
+/* 39.3판: 구역에 level(정해 둔 높이)이 있으면 깊이(drop) 대신 그 높이까지 내린다(both 면 낮은 곳은 올리기도 한다). 여기서는 내리는 깊이만 어림해 돌려준다 */
+const lowAt=(x,z)=>{let f=0,fr=1,drop=0;for(const L of LOW){const q=zoneF(L,x,z);if(!q)continue;const e=q[0],r2=q[1],dp=L.lv===null?L.drop:Math.max(0,rawHill0(x,z)-L.lv);
+    if(!drop||e*r2*dp>f*drop){f=e*r2;fr=r2;drop=dp;}}return{f,fr,drop};};
 const inBuilding=(x,z,m=.55)=>{for(const b of gB.at(x,z)){if(x<b.b[0]-m||x>b.b[2]+m||z<b.b[1]-m||z>b.b[3]+m)continue;if(inPoly(b.g,x,z))return b;
   for(const p of b.g)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if(segD(x,z,p[j],p[j+1],p[i],p[i+1])[0]<m)return b;}return null;};
 const nearRoad=(x,z,r,f)=>{let best=null;for(const s of gR.near(x,z,r)){if(f&&!f(s.r))continue;const q=segD(x,z,s.a,s.b,s.c,s.d);if(q[0]<r&&(!best||q[0]<best.d))best={d:q[0],x:q[1],z:q[2],r:s.r};}return best;};
@@ -84,7 +88,9 @@ const GRADE=(()=>{const L=D.grade||[],MB=D.mounds||[],VAL=D.valley||[];if(!L.len
   x0=DX+Math.floor((x0-DX)/GS)*GS;z0=DX+Math.floor((z0-DX)/GS)*GS;const nx=Math.ceil((x1-x0)/GS)+2,nz=Math.ceil((z1-z0)/GS)+2,G=new Float32Array(nx*nz),VC=new Float32Array(nx*nz),nodes=[];
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*GS,z=z0+j*GS;let best=0;for(const l of LS){let bd=1e9,dv=0;for(let k=0;k+1<l.P.length;k++){const a=l.P[k],b=l.P[k+1],q=segD(x,z,a[0],a[1],b[0],b[1]);if(q[0]<bd){bd=q[0];const len=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=Math.max(0,Math.min(1,((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/(len*len)));dv=a[2]+(b[2]-a[2])*t;}}
       let f=bd<=l.half?1:1-(bd-l.half)/l.blend;if(f<=0)continue;f=f*f*(3-2*f);if(Math.abs(dv*f)>Math.abs(best))best=dv*f;}
-    if(LOW.length){const q=lowAt(x,z);if(q.f>0)best-=q.f*q.drop;}
+    if(LOW.length){let f=0,drop=0;for(const Z of LOW){if(Z.lv!==null)continue;const q=zoneF(Z,x,z);if(!q)continue;if(!drop||q[0]*q[1]*Z.drop>f*drop){f=q[0]*q[1];drop=Z.drop;}}if(f>0)best-=f*drop;
+      /* 39.3판: 정해 둔 높이로 맞추는 구역. 적힌 차례대로, 그때까지의 높이에서 그 높이 쪽으로 옮긴다(both 가 아니면 높은 곳만 내린다) */
+      for(const Z of LOW){if(Z.lv===null)continue;const q=zoneF(Z,x,z);if(!q)continue;const d=rawHill0(x,z)+best-Z.lv;if(Z.both||d>0)best-=q[0]*q[1]*d;}}
     {let mb=0;for(const[mx,mz,mr,mh]of MB){const d=Math.hypot(x-mx,z-mz)/mr;if(d<1){const f=1-d*d;mb=Math.max(mb,mh*f*f);}}best+=mb;}
     if(VAL.length){let cut=0;for(const V of VAL){let bd=1e9,bk=0,bt=0;for(let k=0;k+1<V.P.length;k++){const a=V.P[k],b=V.P[k+1],u=b[0]-a[0],v=b[1]-a[1],l2=u*u+v*v||1,t=Math.max(0,Math.min(1,((x-a[0])*u+(z-a[1])*v)/l2)),d=Math.hypot(x-a[0]-u*t,z-a[1]-v*t);if(d<bd){bd=d;bk=k;bt=t;}}
         const a=V.P[bk],b=V.P[bk+1],rt=(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])>0?1:0,Lp=i=>a[i]+(b[i]-a[i])*bt,half=Lp(3+rt),bank=Lp(5+rt);let f=bd<=half?1:1-(bd-half)/bank;if(f<=0)continue;
@@ -737,7 +743,7 @@ function build(scene,ani,onStep){
     const g=new Geo();g.base=0;
     for(const q of SRAIL){const S=q[5],mx=(q[0]+q[2])/2,mz=(q[1]+q[3])/2,l=Math.hypot(q[2]-q[0],q[3]-q[1]),yaw=-Math.atan2(q[3]-q[1],q[2]-q[0]),top=preAt(mx,mz)+(S.r.k<=4?.3:.14),bot=Math.max(preAt(mx,mz)-T0,hillG(mx,mz)-.2);if(top-bot<.1)continue;
       g.box(mx,bot,mz,l+.04,top-bot,.24,cF,yaw);}
-    {const CYL=new T.CylinderGeometry(1,1,1,12);for(const q of PIERS){const top=preAt(q.x,q.z)-T0+.05,bot=hillG(q.x,q.z)-.5;if(top-bot<1)continue;g.shape(CYL,q.x,(top+bot)/2,q.z,q.r,top-bot,q.r,cP);g.shape(CYL,q.x,top-.3,q.z,q.r+.22,.6,q.r+.22,cF);}}
+    {const CYL=new T.CylinderGeometry(1,1,1,12);for(const q of PIERS){if(q.hid)continue;const top=preAt(q.x,q.z)-T0+.05,bot=hillG(q.x,q.z)-.5;if(top-bot<1)continue;g.shape(CYL,q.x,(top+bot)/2,q.z,q.r,top-bot,q.r,cP);g.shape(CYL,q.x,top-.3,q.z,q.r+.22,.6,q.r+.22,cF);}}
     {const m=g.mesh(mats.plain,true);if(m)add(m,0);}}
   put('bank',fGround,-48.6,1500);put('shore',fGround,-48.5,1500);put('wline',wMat,-48.4,0);put('rim',fPave,-48.2,900);
   put('curb',fPlain,-41,1300);put('sidec',fPave,-40.5,4200);put('side',fPave,-40,4200);put('foot',fPave,-39,1500);put('road',fRoad,-38,0);put('redp',fRoad,-37.8,900);put('medc',fPlain,-37.6,1600);put('medg',fGround,-37.5,1600);put('medl',fPlain,-37.4,650);put('mark',fPlain,-37,650);put('shade',fShade,-36,1300);
@@ -745,7 +751,7 @@ function build(scene,ani,onStep){
   /* 산 */
   {const g=new Geo(),a=C('#6f9a54'),c=C('#5d8848');for(const h of D.hills){const R=12,S=30,k=g.p.length/3;for(let i=0;i<=R;i++)for(let j=0;j<=S;j++){const r=h[2]*i/R,t=j/S*6.2832,x=h[0]+Math.cos(t)*r,z=h[1]+Math.sin(t)*r,e=4,y=hillAt(x,z),nx=hillAt(x-e,z)-hillAt(x+e,z),nz=hillAt(x,z-e)-hillAt(x,z+e),l=Math.hypot(nx,2*e,nz);g.v(x,i===R?-.5:y,z,nx/l,2*e/l,nz/l,x*.1,z*.1,rand(i,j)>.5?a:c);}
     for(let i=0;i<R;i++)for(let j=0;j<S;j++){const q=k+i*(S+1)+j;g.i.push(q,q+1,q+S+2,q,q+S+2,q+S+1);}}add(g.mesh(lam(X.noise)),0);}
-  schoolGate(scene,mats.plain);playground(scene,mats.plain);retain(scene,lam,pt('grass')?GX.ground(fl(pt('grass'),{depthWrite:true,polygonOffset:false}),[pt('forest'),pt('sand'),pt('pavers')]):null,K(C(GC.school),'school'));skyBridges(scene,lam);aptGates(scene,mats.plain);deckBuild(scene,lam);
+  schoolGate(scene,mats.plain);playground(scene,mats.plain);underpasses(scene,mats.plain);roadTunnels(scene,mats.plain);retain(scene,lam,pt('grass')?GX.ground(fl(pt('grass'),{depthWrite:true,polygonOffset:false}),[pt('forest'),pt('sand'),pt('pavers')]):null,K(C(GC.school),'school'));skyBridges(scene,lam);aptGates(scene,mats.plain);deckBuild(scene,lam);
   if(window.Street)Street.init(scene,window.World);
   let lodX=1e9,lodZ=1e9;
   return{update:scenery(scene,X),cull(x,z){if(window.Street)Street.cull(x,z);/* 35판: 가까운 바닥만 잘게 자른 모양으로(멀어지면 성긴 모양) */{const jump=Math.hypot(x-lodX,z-lodZ)>60;lodX=x;lodZ=z;let built=0;for(const c of lods){const b=c.b,u=c.m.userData,d=Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z));
@@ -1168,6 +1174,60 @@ function treeStand(scene,kind,seed,leaf,list,model,mul){if(!list.length)return;c
   for(const m of[A,B]){m.castShadow=true;m.receiveShadow=true;m.computeBoundingSphere();scene.add(m);}}
 
 /* 36판: 축대(돌무늬 블록 벽), 벽 안쪽 덮개, 벽 위 울타리와 공 막이 그물 */
+/* 39.3판(선생님 말씀: "빨간색은 터널이야. 저기 도로가 높이 있고 다올공원은 지대가 낮아"): 길 밑 통로(지하 보도)의 겉모습.
+   찻길의 한 토막을 다리로 바꾸고 그 밑을 판 자리(data/overrides/terrain.json 의 underpasses)에 콘크리트 상자 통로와 양쪽 들머리 벽을 세운다.
+   들머리 벽은 둑 흙에 묻히고 파낸 자리에서만 보인다. 통로 안의 모습(벽, 천장, 불)은 보지 못해 어림. 벽은 밑에서만 막는다(위의 찻길은 그대로 지나간다) */
+function underpasses(scene,mat){const E=D.extra;if(!E||!E.tunnels||!SPANS.length)return;
+  for(const[ax,az,bx,bz,w,h]of E.tunnels){const l=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/l,uz=(bz-az)/l,vx=-uz,vz=ux,mx=(ax+bx)/2,mz=(az+bz)/2,sp=spanAt(mx,mz);if(sp===undefined)continue;
+    const F=groundAt(mx,mz),g=new Geo();g.base=F;const Ht=sp-F+.06,cc=C('#c9c8c2'),ci=C('#b3b2ac'),cd=C('#5d5f63'),lt=C('#fff6d0'),bl=C('#5b8fc4'),hw=w/2,W2=hw+8,P=(s,v)=>[ax+ux*s+vx*v,az+uz*s+vz*v];
+    const Q=(q,n,col)=>{const k=g.v(q[0][0],q[0][1],q[0][2],n[0],n[1],n[2],0,0,col);for(let i=1;i<4;i++)g.v(q[i][0],q[i][1],q[i][2],n[0],n[1],n[2],0,0,col);
+      const e1=[q[1][0]-q[0][0],q[1][1]-q[0][1],q[1][2]-q[0][2]],e2=[q[3][0]-q[0][0],q[3][1]-q[0][1],q[3][2]-q[0][2]],c=(e1[1]*e2[2]-e1[2]*e2[1])*n[0]+(e1[2]*e2[0]-e1[0]*e2[2])*n[1]+(e1[0]*e2[1]-e1[1]*e2[0])*n[2];
+      if(c>0)g.i.push(k,k+1,k+2,k,k+2,k+3);else g.i.push(k,k+2,k+1,k,k+3,k+2);},
+      R=(s0,s1,v0,v1,y0,y1,n,col)=>{const a=P(s0,v0),b=P(s1,v1);Q([[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],n,col);};
+    /* 안쪽 벽 둘(아래에 파란 띠)과 천장, 천장의 불 */
+    for(const sd of[-1,1]){const n=[-vx*sd,0,-vz*sd];R(0,l,sd*hw,sd*hw,-.4,h,n,ci);R(0,l,sd*(hw-.02),sd*(hw-.02),.9,1.15,n,bl);}
+    {const a=P(0,-hw),b=P(l,-hw),c=P(l,hw),d=P(0,hw);Q([[a[0],h,a[1]],[b[0],h,b[1]],[c[0],h,c[1]],[d[0],h,d[1]]],[0,-1,0],ci);}
+    for(let s=1.6;s<l-1;s+=3.6){const a=P(s-.55,-.14),b=P(s+.55,-.14),c=P(s+.55,.14),d=P(s-.55,.14);Q([[a[0],h-.04,a[1]],[b[0],h-.04,b[1]],[c[0],h-.04,c[1]],[d[0],h-.04,d[1]]],[0,-1,0],lt);}
+    /* 양쪽 들머리: 큰 벽(구멍 둘레만 보인다)과 구멍을 두른 짙은 테, 위의 덮개돌 */
+    for(const[s,dr]of[[0,-1],[l,1]]){const n=[ux*dr,0,uz*dr],o=s+dr*.03,o2=s+dr*.09;
+      R(o,o,-W2,-hw,-.6,Ht,n,cc);R(o,o,hw,W2,-.6,Ht,n,cc);R(o,o,-hw,hw,h,Ht,n,cc);
+      R(o2,o2,-hw-.35,-hw,-.4,h+.35,n,cd);R(o2,o2,hw,hw+.35,-.4,h+.35,n,cd);R(o2,o2,-hw,hw,h,h+.35,n,cd);
+      const c=P(s+dr*.12,0);g.box(c[0],Ht-.02,c[1],.5,.3,W2*2,C('#b8b7b1'),-Math.atan2(uz,ux));}
+    /* 밑에서만 막는 벽(다리 밑에 있을 때만 보는 다릿발 목록에 숨은 동그라미로 넣는다) */
+    for(const sd of[-1,1])for(let s=-.2;s<=l+.2;s+=.45){const p=P(s,sd*(hw+.2));PIERS.push({x:p[0],z:p[1],r:.05,hid:1});}
+    const m=g.mesh(mat);if(m){m.castShadow=false;m.receiveShadow=true;scene.add(m);}}}
+/* 39.3판(선생님 말씀: "여기 터널 모습" + 실제 터널 사진, 눈으로만 봄): 찻길 터널의 들머리. 숲 언덕에 비스듬히 잘린 둥근 콘크리트 통이 박혀 있다.
+   D.extra.portals: [통 가운데 x, z, 안쪽 방향 x, z, 반폭, 높이, 통 길이, 막힌 벽까지, 찻길 가운데의 옆 자리, 바닥 높이].
+   통은 들머리에서 '막힌 벽'까지만 들어갈 수 있다(터널을 지나가는 길은 만들지 않았다). 안쪽 벽의 흰 면·파란 띠·천장의 불은 사진대로, 치수는 어림 */
+function roadTunnels(scene,mat){const E=D.extra;if(!E||!E.portals)return;
+  for(const[fx,fz,dx,dz,a,b,Ls,Lw,vr,F]of E.portals){const ex=dz,ez=-dx,g=new Geo();g.base=F;const N=16,SL=5,cc=C('#c9c8c2'),c2=C('#b4b3ad'),wh=C('#e6e6e1'),bl=C('#3f7fc4'),g1=C('#9b9da0'),g2=C('#5f6164'),dk=C('#2d2f33'),lt=C('#fff4c8'),as=C('#4b4e53'),wk=C('#bdbab2'),ln=C('#e9e9e4');
+    const P=(s,v,y)=>[fx+dx*s+ex*v,y,fz+dz*s+ez*v],
+      Q=(q,n,col)=>{const k=g.v(q[0][0],q[0][1],q[0][2],n[0],n[1],n[2],0,0,col);for(let i=1;i<4;i++)g.v(q[i][0],q[i][1],q[i][2],n[0],n[1],n[2],0,0,col);
+        const e1=[q[1][0]-q[0][0],q[1][1]-q[0][1],q[1][2]-q[0][2]],e2=[q[3][0]-q[0][0],q[3][1]-q[0][1],q[3][2]-q[0][2]],c=(e1[1]*e2[2]-e1[2]*e2[1])*n[0]+(e1[2]*e2[0]-e1[0]*e2[2])*n[1]+(e1[0]*e2[1]-e1[1]*e2[0])*n[2];
+        if(c>0)g.i.push(k,k+1,k+2,k,k+2,k+3);else g.i.push(k,k+2,k+1,k,k+3,k+2);},
+      R=i=>{const t=Math.PI*i/N;return[Math.cos(t),Math.sin(t)];},fs=y=>y/b*SL;
+    for(let i=0;i<N;i++){const[c0,s0]=R(i),[c1,s1]=R(i+1),cm=(c0+c1)/2,sm=(s0+s1)/2,v0=a*c0,y0=b*s0,v1=a*c1,y1=b*s1,V0=(a+.7)*c0,Y0=(b+.7)*s0,V1=(a+.7)*c1,Y1=(b+.7)*s1,nI=[-(ex*cm),-sm,-(ez*cm)],nO=[ex*cm,sm,ez*cm];
+      const low=i===0||i===N-1,band=i===1||i===N-2;
+      /* 안쪽 면: 아래는 흰 벽(들머리 가까이에는 파란 띠), 위는 안으로 갈수록 어두운 천장 */
+      for(const[sa,sb,col]of[[null,8,low?wh:band?bl:g1],[8,Lw,low?wh:band?wh:g2]]){const A0=sa===null?fs(y0):sa,A1=sa===null?fs(y1):sa;Q([P(A0,v0,y0),P(sb,v0,y0),P(sb,v1,y1),P(A1,v1,y1)],nI,col);}
+      /* 바깥 면과 들머리의 테(비스듬히 잘린 면) */
+      Q([P(fs(Y0),V0,Y0),P(Ls,V0,Y0),P(Ls,V1,Y1),P(fs(Y1),V1,Y1)],nO,cc);
+      Q([P(fs(y0),v0,y0),P(fs(y1),v1,y1),P(fs(Y1),V1,Y1),P(fs(Y0),V0,Y0)],[-dx*.83,.55,-dz*.83],c2);
+      /* 막힌 벽(어두운 안쪽)과 그 가운데의 밝은 점(멀리 보이는 반대쪽 들머리 느낌) */
+      Q([P(Lw,v0,0),P(Lw,v1,0),P(Lw,v1,y1),P(Lw,v0,y0)],[-dx,0,-dz],dk);}
+    Q([P(Lw-.06,vr-2.2,1.1),P(Lw-.06,vr+2.2,1.1),P(Lw-.06,vr+2.2,3.6),P(Lw-.06,vr-2.2,3.6)],[-dx,0,-dz],C('#6b7076'));Q([P(Lw-.1,vr-1.1,1.5),P(Lw-.1,vr+1.1,1.5),P(Lw-.1,vr+1.1,2.9),P(Lw-.1,vr-1.1,2.9)],[-dx,0,-dz],C('#c9d2d8'));
+    /* 천장의 불 두 줄 */
+    for(const ti of[5.4,10.6]){const t=Math.PI*ti/N,cv=Math.cos(t),sv=Math.sin(t),v=(a-.12)*cv,y=(b-.12)*sv,w=.5;for(let s=SL+1;s<Lw-1;s+=3.2)Q([P(s,v-w*sv,y+w*cv),P(s+1.5,v-w*sv,y+w*cv),P(s+1.5,v+w*sv,y-w*cv),P(s,v+w*sv,y-w*cv)],[-(ex*cv),-sv,-(ez*cv)],lt);}
+    /* 바닥: 찻길(가운데 흰 점선)과 한쪽의 걷는 길(턱을 올리고 난간) */
+    const r0=vr-5,r1=vr+5,sd=vr<0?1:-1,we=sd>0?r1:r0,wv=sd*(a-.15);
+    Q([P(-.6,r0,.07),P(Lw,r0,.07),P(Lw,r1,.07),P(-.6,r1,.07)],[0,1,0],as);for(let s=.5;s<Lw-2;s+=6)Q([P(s,vr-.08,.09),P(s+3,vr-.08,.09),P(s+3,vr+.08,.09),P(s,vr+.08,.09)],[0,1,0],ln);
+    Q([P(-.6,we,.22),P(Lw,we,.22),P(Lw,wv,.22),P(-.6,wv,.22)],[0,1,0],wk);Q([P(-.6,we,.07),P(Lw,we,.07),P(Lw,we,.22),P(-.6,we,.22)],[-ex*sd,0,-ez*sd],C('#8f8d86'));
+    {const ov=sd>0?r0:r1,oe=-sd*(a-.15);Q([P(-.6,ov,.2),P(Lw,ov,.2),P(Lw,oe,.2),P(-.6,oe,.2)],[0,1,0],C('#a9a7a0'));}
+    for(let s=1;s<Lw-.5;s+=2.4){const p=P(s,we+sd*.25,0);g.box(p[0],.22,p[2],.08,1.05,.08,C('#6d7176'),0);}
+    {const p=P(Lw/2,we+sd*.25,0);g.box(p[0],1.2,p[2],Lw-1,.07,.07,C('#6d7176'),-Math.atan2(dz,dx));g.box(p[0],.75,p[2],Lw-1,.05,.05,C('#6d7176'),-Math.atan2(dz,dx));}
+    /* 지나갈 수 없는 곳: 통의 양쪽 벽과 막힌 벽 */
+    for(const v of[-(a-.5),a-.5]){const p=P(0,v,0),q=P(Ls,v,0);addWall(p[0],p[2],q[0],q[2]);}for(const s of[Lw-.6,Ls]){const p=P(s,-a,0),q=P(s,a,0);addWall(p[0],p[2],q[0],q[2]);}      /* 막힌 벽 뒤(통에 덮인 빈 자리)로도 들어가지 못하게 둘러막는다 */
+    const m=g.mesh(mat);if(m){m.castShadow=false;m.receiveShadow=true;scene.add(m);}}}
 function retain(scene,lam,gmat,gcol){if(!WALLS.length)return;const cg=new Geo();cg.base=0;
   /* 37판: 밝은 크림색 돌무늬 판(선생님이 주신 로드뷰 화면을 보고 그린 것) */
   const st=tex(256,256,(q,w,h)=>{q.fillStyle='#c9c1b0';q.fillRect(0,0,w,h);const N=4,J=(i,j)=>{const a=((i%N)+N)%N,b=((j%N)+N)%N;return[i*64+(rand(a*7+3,b*13+1)-.5)*30,j*64+(rand(a*11+5,b*5+9)-.5)*30];};
