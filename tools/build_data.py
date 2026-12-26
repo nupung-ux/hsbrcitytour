@@ -768,6 +768,10 @@ for i_,a_ in enumerate(_pk):
         d_=a_['p'].distance(b_['p'])
         if 1.5<d_<11 and min(a_['h'],b_['h'])>18:
             p_,q_=_np(a_['p'],b_['p']);LINKS.append([round(p_.x,1),round(p_.y,1),round(q_.x,1),round(q_.y,1)])
+# 39.4판: 선생님이 실제로는 이어져 있지 않다고 알려 주신 통로는 뺀다(data/overrides/apartments.json 의 links_removed, 통로 가운데가 near 에서 3m 안)
+_lrm=[q['near'] for q in _ov('apartments.json').get('links_removed',[])]
+_n0=len(LINKS);LINKS=[l for l in LINKS if not any(math.hypot((l[0]+l[2])/2-n[0],(l[1]+l[3])/2-n[1])<3 for n in _lrm)]
+print('  뺀 통로',_n0-len(LINKS),'/ 적어 둔 것',len(_lrm))
 EXTRA['links']=LINKS;print('파크릭스 동',len(_pk),'통로',len(LINKS),sorted(round(a_['p'].distance(b_['p'])) for i_,a_ in enumerate(_pk) for b_ in _pk[i_+1:] if a_['p'].distance(b_['p'])<25))
 
 # ---------- 산: 길, 건물, 물을 피할 수 있는 만큼만 솟게 ----------
