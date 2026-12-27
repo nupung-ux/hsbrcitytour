@@ -413,7 +413,7 @@ function drapeLazy(G,size,sub){const P=G.p,U=G.u,Cc=G.c,I=G.i,lim=-DX,B=new Map(
   /* 39.4판: 조각을 넣은 차례(seq = [0 평평한 것 | 1 꺾이는 것, 세모꼴 번호가 시작하는 자리, 개수]...)를 적어 둔다. 전에는 칸마다 평평한 조각을 모두 앞에, 꺾이는 조각을 모두 뒤에 그려서,
      아래층(공원 풀)의 꺾이는 조각이 위층(주차장 포장)의 평평한 조각보다 나중에 그려져 포장 위에 풀색 세모가 비쳤다. 이제 원래 차례(아래층 먼저, 위층 나중)대로 그린다 */
   const note=(b,kind,o,i0)=>{const S=b.seq,n=o.i.length-i0;if(!n)return;b.b.ord.push(b.k,kind,i0,n);const L=S.length;if(kind===0&&L&&S[L-3]===0&&S[L-2]+S[L-1]===i0)S[L-1]+=n;else S.push(kind,i0,n);};
-  const cell=q=>{let cx=0,cz=0;for(const v of q){cx+=v[0];cz+=v[2];}cx/=q.length;cz/=q.length;const key=size?Math.floor(cx/size)*4096+Math.floor(cz/size):0;let b=B.get(key);if(!b)B.set(key,b={ch:new Map(),list:[],ord:[]});const sk=sub?Math.floor(cx/sub)*4096+Math.floor(cz/sub):0;let c=b.ch.get(sk);if(!c){b.ch.set(sk,c={b,sk,k:b.list.length,F:{p:[],u:[],c:[],i:[]},N:{p:[],u:[],c:[],i:[]},pend:[],seq:[]});b.list.push(c);}return c;};
+  const cell=q=>{let cx=0,cz=0;for(const v of q){cx+=v[0];cz+=v[2];}cx/=q.length;cz/=q.length;const S1=size&&Math.max(Math.abs(cx),Math.abs(cz))>2500?6000:size,key=S1?Math.floor(cx/S1)*4096+Math.floor(cz/S1)+(S1>size?.5:0):0;      /* 40판: 걸어갈 수 없는 바깥 땅은 6km 칸으로 크게 묶는다(그리는 횟수를 아낀다) */let b=B.get(key);if(!b)B.set(key,b={ch:new Map(),list:[],ord:[]});const sk=sub?Math.floor(cx/sub)*4096+Math.floor(cz/sub):0;let c=b.ch.get(sk);if(!c){b.ch.set(sk,c={b,sk,k:b.list.length,F:{p:[],u:[],c:[],i:[]},N:{p:[],u:[],c:[],i:[]},pend:[],seq:[]});b.list.push(c);}return c;};
   for(let t=0;t<I.length;t+=3){let polys=[[0,1,2].map(o=>{const k=I[t+o];return[P[k*3],P[k*3+1],P[k*3+2],U[k*2],U[k*2+1],Cc[k*4],Cc[k*4+1],Cc[k*4+2],Cc[k*4+3]];})];
     if(WALLS.length){const ws=wallSplit(polys[0]);if(ws){for(const q of ws[1]){const b=cell(q),i0=b.F.i.length;put(b.F,q);note(b,0,b.F,i0);}polys=ws[0];if(!polys.length)continue;}}      /* 38판(2차): 축대가 선 터 안쪽의 조각은 터 높이로 바로 적는다 */
     for(let f=0;f<3;f++){const fn=FAM[f],L=f===2?lim*2:lim,out=[];for(const poly of polys){let lo=1e9,hi=-1e9;for(const v of poly){const q=fn(v);if(q<lo)lo=q;if(q>hi)hi=q;}
@@ -811,6 +811,10 @@ function build(scene,ani,onStep){
   /* 39.4판: 운동장·주차장의 바닥 선(D.extra.glines: [색 번호, 폭, [x, z, ...]]). 차선과 같은 층에 그린다 */
   {const LC=[C('#f4f4ef'),C('#f0cf3a')];SPN=0;for(const q of(D.extra&&D.extra.glines)||[])ribbon('mark',q[2],q[1],LC[q[0]]||LC[0],1,false);}
   /* 덩어리로 묶기 */
+  /* 40판: 같은 재료로 이어서 칠하는 층은 차례를 지켜 한 덩어리로 잇는다(그리는 횟수가 줄고 그림은 같다). 다리 위의 것('@b')은 칸마다 따로 */
+  const putAll=(names,m,o,far)=>{const add2=(o2,g)=>{const k=o2.p.length/3;for(const a of['p','n','u','c','f']){const s2=g[a],d=o2[a];for(let i=0;i<s2.length;i++)d.push(s2[i]);g[a]=[];}for(const v of g.i)o2.i.push(v+k);g.i=[];},A=new Geo(),B=new Map();
+    for(const n of names){if(sets[n])for(const g of sets[n].values())add2(A,g);if(sets[n+'@b'])for(const[k,g]of sets[n+'@b']){let q=B.get(k);if(!q)B.set(k,q=new Geo());add2(q,g);}}
+    for(const g of B.values())if(g.i.length){spanDrape(g,0);add(g.mesh(m),o,far);}for(const q of A.tiles(m,TILE,SUB))add(q,o,far);};
   const put=(n,m,o,far)=>{const s=sets[n];if(s)for(const g of s.values()){if(m.userData&&m.userData.floor&&!g.done&&g.i.length){for(const q of g.tiles(m,g.i.length>3000?TILE:0,SUB))add(q,o,far);continue;}add(g.mesh(m),o,far);}
     const sb=sets[n+'@b'];if(sb)for(const g of sb.values()){if(!g.i.length)continue;spanDrape(g,0);add(g.mesh(m),o,far);}};
   /* 38판(3차): 다리 몸통. 바닥판(길 그림 밑에 깔리는 판, 깊이를 적는다), 밑면, 옆면(밝은 회색 콘크리트 판), 다릿발(어림) */
@@ -829,8 +833,8 @@ function build(scene,ani,onStep){
       g.box(mx,bot,mz,l+.04,top-bot,.24,cF,yaw);}
     {const CYL=new T.CylinderGeometry(1,1,1,12);for(const q of PIERS){if(q.hid)continue;const top=preAt(q.x,q.z)-T0+.05,bot=hillG(q.x,q.z)-.5;if(top-bot<1)continue;g.shape(CYL,q.x,(top+bot)/2,q.z,q.r,top-bot,q.r,cP);g.shape(CYL,q.x,top-.3,q.z,q.r+.22,.6,q.r+.22,cF);}}
     pour(g,mats.plain,true,true,true);}
-  put('bank',fGround,-48.6,1500);put('shore',fGround,-48.5,1500);put('wline',wMat,-48.4,0);put('rim',fPave,-48.2,900);
-  put('curb',fPlain,-41,1300);put('sidec',fPave,-40.5,4200);put('side',fPave,-40,4200);put('foot',fPave,-39,1500);put('road',fRoad,-38,0);put('redp',fRoad,-37.8,900);put('medc',fPlain,-37.6,1600);put('medg',fGround,-37.5,1600);put('medl',fPlain,-37.4,650);put('mark',fPlain,-37,650);put('shade',fShade,-36,1300);
+  putAll(['bank','shore'],fGround,-48.6,1500);putAll(['wline'],wMat,-48.4,0);putAll(['rim'],fPave,-48.2,900);
+  putAll(['curb'],fPlain,-41,1300);putAll(['sidec','side','foot'],fPave,-40,4200);putAll(['road','redp'],fRoad,-38,0);putAll(['medc'],fPlain,-37.6,1600);putAll(['medg'],fGround,-37.5,1600);putAll(['medl','mark'],fPlain,-37,650);putAll(['shade'],fShade,-36,1300);
   const pourSet=(k,far)=>{const q=sets[k];if(q)for(const g of q.values())pour(g,mats[k],false,true,true,far);};
   for(const k in mats)if(k==='plain'||k==='plainN'||k==='shopN'||k==='signN')pourSet(k,k==='plain'?0:380);else put(k,mats[k],k==='digit'?5:0,k==='digit'?500:0);
   /* 산 */
