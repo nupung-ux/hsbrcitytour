@@ -66,7 +66,7 @@ function probe(){if(S.q<2||!PB.ok)return;
   const hero=scene.userData.hero,hv=hero&&hero.visible,au=R.shadowMap.autoUpdate;if(hero)hero.visible=false;R.shadowMap.autoUpdate=false;
   R.setRenderTarget(rt,PB.face);R.render(scene,cc.children[PB.face]);R.shadowMap.autoUpdate=au;if(hero)hero.visible=hv;
   if(++PB.face>5){PB.face=-1;PB.cur=k;setEnv();}}
-function initProbe(){try{const o={type:T.HalfFloatType,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter};PB.rt=[new T.WebGLCubeRenderTarget(128,o),new T.WebGLCubeRenderTarget(128,o)];
+function initProbe(){try{const o={type:T.HalfFloatType,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,stencilBuffer:true};PB.rt=[new T.WebGLCubeRenderTarget(128,o),new T.WebGLCubeRenderTarget(128,o)];
     PB.cc=new T.CubeCamera(.5,1800,PB.rt[0]);PB.cc.coordinateSystem=R.coordinateSystem;PB.cc.updateCoordinateSystem();PB.ok=true;}catch(e){PB.ok=false;}}
 
 /* 잔물결 무늬: 이어 붙여도 티가 나지 않는 잡음으로 수면의 기울기 그림을 만든다 */
@@ -163,9 +163,9 @@ void main(){vec3 c=texture2D(t,vUv).rgb;if(ao>0.){float k=(texture2D(o,vUv+opx).
   c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c,1.);}`,{t:{value:null},b:{value:null},o:{value:null},opx:{value:new T.Vector2()},ao:{value:0},ex:{value:1},bl:{value:.3},sat:{value:1.1},lift:{value:new T.Vector3()},gain:{value:new T.Vector3(1,1,1)}});
   postOK=true;}
 function sizePost(){if(!postOK)return;const v=R.getDrawingBufferSize(new T.Vector2()),w=Math.max(8,v.x),h=Math.max(8,v.y),o={type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false};
-  for(const x of[rt,rtA,rtB,rtO])if(x)x.dispose();rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,samples:4});
-  if(aoOK){rt.depthTexture=new T.DepthTexture(w,h);rt.depthTexture.type=T.UnsignedIntType;rt.depthTexture.minFilter=rt.depthTexture.magFilter=T.NearestFilter;rtO=new T.WebGLRenderTarget(Math.max(4,w>>1),Math.max(4,h>>1),{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});}
-  if(PR.rt)PR.rt.dispose();{const k=Math.min(.5,640/w);PR.rt=new T.WebGLRenderTarget(Math.max(8,Math.round(w*k)),Math.max(8,Math.round(h*k)),{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter});PR.ok=false;}
+  for(const x of[rt,rtA,rtB,rtO])if(x)x.dispose();rt=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,samples:4,stencilBuffer:true});      /* 40판: 바닥 층의 칠한 자리 표시(world.js 의 FL)에 스텐실을 쓴다 */
+  if(aoOK){rt.depthTexture=new T.DepthTexture(w,h);rt.depthTexture.format=T.DepthStencilFormat;rt.depthTexture.type=T.UnsignedInt248Type;rt.depthTexture.minFilter=rt.depthTexture.magFilter=T.NearestFilter;rtO=new T.WebGLRenderTarget(Math.max(4,w>>1),Math.max(4,h>>1),{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false});}
+  if(PR.rt)PR.rt.dispose();{const k=Math.min(.5,640/w);PR.rt=new T.WebGLRenderTarget(Math.max(8,Math.round(w*k)),Math.max(8,Math.round(h*k)),{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,stencilBuffer:true});PR.ok=false;}
   const bw=Math.max(4,w>>2),bh=Math.max(4,h>>2);rtA=new T.WebGLRenderTarget(bw,bh,o);rtB=new T.WebGLRenderTarget(bw,bh,o);}
 function pass(m,target){quad.material=m;R.setRenderTarget(target);R.render(qScene,qCam);}
 function render(){R.info.reset();uTime.value=performance.now()/1000;probe();planar();if(!S.post||!postOK||!rt){R.setRenderTarget(null);R.render(scene,cam);return;}
@@ -185,7 +185,7 @@ function applyQ(){S.post=S.q>=2&&postOK;skyM.material.color.setScalar(S.post?.95
 function init(r,sc,c,sl,hl){R=r;scene=sc;cam=c;sunL=sl;hemi=hl;try{const s=localStorage.getItem('gfxq');if(s!==null)S.q=Math.max(0,Math.min(2,+s));const tm=localStorage.getItem('gfxt');if(TIMES[tm])S.time=tm;}catch(e){}
   scene.background=new T.Color();scene.fog=new T.Fog(0xffffff,300,3600);R.toneMapping=T.ACESFilmicToneMapping;
   const t=TIMES[S.time];sun.set(t.sun[0],t.sun[1],t.sun[2]).normalize();drawSky(t);
-  skyM=new T.Mesh(new T.SphereGeometry(6000,32,16),new T.MeshBasicMaterial({map:skyT,side:T.BackSide,fog:false,depthWrite:false,depthTest:false,toneMapped:false}));skyM.renderOrder=-100;skyM.frustumCulled=false;scene.add(skyM);scene.userData.sky=skyM;scene.userData.env=envT;
+  skyM=new T.Mesh(new T.SphereGeometry(6000,32,16),new T.MeshBasicMaterial({map:skyT,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));skyM.renderOrder=1000;      /* 40판: 하늘은 불투명한 것 가운데 맨 나중에, 비어 있는 곳만 칠한다 */skyM.frustumCulled=false;scene.add(skyM);scene.userData.sky=skyM;scene.userData.env=envT;
   R.info.autoReset=false;try{initPost();}catch(e){postOK=false;}if(postOK)initProbe();applyTime();applyQ();}
 return{init,render,size:sizePost,sun,glassy,waterN,refU,tex,ground,foliage,barky,uTime,glassU,S,TIMES,
   setTime(n){if(!TIMES[n])return;S.time=n;try{localStorage.setItem('gfxt',n);}catch(e){}applyTime();},

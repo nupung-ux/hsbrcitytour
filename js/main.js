@@ -251,7 +251,7 @@ function step(dt){
   hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.face;hero.visible=view!==1;hero.scale.setScalar(view===2?Math.max(.82,sky.h/28):.82);if(avatar&&hero.visible)avatar.update(dt*(speed>8?1.6:1),moving);
   camera(dt);
   town.update(P.x,P.z,quality);      /* 35판: 나무 목록은 프레임마다 살핀다(다시 짜는 것은 5m 움직였을 때만) */
-  if(--tick<0){tick=14;labels();town.cull(cam.position.x,cam.position.z);drawMini();}
+  if(--tick<0){tick=14;labels();town.cull(cam.position.x,cam.position.z,cam.position.y-W.hillAt(cam.position.x,cam.position.z));drawMini();}
   sizeLabels();scene.userData.sky.position.copy(cam.position);}
 function camera(dt){const s=Math.sin(C.yaw),c=Math.cos(C.yaw);
   if(view===1){cam.position.set(P.x,P.y+1.35,P.z);look.set(P.x-s*Math.cos(C.pitch),P.y+1.35-Math.sin(C.pitch),P.z-c*Math.cos(C.pitch));cam.lookAt(look);snap=false;return;}
@@ -334,7 +334,7 @@ let last=0;
    실제 프레임과 같은 순서(움직임 → 신호 → 안내 띠 → 차 → 사람)를 그대로 부른다. 탐방 경로를 순간이동 없이 걸어 보는 검사가 쓴다 */
 let simT=0;function sim(n,dt,sp){const s0=speed;if(sp)speed=sp;keys.KeyW=true;simT=Math.max(simT,performance.now());for(let i=0;i<n;i++){simT+=dt*1000;step(dt);if(window.Traffic)Traffic.tick(dt);sigHud();Cars.update(dt,P);Life.update(dt,P,simT);}keys.KeyW=false;speed=s0;}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden||!$('setPanel').hidden&&0)return;
-  if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,P.y+42,P.z+c*75-30);cam.lookAt(P.x-8,P.y+8,P.z-30);hero.position.set(P.x,P.y,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}
+  if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,P.y+42,P.z+c*75-30);cam.lookAt(P.x-8,P.y+8,P.z-30);hero.position.set(P.x,P.y,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z,42);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}
   else{step(dt);if(raw<.5)tune(raw);}
   {const sky2=view===2;cam.getWorldDirection(sF);const fl=Math.hypot(sF.x,sF.z)||1;sunAt(P.x,P.y,P.z,sky2?Math.min(420,110+sky.h*.9):125,sky2?0:sF.x/fl,sky2?0:sF.z/fl);}if((tick&15)===0)hero.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   shadow.visible=view!==1;

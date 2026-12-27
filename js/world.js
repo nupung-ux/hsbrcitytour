@@ -544,17 +544,24 @@ function build(scene,ani,onStep){
   for(let i=1;i<=4;i++)mats['plainO'+i]=lam(null,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3*i});mats.solar.polygonOffset=true;mats.solar.polygonOffsetFactor=-1;mats.solar.polygonOffsetUnits=-3;mats.shopN=mats.shop;mats.signN=lam(X.sign);
   mats.digit=new T.MeshBasicMaterial({map:X.digit,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   /* 바닥은 겹치는 순서대로 깊이 없이 칠한다: 번쩍거림이 생기지 않는다 */
-  const FL={depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6};
+  /* 40판: 보이지 않을 바닥은 칠하지 않는다(그림은 그대로). 전에는 맨 아래 풀밭 → 지형 → 물가 → 길 → 차선을 모두 칠하고 그 위에 건물을 덮어서, 교문 앞에서는 한 장 그리는 시간의 절반 넘게가 바닥 칠하기였다.
+     이제 1) 땅의 깊이만 먼저 적고(-50) 2) 길·물 같은 위층을 칠하며 칠한 자리를 표시하고(스텐실 2) 3) 지형은 표시가 없는 자리만 칠하며 표시하고(4) 4) 맨 아래 풀밭은 아무 표시도 없는 자리만 칠한다.
+     건물 그늘(fShade)은 1번 표시를 따로 쓴다 */
+  const SO={depth:-50,area:-36.7,base:-36.6,wall:-60};
+  const FL={depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,stencilWrite:true,stencilRef:2,stencilWriteMask:2,stencilZPass:T.ReplaceStencilOp};
   const fl=(m,o={})=>{const q=new T.MeshLambertMaterial(Object.assign({map:m,vertexColors:true},FL,o));q.userData.floor=true;return q;};
   const fNoise=fl(X.noise),fBlock=fl(X.block),fPlain=fl(null),GX=window.Gfx,pt=(n,rep)=>GX&&GX.tex(n,rep);
   /* 사진 재질(있을 때): 풀·숲 바닥·모래·포장을 한 재료에서 골라 쓰고, 찻길과 인도는 따로 */
   const fGround=pt('grass')?GX.ground(fl(pt('grass')),[pt('forest'),pt('sand'),pt('pavers')]):fNoise,fRoad=pt('asphalt')?GX.ground(fl(pt('asphalt',1.6))):fNoise,fPave=pt('pavers')?GX.ground(fl(pt('pavers',2.4))):fBlock;
   const CLS={wood:191,farm:128,dirt:128,school:128,sand:128,isle:128,play:128,pitch:128,indus:64,comm:64,parking:64,plaza:64,pave:64,paveD:64,rubber:20,rubberD:20,rubberR:20,rubber2:20,rubberG:20,turf:20,courtB:20,rubberY:20,rubberO:20,rubberM:20,clay:128,chip:191,deck:64,asph:64,cream:64,tan:64,stepA:64,stepB:64},K=(c,k)=>[c[0],c[1],c[2],CLS[k]||255];
-  const fShade=new T.MeshBasicMaterial({color:0xaab4c0,blending:T.MultiplyBlending,fog:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,side:T.DoubleSide,stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp});fShade.userData.floor=true;
-  const lods=[];
-  const add=(m,o,far)=>{if(!m)return;m.renderOrder=o;m.receiveShadow=true;if(o>=0)m.castShadow=true;scene.add(m);if(far)chunks.push({m,far,c:m.geometry.boundingSphere});if(m.userData.lo){m.geometry.computeBoundingBox();lods.push({m,b:m.geometry.boundingBox,near:false});}return m;};
-  {const g=new Geo(),r=7500;g.flat([[-r,-r,r,-r,r,r,-r,r]],0,C('#6b8a52'),.25);for(const m of g.tiles(pt('grass')?GX.ground(fl(pt('grass'),{depthWrite:true,polygonOffset:false})):fl(X.noise,{depthWrite:true,polygonOffset:false}),TILE))add(m,-50);}
-  {const g=new Geo();for(const a of areas)g.flat(a.g,0,K(C(GC[a.k]),a.k),.25);for(const m of g.tiles(fGround,TILE))add(m,-49);}
+  const fArea=pt('grass')?GX.ground(fl(pt('grass'),{stencilRef:4,stencilWriteMask:4,stencilFuncMask:2,stencilFunc:T.EqualStencilFunc}),[pt('forest'),pt('sand'),pt('pavers')]):fl(X.noise,{stencilRef:4,stencilWriteMask:4,stencilFuncMask:2,stencilFunc:T.EqualStencilFunc});
+  const fShade=new T.MeshBasicMaterial({color:0xaab4c0,blending:T.MultiplyBlending,fog:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,side:T.DoubleSide,stencilWrite:true,stencilRef:1,stencilWriteMask:1,stencilFuncMask:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp});fShade.userData.floor=true;
+  for(const k in mats){const m=mats[k];if(m.map&&!m.transparent&&!m.polygonOffset&&k!=='signN')m.userData.wall=true;}      /* 40판: 그림 붙은 큰 벽은 바닥보다 먼저 그린다(벽에 가려질 바닥을 칠하지 않는다). 땅에서 볼 때만: 바닥은 깊이를 조금 앞으로 당겨 칠하므로, 하늘에서 1km 넘게 먼 건물의 맨 아래를 두세 화소 덮었다 */
+  const lods=[],walls=[];let wallHi=null;
+  const add=(m,o,far)=>{if(!m)return;m.renderOrder=o;m.receiveShadow=true;if(o>=0)m.castShadow=true;if(m.material.userData.wall)walls.push(m);scene.add(m);if(far)chunks.push({m,far,c:m.geometry.boundingSphere});if(m.userData.lo){m.geometry.computeBoundingBox();lods.push({m,b:m.geometry.boundingBox,near:false});}return m;};
+  {const g=new Geo(),r=7500;g.flat([[-r,-r,r,-r,r,r,-r,r]],0,C('#6b8a52'),.25);const o={polygonOffsetFactor:-.5,polygonOffsetUnits:-1,stencilRef:0,stencilFuncMask:6,stencilFunc:T.EqualStencilFunc,stencilZPass:T.KeepStencilOp},mz=new T.MeshBasicMaterial({colorWrite:false});
+    for(const m of g.tiles(pt('grass')?GX.ground(fl(pt('grass'),o)):fl(X.noise,o),TILE)){add(m,SO.base);const z=m.userData.tw=new T.Mesh(m.geometry,mz);z.matrixAutoUpdate=false;z.renderOrder=SO.depth;scene.add(z);}}
+  {const g=new Geo();for(const a of areas)g.flat(a.g,0,K(C(GC[a.k]),a.k),.25);for(const m of g.tiles(fArea,TILE))add(m,SO.area);}
   /* 물: 잔물결이 움직이고 햇빛이 반짝인다 */
   const wU={value:0},wMat=new T.MeshBasicMaterial(Object.assign({vertexColors:true},FL));wMat.userData.floor=true;scene.userData.waterMat=wMat;scene.userData.waterU=wU;
   /* 물: 크기가 다른 잔물결 세 겹이 물길을 따라 흐른다. 가장자리는 얕아 바닥 자갈색이 비치고 가운데로 갈수록 짙은 청록이 된다.
@@ -783,10 +790,10 @@ function build(scene,ani,onStep){
   yardShrubs(scene,chunks);schoolGate(scene,mats.plain);playground(scene,mats.plain);underpasses(scene,mats.plain);roadTunnels(scene,mats.plain);retain(scene,lam,pt('grass')?GX.ground(fl(pt('grass'),{depthWrite:true,polygonOffset:false}),[pt('forest'),pt('sand'),pt('pavers')]):null,K(C(GC.school),'school'));skyBridges(scene,lam);aptGates(scene,mats.plain);deckBuild(scene,lam);
   if(window.Street)Street.init(scene,window.World);
   let lodX=1e9,lodZ=1e9;
-  return{update:scenery(scene,X),cull(x,z){if(window.Street)Street.cull(x,z);/* 35판: 가까운 바닥만 잘게 자른 모양으로(멀어지면 성긴 모양) */{const jump=Math.hypot(x-lodX,z-lodZ)>60;lodX=x;lodZ=z;let built=0;for(const c of lods){const b=c.b,u=c.m.userData,d=Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z));
+  return{update:scenery(scene,X),cull(x,z,h=0){if(window.Street)Street.cull(x,z);{const w=h<40;if(w!==wallHi){wallHi=w;for(const m of walls)m.renderOrder=w?SO.wall:0;}}/* 35판: 가까운 바닥만 잘게 자른 모양으로(멀어지면 성긴 모양) */{const jump=Math.hypot(x-lodX,z-lodZ)>60;lodX=x;lodZ=z;let built=0;for(const c of lods){const b=c.b,u=c.m.userData,d=Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z));
       /* 잘게 자른 모양은 가까워질 때 미리 만든다(한 번에 한 칸씩. 멀리 뛰어 옮겼을 때는 한꺼번에). 아주 멀어지면 버린다 */
       if(!u.hi&&d<LODF+80&&(jump||built<1)){u.hi=buildHi(c.m);built++;}
-      const near=!!u.hi&&d<(c.near?LODF+40:LODF);if(near!==c.near){c.near=near;c.m.geometry=near?u.hi:u.lo;}
+      const near=!!u.hi&&d<(c.near?LODF+40:LODF);if(near!==c.near){c.near=near;c.m.geometry=near?u.hi:u.lo;if(u.tw)u.tw.geometry=c.m.geometry;}
       if(u.hi&&u.nf&&!c.near&&d>LODF+450){u.hi.dispose();u.hi=null;}      /* 39.5판: 다시 만들 자료(nf)가 있는 칸만 버린다. 한 덩어리로 만든 바닥(연못 가장자리)까지 버려서, 멀리 갔다 돌아오면 멈추던 것을 고침 */}}for(const c of chunks){const d=Math.hypot(c.c.center.x-x,c.c.center.z-z)-c.c.radius;c.m.visible=d<c.far&&!(c.min>0&&d<c.min)&&!(scene.userData.realShadow&&c.m.material===fShade);}}};
 }
 
