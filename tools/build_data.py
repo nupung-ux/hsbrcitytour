@@ -976,7 +976,7 @@ def _yard(q):
         if a.distance(b)<30 and L_.intersection(BU).length<.6: walk.append(L_.buffer(1.5))
     claim=[];BB=BU.buffer(.5);cut=lambda p: p.intersection(Z.buffer(6)).difference(BB)
     def put(k,p,keep_road=False):
-        p=cut(p)
+        p=cut(p.simplify(.2) if p.area>60 else p.simplify(.05))      # 점을 줄인다(그리는 양과 자료 크기)
         if not keep_road: p=p.difference(RDS)
         if claim: p=p.difference(unary_union(claim))
         for g in polys(p):
@@ -1023,7 +1023,7 @@ def _yard(q):
                 if g.area>.3: G[k].append(g);sA.append(g)
         claim.append(unary_union(sA).buffer(.05))
         for h in q.get('stripes',[]): _YGAPS.append(LineString(h['line']).buffer(h['w']/2+3))
-    W_=unary_union(walk) if walk else Polygon();EX_=unary_union([LineString(h['line']).buffer(h['w']/2,cap_style=2) for h in q.get('exits',[])]) if q.get('exits') else Polygon();cut=lambda p: p.difference(BB);put(q.get('path_kind','cream'),W_.buffer(1.2).buffer(-1.2).intersection(Z.buffer(3)).union(EX_))
+    W_=unary_union(walk) if walk else Polygon();EX_=unary_union([LineString(h['line']).buffer(h['w']/2,cap_style=2) for h in q.get('exits',[])]) if q.get('exits') else Polygon();cut=lambda p: p.difference(BB);put(q.get('path_kind','cream'),W_.buffer(1.2,4).buffer(-1.2,4).intersection(Z.buffer(3)).union(EX_))
     # 물길: 반폭이 바뀌는 선. 길과 마당이 지나는 자리는 도려내므로(그만큼이 건너는 다리 자리) 늘 걸어서 건널 수 있다
     wat=[]
     for h in q.get('brooks',[]):
@@ -1083,9 +1083,10 @@ def _yard(q):
                 if C_.distance(p)>.2: _YBEN.append([round(px*10),round(pz*10),round(math.degrees(math.atan2(-dz*s_,dx*s_)))])
             else: _YLAMP.append([round(px*10),round(pz*10)])
     for x,z,y in q.get('shelters',[]): EXTRA['toys'].append([3,x,z,y])
-    fl=[]
-    for x,z,s in sh: fl+=[round(x*10),round(z*10),round(s*10)]
-    EXTRA['yshrubs'].append(fl)
+    if sh:      # 자료 크기를 줄이려고 [기준 x, 기준 z, base64(관목마다 x 2바이트, z 2바이트, 크기 1바이트. 단위 0.1m)] 로 적는다
+        import base64,struct
+        bx_=math.floor(min(q_[0] for q_ in sh));bz_=math.floor(min(q_[1] for q_ in sh))
+        EXTRA['yshrubs'].append([bx_,bz_,base64.b64encode(b''.join(struct.pack('<HHB',round((x-bx_)*10),round((z-bz_)*10),round(s*10)) for x,z,s in sh)).decode()])
     print('  단지 마당',q['id'],'길',round(NL.length) if NL is not None else 0,'m, 포장',round(C_.area),'풀밭',round(green.area),'나무',nt,'벚나무',nc,'관목',len(sh))
 _YCFG=_ov('yards.json').get('sites',[])
 for q in _YCFG: _yard(q)
