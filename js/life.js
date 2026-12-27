@@ -19,37 +19,79 @@ function tuftCard(tex,w,h,cols,n,color){const P=[],U=[],N=[],Cc=[],I=[];[0,1.05,
 const vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return(rnd(i,j)*(1-u)+rnd(i+1,j)*u)*(1-v)+(rnd(i,j+1)*(1-u)+rnd(i+1,j+1)*u)*v;};
 function canvasTex(draw){const cv=document.createElement('canvas');cv.width=cv.height=128;draw(cv.getContext('2d'));const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return t;}
 /* ---- 사람 ---- */
-const NP=26,people=[];let mSkin,mHairA,mHairB,mTorso,mLimb,mPack,mBlob,paths=[],ends=new Map();
+const NP=26,people=[];let paths=[],walks=[],ends=new Map();
 const ek=(x,z)=>Math.round(x/2)+','+Math.round(z/2);
 function prep(r){if(r.cum)return;r.cum=[0];for(let i=0;i+3<r.p.length;i+=2)r.cum.push(r.cum[r.cum.length-1]+Math.hypot(r.p[i+2]-r.p[i],r.p[i+3]-r.p[i+1]));r.len=r.cum[r.cum.length-1];}
 /* 38판(3차): 다리 밑으로 지나는 산책길을 걷는 사람은 골짜기 바닥을, 다리 위의 길을 걷는 사람은 다리 바닥을 딛는다 */
-const HY=(r,x,z)=>r&&!r.span&&W.groundAt?W.groundAt(x,z):W.hillAt(x,z);
-/* 다리 밑을 걷는 사람에게 다리 위 찻길은 찻길이 아니다 */
-const RR=(r,x,z)=>W.rawRoad(x,z)&&!(r&&!r.span&&W.spanAt&&W.spanAt(x,z)!==undefined);
+const HY=(r,x,z)=>{if(!r||r.span||r.top||!W.groundAt)return W.hillAt(x,z);const g=W.groundAt(x,z),s=W.spanAt&&W.spanAt(x,z);return s!==undefined&&s-g<2?W.hillAt(x,z):g;};      /* 40판: 다리 끝처럼 밑이 2m 도 안 되는 자리에서는 다리 위를 걷는다 */
 function at(r,s,o){const c=r.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=(i-1)*2,l=c[i]-c[i-1]||1,t=Math.max(0,Math.min(1,(s-c[i-1])/l)),p=r.p;o.x=p[a]+(p[a+2]-p[a])*t;o.z=p[a+1]+(p[a+3]-p[a+1])*t;o.dx=(p[a+2]-p[a])/l;o.dz=(p[a+3]-p[a+1])/l;return o;}
-function merge(list){const P=[],N=[],C=[];for(const[g,col]of list){const q=g.toNonIndexed(),p=q.attributes.position,n=q.attributes.normal;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));const c=typeof col==='function'?col(p.getY(i)):col;C.push(c.r,c.g,c.b);}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));return g;}
-const bx=(w,h,d,x,y,z)=>{const g=new T.BoxGeometry(w,h,d);g.translate(x,y,z);return g;};
+/* ---- 걷는 길 살피기(40판) ----
+   길을 1m 칸으로 나누고, 칸마다 무엇인지와 옆으로 비켜 걸을 수 있는 폭을 적어 둔다(처음 쓸 때 한 번만 셈한다).
+   t: 0 걸을 수 있는 곳, 1 횡단보도(w 가 그 건널목), 2 횡단보도 표시가 없는 골목길을 건너는 자리(살펴보고 건넌다), 3 못 가는 곳(횡단보도 아닌 찻길, 담, 난간, 건물, 물)
+   lo~hi: 길의 진행 방향에서 오른쪽(+)·왼쪽(-)으로 비켜도 되는 거리. 39.5판은 난간이나 건물이 있어도 1.2m 까지 비켜 걸어서 몸이 난간에 겹쳤다 */
+const cnt=r=>{if(!r.sn){prep(r);r.sn=Math.max(1,Math.ceil(r.len));r.sm=[];r.sc=[];r.sw=[];}return r.sn;};
+let KW=null;
+function spot(r,x,z){KW=null;const sp=!r.span&&!r.top&&W.spanAt?W.spanAt(x,z):undefined;
+  if(sp!==undefined&&sp-W.groundAt(x,z)>=2)return W.pierAt&&W.pierAt(x,z)?3:0;      /* 다리 밑 */
+  if(W.deckAt&&W.deckAt(x,z)!==undefined)return W.atRail(x,z)?3:0;
+  const cr=W.carRoad(x,z);if(cr){KW=W.cwAt(x,z);return KW?1:W.crossing(x,z)?2:cr===2?3:2;}
+  KW=W.pairAt?W.pairAt(x,z):null;if(KW)return 1;      /* 큰길 횡단보도의 가운데 띠도 건너는 중이다 */
+  return W.blocked(x,z)?3:0;}
+const o3={};
+/* 길 한가운데만 본 종류. 골목길과 16m 넘게 나란히 겹치는 구간은 건너는 자리가 아니라 찻길 위를 걷는 것이므로 3 으로 본다 */
+function mid(r,i){const n=cnt(r);i=Math.max(0,Math.min(n,i));if(r.sc[i]!==undefined)return r.sc[i];const raw=j=>{at(r,Math.min(r.len,j),o3);return spot(r,o3.x,o3.z);};let t=raw(i);const w=KW;
+  if(t===2){let a=i,b=i;while(a>0&&i-a<17&&raw(a-1)===2)a--;while(b<n&&b-i<17&&raw(b+1)===2)b++;if(b-a>16)t=3;}
+  r.sw[i]=w;return r.sc[i]=t;}
+function sm(r,i){const n=cnt(r);i=Math.max(0,Math.min(n,i));if(r.sm[i])return r.sm[i];let t=mid(r,i);const w=r.sw[i];at(r,Math.min(r.len,i),o3);const x=o3.x,z=o3.z,nx=-o3.dz,nz=o3.dx,y=HY(r,x,z);
+  const ok=(k,t)=>{const a=x+nx*k*.3,b=z+nz*k*.3,q=spot(r,a,b);return(t===1?q===1&&(KW===w||KW.mate===w||w.mate===KW):t===2?q===2||q===0:q===0)&&Math.abs(HY(r,a,b)-y)<.55;};
+  /* m 칸까지 비켜 볼 때, 가운데에서 가장 가까운 빈 자리를 찾아 양쪽으로 넓힌다. 몸 폭만큼(0.3m) 안쪽으로 물린다 */
+  const run=(m,t)=>{const f=[];for(let k=-m-1;k<=m+1;k++)f[k+m+1]=ok(k,t);let c=null;for(let k=0;k<=m&&c===null;k++)for(const q of k?[k,-k]:[0]){const j=q+m+1;if(f[j]&&f[j-1]&&f[j+1]){c=q;break;}}if(c===null)return null;let a=c,b=c;while(a>-m&&f[a+m])a--;while(b<m&&f[b+m+2])b++;while(a<c&&!f[a+m])a++;while(b>c&&!f[b+m+2])b--;return[a*.3,b*.3];};
+  /* 길 가운데가 찻길 끝에 걸쳐 있어도 바로 옆(1.2m 안)이 인도이면 찻길을 건너는 자리가 아니라 인도를 따라 걷는 자리다 */
+  const side=l=>{if(l&&l[0]>0)l[1]=Math.min(l[1],l[0]+1.2);else if(l&&l[1]<0)l[0]=Math.max(l[0],l[1]-1.2);return l;};
+  let l=t&&run(4,0)?side(run(8,0)):null;if(l)t=0;else if(t!==3)l=run(Math.max(1,Math.min(4,Math.floor((r.w/2-.25)/.3+.01))),t);if(l&&t===0&&(l[0]>0||l[1]<0))l=side(run(8,0))||l;if(!l&&t!==1){l=side(run(8,0));t=l?0:3;}if(!l)l=[0,0];
+  return r.sm[i]={t,w,lo:l[0],hi:l[1],y};}
+const cap=r=>Math.max(1,Math.round(r.len/20)),many=(r,c)=>{let n=0;for(const q of people)if(q!==c&&q.r===r)n++;return n;};
+/* 나타날 자리: 앞뒤로 25m 넘게 걸을 수 있고, 그 길에 사람이 이미 많지 않으며, 다른 사람과 떨어진 곳(39.5판은 짧은 토막이나 외딴길에 스물여섯 명이 몰렸다) */
 function spawn(c,P){const near=paths.filter(r=>P.x>r.b[0]-170&&P.x<r.b[2]+170&&P.z>r.b[1]-170&&P.z<r.b[3]+170);if(!near.length){c.r=null;return;}
-  for(let k=0;k<10;k++){const r=near[Math.floor(Math.random()*near.length)],s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(c.first?12:55)||d>180||(W.rawRoad&&W.rawRoad(q.x,q.z)))continue;c.r=r;c.s=s;c.dir=Math.random()<.5?1:-1;c.first=false;return;}c.r=null;}
-function next(c){const r=c.r,i=c.dir>0?r.p.length-2:0,l=(ends.get(ek(r.p[i],r.p[i+1]))||[]).filter(e=>e.r!==r);if(!l.length){c.dir=-c.dir;c.s=Math.max(0,Math.min(r.len,c.s));return;}const e=l[Math.floor(Math.random()*l.length)];c.r=e.r;c.dir=e.end?-1:1;c.s=e.end?e.r.len:0;}
-const mt=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),xa=new T.Vector3(1,0,0),col=new T.Color(),o={},o2={},off=new T.Vector3(),nv=new T.Vector3();
-/* ---- 사람 한 명 그리기: 몸통, 머리, 머리카락, 팔다리(걸음에 맞춰 앞뒤로), 손, 신발, 가방, 발밑 그늘 ---- */
-const Z0=new T.Matrix4().makeScale(0,0,0),qy=new T.Quaternion(),ql=new T.Quaternion(),one=new T.Vector3(),pv=new T.Vector3(),ev=new T.Vector3();
-function hide(i){mTorso.setMatrixAt(i,Z0);mHairA.setMatrixAt(i,Z0);mHairB.setMatrixAt(i,Z0);mPack.setMatrixAt(i,Z0);mBlob.setMatrixAt(i,Z0);mSkin.setMatrixAt(i,Z0);for(let k=0;k<8;k++)mLimb.setMatrixAt(i*8+k,Z0);}
-function draw(i,c,x,y,z,yaw,sw,H){const S=H*1.12,bob=Math.abs(Math.cos(c.ph))*.03*H,lean=c.ty===4?.14:c.ty===3?.1:0,run=c.ty===3?1.5:1;
-  qy.setFromAxisAngle(up,yaw);const base=y+bob;
-  /* 몸통(어르신과 달리는 사람은 살짝 앞으로 숙인다) */
-  ql.setFromAxisAngle(xa,-lean).premultiply(qy);ps.set(x,base,z);sc.set(S,H,S);mt.compose(ps,ql,sc);mTorso.setMatrixAt(i,mt);if(c.ty===0)mPack.setMatrixAt(i,mt);else mPack.setMatrixAt(i,Z0);
-  /* 머리: 주인공처럼 몸에 견주어 크게 */
-  const hr=.235*H;off.set(0,1.38*H+hr*.55,-lean*.42*H).applyQuaternion(qy);ps.set(x+off.x,base+off.y,z+off.z);sc.set(hr,hr*.96,hr);mt.compose(ps,qy,sc);mSkin.setMatrixAt(i,mt);(c.hairB?mHairB:mHairA).setMatrixAt(i,mt);(c.hairB?mHairA:mHairB).setMatrixAt(i,Z0);
-  /* 다리와 신발 */
-  for(let k=0;k<2;k++){const sd=k?1:-1,a=sw*sd*run;ql.setFromAxisAngle(xa,a).premultiply(qy);pv.set(sd*.115*S,.76*H,0).applyQuaternion(qy);ps.set(x+pv.x,base+pv.y,z+pv.z);const len=.66*H;sc.set(.2*S,len,.2*S);mt.compose(ps,ql,sc);mLimb.setMatrixAt(i*8+2+k,mt);
-    ev.set(0,-len-.02*H,-.035*H).applyQuaternion(ql);ps.set(ps.x+ev.x,Math.max(y+.045*H,ps.y+ev.y),ps.z+ev.z);sc.set(.2*S,.13*H,.34*S);ql.setFromAxisAngle(xa,Math.PI/2).premultiply(qy);mt.compose(ps,ql,sc);mLimb.setMatrixAt(i*8+4+k,mt);}
-  /* 팔과 손(다리와 엇갈려 흔든다) */
-  for(let k=0;k<2;k++){const sd=k?1:-1,a=-sw*sd*.8*(c.ty===3?1.15:1)-lean;ql.setFromAxisAngle(xa,a);one.set(0,0,1);q2.setFromAxisAngle(one,sd*.16);ql.multiply(q2).premultiply(qy);pv.set(sd*.275*S,1.2*H,-lean*.3*H).applyQuaternion(qy);ps.set(x+pv.x,base+pv.y,z+pv.z);const len=.4*H;sc.set(.14*S,len,.14*S);mt.compose(ps,ql,sc);mLimb.setMatrixAt(i*8+k,mt);
-    ev.set(0,-len-.03*H,0).applyQuaternion(ql);ps.set(ps.x+ev.x,ps.y+ev.y,ps.z+ev.z);ps.y+=.075*S;sc.set(.15*S,.15*S,.15*S);mt.compose(ps,qy,sc);mLimb.setMatrixAt(i*8+6+k,mt);}
-  ps.set(x,y+.03,z);sc.set(.34*S,1,.3*S);mt.compose(ps,qy,sc);mBlob.setMatrixAt(i,mt);}
+  for(let k=0;k<10;k++){const r=near[Math.floor(Math.random()*near.length)],s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(c.first?12:55)||d>180||many(r,c)>=cap(r))continue;
+    const i=Math.round(s);if(mid(r,i)!==0||sm(r,i).t!==0)continue;let a=i,b=i;while(a>0&&i-a<25&&mid(r,a-1)!==3)a--;while(b<r.sn&&b-i<25&&mid(r,b+1)!==3)b++;if(b-a<25&&!(a===0&&b===r.sn))continue;
+    if(people.some(e=>e!==c&&e.vis&&Math.hypot(e.px-q.x,e.pz-q.z)<4))continue;
+    c.r=r;c.s=s;c.dir=Math.random()<.5?1:-1;const m=sm(r,i);c.off=Math.max(m.lo,Math.min(m.hi,c.dir*c.lane));c.first=false;return;}c.r=null;}
+/* 길 끝에서 이어지는 길을 고른다. 들어서자마자 막히는 길은 고르지 않는다. 끝점끼리 만나는 길이 없으면 다른 길의 중간에 닿는 자리(ㅜ자 갈림길)도 찾는다.
+   갈 곳이 없으면 돌아선다. 39.5판은 끝점만 보아서 갈림길마다 돌아섰다 */
+const okWay=(r,i,dir)=>{const n=cnt(r);for(let j=0;j<=10;j++){const k=i+dir*j;if(k<0||k>n)return j>0;if(mid(r,k)===3)return false;}return true;};
+function links(r,end){const K=end?'l1':'l0';if(r[K])return r[K];const i=end?r.p.length-2:0,x=r.p[i],z=r.p[i+1],l=[];for(const e of ends.get(ek(x,z))||[])if(e.r!==r||e.end!==(end?1:0)){cnt(e.r);const s=e.end?e.r.len:0;l.push({r:e.r,s,d:e.end?[-1]:[1]});}
+  for(const q of walks){if(q===r||l.some(e=>e.r===q)||x<q.b[0]-3||x>q.b[2]+3||z<q.b[1]-3||z>q.b[3]+3)continue;prep(q);let m=2.7,s=-1;for(let j=0;j+3<q.p.length;j+=2){const ax=q.p[j],az=q.p[j+1],ux=q.p[j+2]-ax,uz=q.p[j+3]-az,L2=ux*ux+uz*uz||1,t=Math.max(0,Math.min(1,((x-ax)*ux+(z-az)*uz)/L2)),d=Math.hypot(ax+ux*t-x,az+uz*t-z);if(d<m){m=d;s=q.cum[j/2]+Math.sqrt(L2)*t;}}
+    if(s>=0)l.push({r:q,s,d:s<3?[1]:s>q.len-3?[-1]:[1,-1]});}
+  const o=[];for(const e of l)for(const d of e.d)if(okWay(e.r,Math.round(e.s),d))o.push({r:e.r,s:e.s,d});return r[K]=o;}
+function next(c){const r=c.r,l=links(r,c.dir>0).filter(e=>many(e.r,c)<cap(e.r)*1.6+1);
+  if(!l.length){c.dir=-c.dir;c.sp=0;c.s=Math.max(0,Math.min(r.len,c.s));Life.stat.dead++;return;}const e=l[Math.floor(Math.random()*l.length)];c.r=e.r;c.dir=e.d;c.s=e.s;
+  at(e.r,c.s,o3);const k=(c.px-o3.x)*-o3.dz+(c.pz-o3.z)*o3.dx;c.off=Math.max(-1.4,Math.min(1.4,k||0));}
+const mt=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),col=new T.Color(),o={},o2={},nv=new T.Vector3();
+/* ---- 사람의 자세(40판) ----
+   (x,z) 는 길에서 셈한 '있어야 할 자리'다. 돌아서거나 다른 길로 갈아타면 이 자리가 옆으로 훌쩍 뛰는데,
+   뛴 만큼을 ex,ez 에 담아 두고 걸어서 옮기는 빠르기로 줄인다. 그래서 보이는 자리는 늘 이어지고, 몸은 실제로 나아가는 쪽을 천천히 돌아본다.
+   걸음의 바퀴(ph)는 보이는 자리가 나아간 거리로 돌리므로 발이 미끄러지지 않는다 */
+const wrap=a=>{a%=2*Math.PI;return a>Math.PI?a-2*Math.PI:a<-Math.PI?a+2*Math.PI:a;};
+function pose(c,dt,x,z,hx,hz,go,now,P){const fresh=c.tx===undefined,r=c.r;if(fresh){c.ex=c.ez=0;c.px=x;c.pz=z;c.yaw=Math.atan2(-hx,-hz);c.y=HY(r,x,z);c.gs=c.am=0;c.gL=c.gR=0;c.slope=0;c.hd=0;}
+  else{const jx=c.tx-x,jz=c.tz-z,j=Math.hypot(jx,jz);if(j>c.sp*dt*1.5+.04){c.ex+=jx+hx*c.sp*dt;c.ez+=jz+hz*c.sp*dt;}}
+  c.tx=x;c.tz=z;const l=Math.hypot(c.ex,c.ez);if(l>0){const k=Math.max(0,1-Math.min(1.7,1.05+l*.5)*dt/l);c.ex*=k;c.ez*=k;}
+  const ox=c.px,oz=c.pz;c.px=x+c.ex;c.pz=z+c.ez;const mx=c.px-ox,mz=c.pz-oz,mv=dt>1e-4?Math.hypot(mx,mz)/dt:0;
+  /* 걸음의 빠르기와 시작·멈춤 */
+  if(!fresh)c.gs+=(Math.min(4,mv)-c.gs)*Math.min(1,dt*9);const on=mv>.12;if(on&&!c.mv&&c.am<=0)c.ph=2*Math.PI*(c.id&1?.3:.8);c.mv=on;
+  c.am=Math.max(0,Math.min(1,c.am+(on?dt/.22:-dt/.34)));
+  if(on||c.am>0){const g=Walkers.gait(Math.max(.35,c.gs),c.h,c.ty===3);c.ph+=2*Math.PI*(on?mv*dt:0)/(2*g.step*c.h);}
+  /* 몸의 방향: 나아가는 쪽. 서 있으면 길의 방향 */
+  {const w=on&&mv>.3?Math.atan2(-mx,-mz):Math.atan2(-hx,-hz),d=wrap(w-c.yaw);c.yaw=wrap(c.yaw+Math.max(-6.5*dt,Math.min(6.5*dt,d*Math.min(1,dt*9))));c.dy=wrap(Math.atan2(-hx,-hz)-c.yaw);}
+  /* 고개: 신호 없는 건널목 앞에서는 양쪽을 살핀다 */
+  {const w=c.look>0&&!go&&c.lookW?.85*Math.sin((c.look||0)*4.6):!go&&c.am<=0?.3*Math.sin(now*.0007+c.id*2):0;c.hd+=(w-c.hd)*Math.min(1,dt*7);}
+  /* 높이: 가까운 사람은 두 발이 놓이는 곳의 땅을 따로 잰다(턱과 비탈에서 발이 묻히거나 뜨지 않게) */
+  const y=HY(r,c.px,c.pz);c.y=fresh||Math.abs(y-c.y)>.6?y:c.y+(y-c.y)*Math.min(1,dt*11);
+  if(Math.hypot(c.px-P.x,c.pz-P.z)<60){const g=Walkers.gait(c.gs,c.h,c.ty===3),u=((c.ph/(2*Math.PI))%1+1)%1,fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw),q=.082*c.h;let sl=0;
+    for(let k=0;k<2;k++){Walkers.foot((u+k*.5)%1,g);const f=(Walkers.F.x*c.am+.04)*c.h,sd=k?q:-q,gx=c.px+fx*f-fz*sd,gz=c.pz+fz*f+fx*sd,h=HY(r,gx,gz)-c.y,t=Math.max(-.3,Math.min(.3,h));if(k)c.gR+=(t-c.gR)*Math.min(1,dt*22+(fresh?1:0));else c.gL+=(t-c.gL)*Math.min(1,dt*22+(fresh?1:0));}
+    sl=Math.atan2(HY(r,c.px+fx*.45,c.pz+fz*.45)-HY(r,c.px-fx*.45,c.pz-fz*.45),.9);c.slope+=((Math.abs(sl)<.3?sl:0)-c.slope)*Math.min(1,dt*6+(fresh?1:0));}
+  else{c.gL*=.9;c.gR*=.9;c.slope*=.9;}
+  c.vis=true;}
 /* ---- 풀·꽃·갈대를 심을 자리인가(38판: 한 곳에서 판정한다. 개발자 검사 DevTools.plants 도 이 함수를 쓴다) ----
    - 갈대는 진짜 물(하천, 연못)에서 4m 안에만 선다. 예전에는 '지나갈 수 없는 곳' 옆이면 물가로 보아 안전 울타리 옆 인도에도 갈대가 났다.
    - 찻길, 인도, 자전거길, 산책길, 데크, 비워 둘 자리(차 드나드는 앞마당), 건물 바로 앞에는 아무것도 심지 않는다.
@@ -79,32 +121,17 @@ window.Life={
     grass=card(canvasTex(g=>{for(let i=0;i<70;i++){const x=10+rnd(i,1)*108,h=40+rnd(i,2)*80,b=rnd(i,3),l=.6+.4*rnd(i,4);g.strokeStyle=`rgb(${Math.round(120*l)},${Math.round(196*l)},${Math.round(78*l)})`;g.lineWidth=3+2*rnd(i,5);g.beginPath();g.moveTo(x,128);g.quadraticCurveTo(x+(b-.5)*10,128-h*.6,x+(b-.5)*46,128-h);g.stroke();}}),.7,.26,GN);
     flower=card(canvasTex(g=>{const cs=['#ffffff','#ffd84a','#ff9fc0','#c9a2f2','#ff7a59'];for(let i=0;i<16;i++){const x=12+rnd(i,6)*104,y=14+rnd(i,7)*62;g.strokeStyle='#4f9a3a';g.lineWidth=3;g.beginPath();g.moveTo(x,128);g.lineTo(x+(rnd(i,8)-.5)*8,y);g.stroke();g.fillStyle=cs[i%5];for(let k=0;k<5;k++){g.beginPath();g.arc(x+Math.cos(k*1.257)*6,y+Math.sin(k*1.257)*6,5.2,0,6.283);g.fill();}g.fillStyle='#f2b31c';g.beginPath();g.arc(x,y,3.4,0,6.283);g.fill();}}),.5,.34,FN);flower.material.color.set(0xa9b49a);
     scene.add(grass);scene.add(flower);if(reed)scene.add(reed);
-    /* 사람(38판): 주인공과 어울리는 둥근 모형. 한 사람을 따로 그리지 않고 부위별로 한꺼번에 그린다(그리는 횟수 7번).
-       sk 머리, hairA 짧은 머리 + 눈, hairB 묶은 머리 + 눈, torso 몸통(윗옷 색), limb 팔 둘 + 다리 둘 + 신발 둘 + 손 둘, pack 책가방, blob 발밑 그늘.
-       면 수를 아끼려고 둥근 모양의 마디를 줄였고, 머리카락과 가방은 그림자를 드리우지 않는다 */
-    const WH=new T.Color(1,1,1),EYE=new T.Color('#1d1a1a'),lam=()=>new T.MeshLambertMaterial({vertexColors:true}),
-      mk=(g,n,m,sh)=>{const im=new T.InstancedMesh(g,m||lam(),n);im.frustumCulled=false;im.count=n;im.castShadow=!m&&sh!==false;const z=new T.Matrix4().makeScale(0,0,0);for(let i=0;i<n;i++){im.setMatrixAt(i,z);im.setColorAt(i,WH);}scene.add(im);return im;};
-    const sph=new T.SphereGeometry(1,10,7);mSkin=mk(merge([[sph,WH]]),NP);
-    const eyes=()=>{const l=new T.SphereGeometry(.085,5,3),r=l.clone();l.translate(-.36,-.04,-.9);r.translate(.36,-.04,-.9);return[[l,EYE],[r,EYE]];};
-    {const cap=new T.SphereGeometry(1.06,10,5,0,6.2832,0,1.5);cap.rotateX(.42);const fr=new T.SphereGeometry(.5,6,4);fr.scale(1.7,.5,.7);fr.translate(0,.62,-.72);mHairA=mk(merge([[cap,WH],[fr,WH],...eyes()]),NP,null,false);
-      const cap2=new T.SphereGeometry(1.06,10,5,0,6.2832,0,1.6);cap2.rotateX(.5);const bun=new T.SphereGeometry(.42,6,4);bun.translate(0,.95,.55);const tail=new T.SphereGeometry(.34,6,4);tail.scale(.8,1.5,.8);tail.translate(0,-.1,1.05);mHairB=mk(merge([[cap2,WH],[bun,WH],[tail,WH],...eyes()]),NP,null,false);}
-    {const t=new T.CapsuleGeometry(.235,.26,3,8);t.scale(1,1,.82);t.translate(0,.98,0);const hip=new T.SphereGeometry(.24,8,4);hip.scale(1,.6,.84);hip.translate(0,.76,0);mTorso=mk(merge([[t,WH],[hip,new T.Color(.8,.8,.8)]]),NP);}
-    {const l=new T.CapsuleGeometry(.5,1,2,6);l.translate(0,-.5,0);mLimb=mk(merge([[l,WH]]),NP*8);}
-    {const b=new T.SphereGeometry(1,8,5);b.scale(.21,.25,.14);b.translate(0,1.0,.25);const st=new T.BoxGeometry(.06,.3,.03);st.translate(-.13,1.08,-.02);const st2=st.clone();st2.translate(.26,0,0);mPack=mk(merge([[b,WH],[st,new T.Color(.7,.7,.7)],[st2,new T.Color(.7,.7,.7)]]),NP,null,false);}
-    {const c=new T.CircleGeometry(1,12);c.rotateX(-Math.PI/2);mBlob=mk(c,NP,new T.MeshBasicMaterial({color:0x10180c,transparent:true,opacity:.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));mBlob.renderOrder=1;}
     paths=W.roads.filter(r=>r.k>=5&&r.k<=7&&!r.br&&r.p.length>=4);for(const r of paths){prep(r);const n=r.p.length;for(const[i,end]of[[0,0],[n-2,1]]){const k=ek(r.p[i],r.p[i+1]);(ends.get(k)||ends.set(k,[]).get(k)).push({r,end});}}
-    paths=paths.filter(r=>r.len>25);
-    const shirts=['#e4574d','#3f7fc8','#f2c744','#4aa66a','#f2f2ee','#8e63c2','#ef8d3c','#39424e','#e88fb0','#5fb8c9'],pants=['#2f3a4f','#4a4f57','#6b5b4a','#27303a','#8a8f96'],skins=['#f3cfae','#edc19c','#f6d6ba','#e2b28c'],hairs=['#2a2320','#3a2c24','#4a3526','#1f1c1c'],
-      sport=['#19b6a4','#f2542d','#2d6cdf','#d6e83a'],packs=['#e8503f','#3b78d0','#f0b429','#7c5bc7','#3fa56b'],shoes=['#f2f2ee','#33373d','#d9534f','#3f6fb6'];
-    /* 사람 유형: 0 책가방 멘 학생, 1 어른, 2 산책하는 주민, 3 운동하는 주민, 4 어르신. 얼굴은 점 두 개뿐인 꾸밈이다(실제 사람을 본뜨지 않는다) */
+    /* 40판: 걷는 다리(찻길 다리 옆의 인도, 개울을 건너는 다리) 가운데 끝까지 막힘없이 이어지는 것은 갈림길로 쓴다. 전에는 다리 앞에서 모두 돌아섰다 */
+    for(const r of W.roads){if(r.k<5||r.k>7||!r.br||r.p.length<4)continue;r.top=1;const n=cnt(r);let ok=true,y0=null;for(let i=0;i<=n&&ok;i++){if(mid(r,i)===3)ok=false;const y=(at(r,Math.min(r.len,i),o3),HY(r,o3.x,o3.z));if(y0!==null&&Math.abs(y-y0)>.6)ok=false;y0=y;}
+      if(!ok)continue;paths.push(r);const m=r.p.length;for(const[i,end]of[[0,0],[m-2,1]]){const k=ek(r.p[i],r.p[i+1]);(ends.get(k)||ends.set(k,[]).get(k)).push({r,end});}}
+    walks=paths;paths=paths.filter(r=>r.len>25);
+    /* 사람 유형: 0 책가방 멘 초등학생, 1 어른, 2 산책하는 주민, 3 운동하는 주민, 4 어르신, 5 책가방 멘 중고등학생(40판). 생김새는 js/walkers.js 가 정한다 */
     /* 걷는 빠르기는 37판과 똑같이 정한다(셋에 하나는 빠른 걸음 1.5~1.85, 나머지 1.15~1.5m/s): 빠르기가 달라지면 차와 신호의 맞물림이 달라진다.
        빠른 걸음은 학생과 운동하는 주민, 나머지는 어른·산책하는 주민·어르신에게 준다 */
-    for(let i=0;i<NP;i++){const fast=i%3===0,ty=fast?[0,0,3][(i/3)%3]:[1,2,4,1,2][(i-Math.floor(i/3)-1)%5],kid=ty===0,v=(fast?1.5:1.15)+Math.random()*.35;
-      people.push({r:null,first:true,wait:Math.random()*3,v,ty,h:kid?.78+Math.random()*.09:ty===4?.93+Math.random()*.05:.98+Math.random()*.08,ph:Math.random()*6,lane:.5+Math.random()*.7,hairB:i%2===1&&ty!==4});
-      const sh=col.set(ty===3?sport[i%sport.length]:shirts[(i*7)%shirts.length]).clone(),pa=new T.Color(ty===3?'#22262c':pants[i%pants.length]),sk=new T.Color(skins[i%skins.length]),ha=new T.Color(ty===4?(i%2?'#d9d9d6':'#a9a9a6'):hairs[i%hairs.length]),so=new T.Color(shoes[i%shoes.length]);
-      mTorso.setColorAt(i,sh);mSkin.setColorAt(i,sk);mLimb.setColorAt(i*8+6,sk);mLimb.setColorAt(i*8+7,sk);mHairA.setColorAt(i,ha);mHairB.setColorAt(i,ha);mPack.setColorAt(i,col.set(packs[i%packs.length]));
-      mLimb.setColorAt(i*8,sh);mLimb.setColorAt(i*8+1,sh);mLimb.setColorAt(i*8+2,pa);mLimb.setColorAt(i*8+3,pa);mLimb.setColorAt(i*8+4,so);mLimb.setColorAt(i*8+5,so);}
-    for(const m of[mTorso,mSkin,mHairA,mHairB,mPack,mLimb])m.instanceColor.needsUpdate=true;
+    for(let i=0;i<NP;i++){const fast=i%3===0,ty=fast?[0,5,3][(i/3)%3]:[1,2,4,1,2][(i-Math.floor(i/3)-1)%5],v=(fast?1.5:1.15)+Math.random()*.35;
+      people.push({r:null,first:true,wait:Math.random()*3,v,ty,h:ty===0?.78+Math.random()*.09:ty===5?.93+Math.random()*.06:ty===4?.93+Math.random()*.05:.98+Math.random()*.08,ph:Math.random()*6,lane:.5+Math.random()*.7});}
+    Walkers.init(scene,people);
     this.kindAt=kindAt;this.plantAt=plantAt;},
   update(dt,P,now){
     /* 풀과 꽃: 발밑 둘레에만 심는다. 고르게 깔지 않고 무리 지어 나게 하며, 길과 찻길 가장자리는 비운다.
@@ -119,36 +146,45 @@ window.Life={
         else if(pl.k==='flower'){if(b<FN)flower.setMatrixAt(b++,mt);}else if(a<GN){grass.setMatrixAt(a,mt);grass.setColorAt(a++,col.setRGB(pl.r,pl.g,pl.b));}}
       grass.count=a;flower.count=b;grass.instanceMatrix.needsUpdate=flower.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
       if(reed){reed.count=c;reed.instanceMatrix.needsUpdate=true;if(reed.instanceColor)reed.instanceColor.needsUpdate=true;}}
-    for(let i=0;i<NP;i++){const c=people[i];let vis=false;const r0=c.r,d0=c.dir;
-      if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=.5+Math.random()*2;spawn(c,P);}}
-      if(c.r){at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(x-P.x,z-P.z);
-        if(d>210)c.r=null;else{
-          /* 35판: 걷는 사람도 신호를 지킨다. 횡단보도가 아닌 찻길로는 들어서지 않고(돌아선다), 빨간불이면 인도에서 기다리고,
-             신호 없는 횡단보도 앞에서는 잠깐 서서 살핀 뒤 건넌다. 건너는 동안에는 차가 기다리도록 알린다 */
-          let go=true;const TR=window.Traffic;if(TR&&W.rawRoad){const st=c.v*dt*c.dir+c.dir*.9;at(c.r,Math.max(0,Math.min(c.r.len,c.s+st)),o2);const ax=o2.x-o2.dz*c.dir*c.lane,az=o2.z+o2.dx*c.dir*c.lane,in0=RR(c.r,x,z),in1=RR(c.r,ax,az),w0=in0?W.cwAt(x,z):null;
-            const und=!!(c.r&&!c.r.span&&W.spanAt&&W.spanAt(x,z)!==undefined),pg=!in0&&!und&&W.pairAt?W.pairAt(x,z):null;if(w0)TR.occupy(w0);else if(pg)TR.occupy(pg);      /* 38판(3차): 다리 밑을 걷는 사람(und)은 다리 위 횡단보도와 상관없다 */      /* 37판: 가운데 띠에 있는 동안에도 차가 기다린다 */
-            /* 36판: 길 끝이 축대 위로 이어지면(땅 높이가 갑자기 바뀌면) 돌아선다 */
-            if(Math.abs(HY(c.r,ax,az)-HY(c.r,x,z))>1){c.dir=-c.dir;go=false;}
-            /* 길 가장자리를 따라 걷다가 옆으로 비킨 만큼 찻길에 걸치면 길 가운데로 붙는다 */
-            if((in0&&!w0)||(in1&&!W.cwAt(ax,az)&&!RR(c.r,o2.x,o2.z)))c.lane=0;
-            /* 횡단보도가 아닌 찻길 위에 서 있게 되었으면 곧바로 돌아 나온다 */
-            if(in0&&!w0){c.esc=(c.esc||0)+dt;if(c.esc>2.5){c.esc=0;c.wait=1;c.r=null;hide(i);continue;}}else c.esc=0;
-            if(in1&&!in0){const w=W.cwAt(ax,az);if(!w){if(RR(c.r,o2.x,o2.z)){c.dir=-c.dir;go=false;}}
-              else if(pg&&(pg===w||pg.mate===w)){}      /* 가운데 띠에서 나머지 절반으로: 멈추지 않는다 */
-              else if(w.sig){if(!TR.canEnter(w))go=false;}
-              else{if(c.lookW!==w){c.look=1.2+Math.random();c.lookW=w;}TR.want(w);if(c.look>0){c.look-=dt;go=false;}}
-              /* 차가 가까이 달려오고 있으면 들어서지 않는다 */
-              if(go&&w&&window.Cars&&Cars.list.some(q=>q.r&&q.v>1.5&&Math.hypot(q.x-w.x,q.z-w.z)<16&&(w.x-q.x)*q.hx+(w.z-q.z)*q.hz>0))go=false;}
-            else if(!in1&&!in0)c.lookW=null;}
-          if(go){let vv=c.v;      /* 38판: 신호 횡단보도 위에서는 9초 안에 건너도록 걸음을 재촉한다(보행 초록을 짧게 줄였으므로, 넓은 길에서 차가 오래 기다리지 않게) */
-            if(W.cwAt&&!(c.r&&!c.r.span&&W.spanAt&&W.spanAt(x,z)!==undefined)){const w9=(W.rawRoad(x,z)?W.cwAt(x,z):null)||(W.pairAt?W.pairAt(x,z):null);if(w9&&w9.sig)vv=Math.max(vv,Math.min(3.4,(w9.span||w9.w)/9));}
-            c.s+=vv*dt*c.dir;c.ph+=dt*vv*4.2;}vis=true;c.px=x;c.pz=z;const y=HY(c.r,x,z),sw=go?Math.sin(c.ph)*.55:0,H=c.h;
-          draw(i,c,x,y,z,Math.atan2(-hx,-hz),go?sw:0,H);
-          if(c.s>c.r.len||c.s<0)next(c);
-          /* 39판: 같은 길에서 5초 안에 세 번 돌아서는 사람은 거둔다(다른 곳에 다시 나타난다).
-             길 끝과 찻길 사이의 짧은 토막에 나타난 사람이 1.6초마다 돌아서며 제자리를 맴돌았다(다올공원 들머리 (-35,235) 에서 찾음) */
-          if(c.r===r0&&c.dir!==d0){const t=now/1000;if(t-(c.fT||-99)<5){if((c.fN=(c.fN||0)+1)>=2){c.fN=0;c.fT=-99;c.wait=1+Math.random()*2;c.r=null;vis=false;}}else c.fN=0;if(c.r)c.fT=t;}}}
-      if(!vis)hide(i);}
-    for(const m of[mSkin,mHairA,mHairB,mTorso,mLimb,mPack,mBlob])m.instanceMatrix.needsUpdate=true;},
-  people};
+    const TR=window.Traffic,CL=window.Cars?Cars.list:[],py=P.y;
+    for(let i=0;i<NP;i++){const c=people[i];c.vis=false;c.onRoad=false;const r0=c.r,d0=c.dir;
+      if(!c.r){c.tx=undefined;c.sp=0;c.wait-=dt;if(c.wait<=0){c.wait=.5+Math.random()*2;spawn(c,P);}if(!c.r)continue;}
+      const r=c.r;at(r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,nx=-o.dz,nz=o.dx,x=o.x+nx*c.off,z=o.z+nz*c.off;if(Math.hypot(x-P.x,z-P.z)>210){c.r=null;c.tx=undefined;continue;}
+      const n=cnt(r),i0=Math.round(c.s),a0=sm(r,i0),fi=Math.round(c.s+c.dir*1.45),a1=fi<0||fi>n?a0:sm(r,fi),fj=Math.round(c.s+c.dir*3.6),a2=fj<0||fj>n?a1:sm(r,fj);
+      let go=true,vv=c.v;c.onRoad=(a0.t===1||a0.t===2)&&W.carRoad(x,z)>0;
+      if(a0.t===1&&TR)TR.occupy(a0.w);
+      /* 있으면 안 되는 곳(지도 자료가 겹친 자리)에 서 있게 되면 그대로 지나 나오고, 오래 걸리면 거둔다 */
+      if(a0.t===3){c.esc=(c.esc||0)+dt;if(c.esc>4){c.esc=0;c.wait=1;c.r=null;c.tx=undefined;Life.stat.esc++;continue;}}else c.esc=0;
+      /* 앞이 못 가는 곳이거나, 땅이 갑자기 꺼지거나(축대), 난간을 가로질러야만 이어지는 자리면 돌아선다 */
+      if(a0.t!==3&&(a1.t===3||Math.abs(a1.y-a0.y)>1||(a0.t===0&&a1.t===0&&Math.max(a1.lo-a0.hi,a0.lo-a1.hi)>.7))){c.dir=-c.dir;c.sp=0;go=false;Life.stat.turn++;}
+      /* 찻길에 들어서기 전: 신호가 있으면 초록불을 기다리고, 없으면 멈춰 양쪽을 살핀 뒤 차가 없을 때 건넌다 */
+      else if((a1.t===1||a1.t===2)&&a0.t!==1&&a0.t!==2){const w=a1.w,key=w||r;at(r,Math.max(0,Math.min(r.len,c.s+c.dir*(w?2:3))),o2);
+        if(w&&w.sig){if(TR&&!TR.canEnter(w))go=false;}
+        else{if(c.lookW!==key){c.look=(w?1.2:.9)+Math.random()*(w?1:.6);c.lookW=key;}if(w&&TR)TR.want(w);if(c.look>0){c.look-=dt;go=false;}}
+        /* 차가 가까이 달려오고 있으면 들어서지 않는다 */
+        if(go)for(const q of CL){if(!q.r)continue;const u=w?w.x:o2.x,v=w?w.z:o2.z,al=(u-q.x)*q.hx+(v-q.z)*q.hz,la=Math.abs((v-q.z)*q.hx-(u-q.x)*q.hz);if(w?(q.v>1.5&&Math.hypot(q.x-u,q.z-v)<16&&al>0):(la<5&&al>-3&&al<(q.v>.3?4+q.v*4:3.2))){go=false;break;}}}
+      else if(a0.t===0&&a1.t===0)c.lookW=null;
+      if(!go)vv=0;else{
+        /* 38판: 신호 횡단보도 위에서는 9초 안에 건너도록 걸음을 재촉한다(보행 초록을 짧게 줄였으므로, 넓은 길에서 차가 오래 기다리지 않게) */
+        const w=a0.t===1?a0.w:a1.t===1?a1.w:null;if(w&&w.sig)vv=Math.max(vv,Math.min(3.4,(w.span||w.w)/9));else if(a0.t===2)vv=Math.max(vv,1.7);
+        /* 돌아서는 동안에는 제자리에서 몸부터 돌린다(찻길 위에서는 멈추지 않는다) */
+        const t=Math.abs(c.dy||0);if(t>1.2&&!c.onRoad)vv*=Math.max(0,1-(t-1.2)/.7);}
+      /* 서로 비켜 간다: 앞 2.4m 안에 사람(주인공 포함)이 있으면 옆으로 비키고, 비킬 폭이 없으면 뒤에서 늦춘다 */
+      let av=0,bk=false;if(c.vis2&&!c.pass)for(let j=-1;j<NP;j++){const e=j<0?P:people[j];if(e===c||(j>=0&&!e.vis2))continue;const ex=(j<0?P.x:e.px)-c.px,ez=(j<0?P.z:e.pz)-c.pz,f=ex*hx+ez*hz;if(f<0||f>2.4||(f===0&&j>i))continue;const l=-ex*hz+ez*hx;if(Math.abs(l)>.62||Math.abs((j<0?py:e.y)-c.y)>1.5)continue;
+          const room=l>0?-1:1,tg=c.off+c.dir*(l+room*.68),lo=Math.min(a0.lo,a1.lo),hi=Math.max(a0.hi,a1.hi),fit=tg>=a1.lo-.05&&tg<=a1.hi+.05;av=c.dir*(l+room*.68);if(!fit){const t2=c.off+c.dir*(l-room*.68);if(t2>=lo-.05&&t2<=hi+.05)av=c.dir*(l-room*.68);}
+          const same=j<0?0:(e.hx||0)*hx+(e.hz||0)*hz,lim=same>.3?Math.max(0,(e.sp||0)+(f-.85)*1.4):f<.75?Math.min(vv,.35):vv;if(!c.onRoad){if(lim<.1&&vv>.1&&j>=0)bk=true;vv=Math.min(vv,lim);}break;}
+      /* 두 사람이 서로를 앞사람으로 보고 함께 멈추는 일(모퉁이, 좁은 자리)이 있다. 2.5초쯤 막혀 있으면 한 사람이 먼저 지나간다 */
+      if(c.pass>0)c.pass=Math.max(0,c.pass-dt);else if(bk){c.bk=(c.bk||0)+dt;if(c.bk>2.5+i*.12){c.bk=0;c.pass=2.5;}}else c.bk=0;
+      /* 옆으로 비켜 걷는 자리: 이 칸과 앞 칸에서 걸을 수 있는 폭 안에서 천천히 옮긴다 */
+      {const cl=(v,m)=>Math.max(m.lo,Math.min(m.hi,v));let tg=av?c.off+av:c.dir*c.lane;if(a2.t!==3)tg=cl(tg,a2);if(a1.t!==3)tg=cl(tg,a1);if(a0.t!==3&&Math.max(a0.lo,a1.lo)<=Math.min(a0.hi,a1.hi))tg=cl(tg,a0);
+        const k=(av||c.off<a0.lo||c.off>a0.hi||c.off<a1.lo||c.off>a1.hi?1.2:.75)*dt*(c.sp>.2?1:.5);c.off+=Math.max(-k,Math.min(k,tg-c.off));
+        if(!c.onRoad&&a1.t!==3&&(c.off<a1.lo-.3||c.off>a1.hi+.3))vv=Math.min(vv,.5);}      /* 난간 끝처럼 갑자기 좁아지는 자리에서는 옆으로 다 옮길 때까지 늦춘다 */
+      /* 빠르기를 한 번에 바꾸지 않는다. 멈출 때는 28cm 안에서 선다(1.4m 앞에서 살피므로 찻길로 넘어가지 않는다) */
+      if(c.dir===d0)c.sp+=Math.max(-6.5*dt,Math.min(4.5*dt,vv-c.sp));if(c.sp<.02&&!vv)c.sp=0;
+      c.s+=c.sp*dt*c.dir;c.hx=hx;c.hz=hz;pose(c,dt,x,z,hx,hz,go,now,P);if(c.s>r.len||c.s<0)next(c);
+      /* 39판: 같은 길에서 5초 안에 세 번 돌아서는 사람은 거둔다(다른 곳에 다시 나타난다). 40판에서는 나타날 때와 길을 고를 때 막힌 토막을 미리 거르므로 거의 쓰이지 않는다 */
+      if(c.r===r0&&c.dir!==d0){const t=now/1000;if(t-(c.fT||-99)<5){if((c.fN=(c.fN||0)+1)>=2){c.fN=0;c.fT=-99;c.wait=1+Math.random()*2;c.r=null;c.vis=false;c.tx=undefined;Life.stat.gone++;}}else c.fN=0;if(c.r)c.fT=t;}}
+    for(const c of people)c.vis2=c.vis;
+    Walkers.frame(people,now/1000,window.Explore&&Explore.cam);},
+  people,stat:{turn:0,dead:0,esc:0,gone:0},sm,mid};
 })();

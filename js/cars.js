@@ -57,11 +57,12 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
     if(al<=0||al>26)continue;const lat=Math.abs(dz*hx-dx*hz),same=q.hx*hx+q.hz*hz;
     /* 37판: 가로로 선 차는 길이(4.2m)만큼 내 길을 막는다. 옆 여유 = 내 차 반 폭 + 그 차가 내 길을 가로지르는 반 길이 */
     const L=1+2.1*Math.sqrt(Math.max(0,1-same*same))+.9*Math.abs(same);
-    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<9.5&&lat<Math.max(1.9,L)&&q.v<=.8){stopAt(al-6,'car');if(why==='car')why='carx';}      /* 바로 앞을 가로막고 서 있는 차 */
+    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<Math.max(9.5,6.5+c.v*c.v/5.2)&&lat<(al<9.5?Math.max(1.9,L):L*.85)&&q.v<=.8){stopAt(al-6,'car');      /* 40판: 빠르게 달릴 때는 그만큼 멀리서부터 본다(전에는 9.5m 안에서만 보아 늦게 섰다) */
+      if(why==='car')why='carx';}      /* 바로 앞을 가로막고 서 있는 차 */
     else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');
     else if(c.push>0&&al<7&&lat<Math.max(2.2,L)&&!(q.push>0&&q.i>c.i))stopAt(al-5,'car');}      /* 오래 기다리다 밀고 나갈 때도 바로 앞의 차와는 겹치지 않는다 */
   /* 같은 길목으로 모여드는 다른 길의 차: 길목에 더 가까운 차가 먼저 가고, 나는 길목 6m 앞에서 기다린다(같이 들어가 겹치지 않게) */
-  if(c.rest<30&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.rest>30||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)continue;if(q.rest<c.rest-1||(Math.abs(q.rest-c.rest)<=1&&q.i<c.i)){stopAt(c.rest-7,'cross');break;}}
+  if(c.rest<30&&!(c.push>0))for(const q of cars){if(q===c||!q.r||(q.r===c.r&&q.dir===c.dir)||q.rest>30||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)continue;if(q.rest<c.rest-1||(Math.abs(q.rest-c.rest)<=1&&q.i<c.i)){stopAt(c.rest-7,'cross');break;}}
   /* 내 길이 끝나는 길목(큰길에 붙는 곳)으로 다른 길의 차가 지나가는 중이면 길목 앞에서 기다린다 */
   if(c.rest<26&&c.rest>5&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.v<.5)continue;const dx=c.ex-q.x,dz=c.ez-q.z,dd=Math.hypot(dx,dz);if(dd<9+q.v*2.4&&Math.hypot(q.ex-c.ex,q.ez-c.ez)>3&&dx*q.hx+dz*q.hz>-4&&Math.abs(dz*q.hx-dx*q.hz)<7){stopAt(c.rest-7,'cross');break;}}
   /* 37판: 길 한가운데에서 다른 길을 가로지를 때: 그 자리에 먼저 닿는 차가 있으면 가로지르기 전에 기다린다(먼저 닿는 차가 먼저, 비슷하면 번호가 빠른 차가 먼저) */
@@ -73,9 +74,17 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
   /* 건널목이 아닌 곳이라도 사람이 바로 앞에 있으면 선다 */
   /* 39판: 높이가 다른 사람(다리 위의 차에게 다리 밑의 사람, 또는 그 반대)은 '바로 앞'이 아니다. 전에는 다리 밑을 걷는 주인공 때문에 다리 위의 차가 섰다 */
   {const px=P.x-c.x,pz=P.z-c.z,al=px*hx+pz*hz;if(al>0&&al<13&&Math.abs(pz*hx-px*hz)<2.6&&!(P.y!==undefined&&Math.abs(P.y-W.hillAt(c.x,c.z))>2.2))stopAt(al-4.5,'ped');}
+  /* 40판: 찻길을 건너는 보행자 앞에서도 선다(전에는 주인공만 보았다. 신호 없는 골목 건널목에서 차가 보행자를 지나쳤다) */
+  if(window.Life)for(const q of Life.people){if(!q.onRoad)continue;const px=q.px-c.x,pz=q.pz-c.z,al=px*hx+pz*hz;if(al>0&&al<14&&Math.abs(pz*hx-px*hz)<2.3&&Math.abs(q.y-W.hillAt(c.x,c.z))<2.2)stopAt(al-4.3,'ped');}
   c.why=why;return v;}
 window.Cars={
   init(scene,w){W=w;list=W.roads.filter(r=>r.k>=1&&r.k<=3&&r.p.length>=4);   /* 다리도 땅 높이로 놓여 있어 그대로 달린다 */
+    /* 40판: 회전교차로(둥글게 한 바퀴 도는 길)의 옆구리에 끝이 닿는 길은, 차가 쓰는 목록에서만 끝을 고리 바깥까지 줄인다.
+       전에는 그 길 끝까지 온 차가 고리 안에 코를 들이민 채 서서, 고리를 돌던 차와 서로 기다리다 차들이 겹쳐 쌓였다((342,157) 회전교차로) */
+    {const ring=list.filter(r=>{const p=r.p,n=p.length;return n>=12&&r.one&&Math.hypot(p[0]-p[n-2],p[1]-p[n-1])<1;});
+      const cutEnd=(p,m)=>{p=p.slice();for(let l=m;p.length>4;){const n=p.length,x=p[n-4],z=p[n-3],d=Math.hypot(p[n-2]-x,p[n-1]-z);if(d>l){p[n-2]-=(p[n-2]-x)*l/d;p[n-1]-=(p[n-1]-z)*l/d;return p;}l-=d;p.length=n-2;}return p;},rev=p=>{const q=[];for(let i=p.length-2;i>=0;i-=2)q.push(p[i],p[i+1]);return q;};
+      list=list.map(r=>{if(ring.includes(r))return r;let p=r.p;for(let e=0;e<2;e++){const x=p[p.length-2],z=p[p.length-1];for(const q of ring){if(Math.hypot(q.p[0]-x,q.p[1]-z)<1.6)continue;let hit=false;for(let i=2;i<q.p.length-2;i+=2)if(Math.hypot(q.p[i]-x,q.p[i+1]-z)<1.2)hit=true;if(hit){p=cutEnd(p,(q.w+r.w)/2+4);break;}}p=rev(p);}
+        return p.length===r.p.length&&p.every((v,i)=>v===r.p[i])?r:Object.assign({},r,{p,cum:null});});}
     for(const r of list){prep(r);const n=r.p.length;for(const[i,end]of[[0,0],[n-2,1]]){const k=ek(r.p[i],r.p[i+1]);(ends.get(k)||ends.set(k,[]).get(k)).push({r,end});}}
     /* 길마다 그 위에 놓인 건널목과 자리(길 따라 잰 거리) */
     for(const b of W.D.bumps||[])for(const r of list){const x=b[0]/10,z=b[1]/10;if(x<r.b[0]-3||x>r.b[2]+3||z<r.b[1]-3||z>r.b[3]+3)continue;const q=proj(r,x,z);if(q[1]<2.5)(r.bp=r.bp||[]).push(q[0]);}
@@ -100,6 +109,8 @@ window.Cars={
       if(c.s>c.r.len||c.s<0){const n=c.nx||pick(c.r,c.dir);
         if(n){c.r=n.r;c.dir=n.dir;c.s=n.dir>0?0:n.r.len;c.lane=laneOf(n.r,c.lane);c.nx=pick(c.r,c.dir);}
         else if(d>120||c.r.one){c.r=null;c.g.visible=false;c.wait=1+Math.random()*3;}      /* 막다른 길: 멀리 있을 때만 사라진다 */
+        /* 40판: 먼저 돌아 나가는 차가 아직 길 끝에 있으면 기다렸다가 돈다(전에는 두 대가 한자리에서 돌아 겹쳤다) */
+        else if(cars.some(q=>q!==c&&q.r===c.r&&q.dir===-c.dir&&Math.abs(q.s-c.s)<8)){c.s=Math.max(0,Math.min(c.r.len,c.s));c.v=0;}
         else{c.dir=-c.dir;c.s=Math.max(0,Math.min(c.r.len,c.s));c.nx=pick(c.r,c.dir);c.v=0;}}}},   /* 가까이서는 사라지지 않고 돌아 나온다 */
   list:cars};
 })();

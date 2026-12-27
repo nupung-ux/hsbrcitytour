@@ -2025,6 +2025,8 @@ for(const r of roads){if(!isCar(r)||gapBr(r))continue;const all=r.k<=2||(r.fl&20
   if(all){rAdd(a,b,c,d,h);continue;}
   const l=Math.hypot(c-a,d-b),n=Math.max(1,Math.ceil(l/8));for(let k=0;k<n;k++){const x0=a+(c-a)*k/n,z0=b+(d-b)*k/n,x1=a+(c-a)*(k+1)/n,z1=b+(d-b)*(k+1)/n;if(Math.hypot((x0+x1)/2,(z0+z1)/2)<NEAR)rAdd(x0,z0,x1,z1,h);}}}
 function rawRoad(x,z){const l=rSeg.get(rkey(x,z));if(!l)return false;for(const s of l)if(segD(x,z,s[0],s[1],s[2],s[3])[0]<s[4]-.15)return true;return false;}
+/* 40판(걷는 사람이 쓴다): 이 자리가 찻길인가. 2 횡단보도로만 건너는 찻길, 1 그 밖의 동네 골목길(살펴보고 건널 수 있다), 0 찻길이 아니다. 고가도로 밑은 고가도로를 빼고 본다 */
+const carRoad=(x,z)=>{if(rawRoad(x,z))return 2;if(FLYS.length){const y=flyAt(x,z);if(y!==undefined&&hillAt(x,z)<y-2)return 0;}for(const s of gR.near(x,z,15)){const r=s.r;if(r.k<1||r.k>3)continue;if(segD(x,z,s.a,s.b,s.c,s.d)[0]<r.w/2-.15)return 1;}return 0;};
 /* 38판(3차): 그 밖의 큰 찻길 다리(밑으로 지나는 길을 따로 만들지 않은 다리)도 찻길을 막는다. 실제로는 다리 밑을 지나는 산책길이 여기서는 다리를 같은 높이로 가로지르므로,
    산책길이 가로지르는 자리(길 폭 + 양옆 4m)만 틈으로 남긴다. 그 틈은 전처럼 조심해서 건너는 자리다 */
 {const X=(a,b,c,d,e,f,g,h)=>{const den=(c-a)*(h-f)-(d-b)*(g-e);if(Math.abs(den)<1e-9)return null;const t=((e-a)*(h-f)-(f-b)*(g-e))/den,u=((e-a)*(d-b)-(f-b)*(c-a))/den;return t>=0&&t<=1&&u>=0&&u<=1?[a+(c-a)*t,b+(d-b)*t]:null;};
@@ -2066,5 +2068,5 @@ atRail=(x,z)=>{const k=rkey(x,z),l=railG.get(k),m=wallG.get(k);if(l)for(const q 
 function onRoad(x,z){return rawRoad(x,z)&&!crossing(x,z);}
 
 const LMAPI={T,C,rand,hillAt,segD,roads,tex,scene:null,clear:CLEAR};
-window.World={FLYS,flyAt,hwTop,SPANS,SRAIL,PIERS,SPC,spanAt,preAt,groundAt,inSpan,APR,aprW,spanRail,pierAt,wetLow,WALLS,wallSplit,CW,cwById,cwAt,pairAt,inClear,lowAt,deckAt:(x,z,y)=>deckAt(x,z,y),deckClear,DECKS,CULV,hillG,LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,crossing,onRoad,nearCross,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt:SMB.length?(x,z,y)=>hillAt(x,z,y)+moundAt(x,z):hillAt,moundAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
+window.World={FLYS,flyAt,hwTop,SPANS,SRAIL,PIERS,SPC,spanAt,preAt,groundAt,inSpan,APR,aprW,spanRail,pierAt,wetLow,WALLS,wallSplit,CW,cwById,cwAt,pairAt,inClear,lowAt,deckAt:(x,z,y)=>deckAt(x,z,y),deckClear,DECKS,CULV,hillG,LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,carRoad,crossing,onRoad,nearCross,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt:SMB.length?(x,z,y)=>hillAt(x,z,y)+moundAt(x,z):hillAt,moundAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
 })();
