@@ -31,6 +31,12 @@ def _ov(n):
     f=os.path.join(OVD,n)
     return json.load(open(f,encoding='utf-8')) if os.path.exists(f) else {}
 OVI=_ov('intersections.json');OVX=_ov('crosswalks.json');OVR=_ov('roads.json');OVL=_ov('landmarks.json');OVT=_ov('tree-types.json');OVZ=_ov('zones.json')
+# 40판: 지도 자료 길의 꼭짓점을 옮긴다(roads.json 의 node_moves). near 에 가장 가까운 길 꼭짓점(2.5m 안)을 to 로 옮기고, 길의 이음은 그대로 둔다
+for _m in OVR.get('node_moves',[]):
+    _c=[(math.hypot(N[n][0]-_m['near'][0],N[n][1]-_m['near'][1]),n) for ids_,t_ in W.values() if 'highway' in t_ for n in ids_ if n in N]
+    _d,_n=min(_c)
+    if _d<_m.get('radius_m',2.5): N[_n]=(float(_m['to'][0]),float(_m['to'][1]))
+    else: print('  길 꼭짓점 옮기기: 찾지 못함',_m['id'],round(_d,1))
 # 38판(3차): 지도 자료에 없는 길을 더한다(roads.json 의 add_ways). 점마다 새 꼭짓점을 만들어 보통 길처럼 다룬다
 for _a in OVR.get('add_ways',[]):
     _ids=[]
@@ -500,6 +506,54 @@ def _pool(cx,cz,rx,rz,deg=0):
 def _court(cx,cz,deg,hw=7.5,hl=12):
     P=_rot((cx,cz),deg);G['plaza'].append(_rect(P,-hw-1.5,hw+1.5,-hl-1.5,hl+1.5));G['rubberG'].append(_rect(P,-hw,hw,-hl,hl));_bx(P,-hw+.6,hw-.6,-hl+.6,hl-.6);_ln(P,[(-hw+.6,0),(hw-.6,0)]);_arc(P,0,0,1.8,0,360,n=18)
 # 39.5판: 네 블록의 바닥은 data/overrides/yards.json 과 아래 'yards' 대목으로 옮겼다(선생님 말씀: "수정된게 거의 없어. 단지내 시설 및 길 같은 걸 비슷하게 해달라는거였는데")
+# 40판 mokdong-inner (선생님 말씀: "지도에 나온 상가 안쪽 모습이야. 파란길을 따라서 찍은 모습이야. 주차장도 만들어주고 안쪽 상가 모습도 수정해줘" + 하늘 사진 1장, 지도 화면 2장, 로드뷰 화면 14장, 눈으로만 봄):
+# 목동 상가 블록의 안쪽 바닥(풀밭이던 자리를 포장으로)과 공영주차장. 자리틀 _MI(a 동쪽, d 남쪽)의 가운데는 주차장 가운데다. 칸의 줄 수와 자리는 하늘 사진에서 센 것, 크기는 어림(칸 너비 2.45m)
+# 세운 물건: 11 전기차 충전기, 12 둥근 지붕 자전거 보관대, 13 들머리 차단기, 14 말뚝 줄(초록·노랑), 15 주황 탄력봉 줄, 16 높은 가로등
+_IDG=13.7;_MI=_rot((-1364.5,-114.5),_IDG);_MIB=[];_MIF=[]
+def _mokdong_inner():
+    P=_MI;park=Polygon([P(*q) for q in [(-26.9,-16.5),(-20.5,-23),(25.6,-22.6),(25.8,16.7),(-21.2,16.7),(-26.9,10.4)]]);inn=Polygon([P(*q) for q in [(-25,-15.6),(-18.4,-19.3),(24,-19.3),(24,14.1),(-21.6,14.1),(-25,10.4)]])
+    blk=Polygon([(-1452,-150),(-1441,-172),(-1236,-121),(-1238,-95),(-1258,-21),(-1300,-26),(-1424,-57),(-1452,-66)])
+    _MIB.append(blk);G['pave']+=polys(blk.difference(park));G['lawn']+=polys(park.difference(inn));_evq=_rot(P(0,0),_IDG+90);_ps=[_rect(P,-5.1+i*3.3,-1.9+i*3.3,8.8,13.8) for i in range(3)]+[_rect(_evq,-11.4+i*2.45,-11.6+(i+1)*2.45,20,24.8) for i in(5,6,7)];G['asph']+=polys(inn.difference(unary_union(_ps)))      # 색칠한 칸은 아스팔트보다 먼저 그려지므로 그 자리를 비운다
+    G['paveD']+=[_rect(P,-55,-36.2,11.6,24),_rect(P,72.2,90,11.4,31)]      # 지하주차장 들머리 앞마당
+    G['asph'].append(_rect(P,-15.8,-8.4,13.9,17));SL=2.45;_np0=len(PARKED)
+    # 주차 칸: (첫 칸 a, 칸 수, d0, d1, 비운 칸, 뒤집기)
+    for i_,(a0,n,d0,d1,free,fl) in enumerate([(-17.5,16,-19,-14,(14,15),0),(-13.5,11,-7.6,-2.6,(2,),1),(-13.5,11,-2.6,2.4,(5,),0),(4.75,6,8.8,13.8,(0,),1),(-21.3,2,8.8,13.8,(),1),(-7.6,1,8.8,13.8,(),1)]):
+        for i in range(n+1): _ln(P,[(a0+i*SL,d0),(a0+i*SL,d1)],.11)
+        if i_ in(1,2): _ln(P,[(a0,-2.6),(a0+n*SL,-2.6)],.11)
+        else: _ln(P,[(a0,d0 if d0<0 else d1),(a0+n*SL,d0 if d0<0 else d1)],.11)
+        _cars(P,[(a0+(i+.5)*SL,(d0+d1)/2,fl) for i in range(n) if i not in free],_IDG,40+i_)
+    Q=_rot(P(0,0),_IDG+90)      # 서쪽·동쪽 줄(칸이 옆으로 눕는다): Q(a,d) = P(-d,a)
+    for i_,(d0,d1,free,fl) in enumerate([(19.9,24.9,(4,5,7),0),(-23.6,-18.6,(3,6),1)]):
+        for i in range(9): _ln(Q,[(-11.5+i*SL,d0),(-11.5+i*SL,d1)],.11)
+        _ln(Q,[(-11.5,24.9 if d0>0 else -23.6),(-11.5+8*SL,24.9 if d0>0 else -23.6)],.11)
+        _cars(Q,[(-11.5+(i+.5)*SL,(d0+d1)/2,fl) for i in range(8) if i not in free],_IDG+90,50+i_)
+    import random as _r;_rc=_r.Random(5)      # 하늘 사진처럼 흰색·검정·회색 차가 대부분
+    for q in PARKED[_np0:]: q[4]=_rc.choice([0,0,0,1,2,2,2,3,3,6,0,4,5]);q[3]=_rc.choice([0,1,2,0,1,2,4,3])
+    for i in(5,6,7): G['rubberG'].append(_rect(Q,-11.4+i*SL,-11.6+(i+1)*SL,20,24.8))      # 초록 전기차 칸
+    for i in range(3):      # 파란 장애인 칸
+        a=-5.15+i*3.3;G['courtB'].append(_rect(P,a+.05,a+3.25,8.8,13.8));_bx(P,a,a+3.3,8.8,13.8,.13);_arc(P,a+1.65,11.6,.75,0,360,.14,n=12);_ln(P,[(a+1.65,10.1),(a+1.65,11.4)],.16)
+    _ln(P,[(-15.8,13.9),(-8.4,13.9)],.18);_ln(P,[(-12.1,9.5),(-12.1,13.4)],.14,1);_ln(P,[(-15.6,-13.2),(-15.6,6.4),(-13.2,8.4)],.14,1)
+    def arrow(R,a,d): _ln(R,[(a-1.1,d),(a+.6,d)],.16);_ln(R,[(a+.2,d-.45),(a+1.1,d),(a+.2,d+.45)],.16)
+    arrow(P,-6,-10.8);arrow(P,8,-10.8);arrow(_rot(P(0,0),_IDG+90),-4,-16.2);arrow(_rot(P(0,0),_IDG+180),-6,-5.4)
+    # 둘레의 낮은 검은 울타리(들머리와 북서쪽 모퉁이의 걷는 문은 틔운다)
+    c=[P(*q) for q in [(-16.4,16.5),(-21.1,16.5),(-26.7,10.3),(-26.7,-16.4),(-24.6,-18.6)]];_MIF.append(c);_MIF.append([P(*q) for q in [(-22.5,-20.8),(-20.4,-22.8),(25.4,-22.4),(25.6,16.5),(-7.8,16.5)]])
+    _sp(P,11,-25.4,1.9,0,0);_sp(P,11,-25.4,6.9,0,1);_sp(P,12,-23.1,12.1,_IDG+48,5.2);_sp(P,13,-12.1,14.6,_IDG,3.4)
+    for a,d in((-26,-4),(1,-21.4),(24.8,-2),(8,15.4),(-24.4,12.6)): _sp(P,16,a,d,_IDG)
+    def row(k,pts,st):
+        l=LineString([P(*q) for q in pts])
+        for i in range(int(l.length/st)+1): q=l.interpolate(min(l.length,i*st));SPORT.append([k,round(q.x,2),round(q.y,2),0])
+    # 말뚝: 횡단보도 모퉁이. 탄력봉: 서쪽·남쪽 길의 가장자리
+    for t in([(-36.5,-23.5),(-37.4,-26.2)],[(-28.9,-24.6),(-27.6,-26)],[(-36.6,9.6),(-36.6,11.2)],[(-36.6,24.2),(-36.6,25.8)],[(61,-23.6),(60,-25.2)],[(69,-23.6),(70,-25.2)],[(72,10),(71.9,11.4)],[(71.9,30.6),(71.8,32)]): row(14,t,1.5)
+    row(15,[(-29.6,-17),(-29.6,14)],3.4);row(15,[(-36.3,-12),(-36.3,9)],3.5);row(15,[(-29.4,17.5),(-27.6,19.2),(-25,19.7),(-18,19.7)],2.6)
+    import random as _r;R_=_r.Random(11);sh=[]      # 울타리 안쪽 풀 띠의 낮은 나무
+    for p,q,st in(((-19,-21.2),(24.5,-20.9),1.25),((-25.9,-14.6),(-25.9,-1),1.5),((25,-19),(25,13),1.7),((-7,15.4),(23.5,15.4),1.9)):
+        n=int(math.dist(p,q)/st)
+        for i in range(n+1):
+            t=i/n;x,z=P(p[0]+(q[0]-p[0])*t+R_.uniform(-.3,.3),p[1]+(q[1]-p[1])*t+R_.uniform(-.35,.35));sh.append((x,z,R_.uniform(.7,1.15)))
+    import base64 as b6,struct as st_
+    bx,bz=math.floor(min(q[0] for q in sh)),math.floor(min(q[1] for q in sh));EXTRA.setdefault('yshrubs',[]).append([bx,bz,b6.b64encode(b''.join(st_.pack('<HHB',round((x-bx)*10),round((z-bz)*10),round(s_*10)) for x,z,s_ in sh)).decode()])
+    HANDPOI.append(['park','목동 공영주차장']+[round(q,1) for q in P(0,-1)]+[7]);print('  목동 상가 안쪽: 포장',round(blk.difference(park).area),'주차장',round(park.area),'관목',len(sh))
+_mokdong_inner()
 EXTRA['glines']=GLN;EXTRA['sport']=SPORT;EXTRA['parked']=PARKED
 # 39.3판(선생님 말씀: "경사놀이공간의 모습이야. 신리천 공원이 아래쪽에 있으니 그 경사를 이용해 놀이터가 있어", "하늘색의 물놀이터처럼 되어 있는 곳이 평소엔 물이 없고 이런 식이야"
 # + 하늘 사진 화면, 안내판 그림, 사진 4장, 눈으로만 봄): 신리천 공원 동쪽 끝(동탄순환대로 옆 비탈 아래)의 참여형 어린이놀이터.
@@ -613,9 +667,13 @@ for o in OVR.get('ways',[]):
             # 39.1판: 지도 자료에 단지 안길(service)로만 적힌 길을 인도가 있는 찻길로 올린다(as_kind). 너비는 set_width_m
             if o.get('set_width_m'): r['w']=o['set_width_m']
             if o.get('lanes') and o.get('as_kind'): r['ln']=int(o['lanes'])
+            if o.get('oneway'): r['one']=True      # 40판: 한쪽으로만 가는 길(길이 그려진 방향으로)
             if o.get('as_kind') and r['k']!=o['as_kind']:
                 if r['k']=='service':
                     for n in set(r['ids']): use[n]+=1 if n in(r['ids'][0],r['ids'][-1]) else 2
+                    for n in r['ids']:
+                        if all(q_.get('_ak') for q_ in wayof.get(n,[])): wayof[n].append(r)      # 40판: 올린 길끼리 만나는 갈림길에서도 차선을 비운다(원래 찻길과 만나는 꼭짓점의 자료는 그대로 둔다)
+                    r['_ak']=1
                 r['k']=o['as_kind']
 def _dir(L,d):
     p,q=L.interpolate(max(0,d-.5)),L.interpolate(min(L.length,d+.5));dx,dz=q.x-p.x,q.y-p.y;l=math.hypot(dx,dz) or 1
@@ -730,7 +788,7 @@ for r in roads:
         if r['n']:
             if r['n'] not in nidx: nidx[r['n']]=len(names);names.append(r['n'])
             ni=nidx[r['n']]
-        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0)|(32 if (r['ov'] or {}).get('sidewalk_color')=='brick' else 0)|(64 if (r['ov'] or {}).get('sidewalk_left_color')=='dark' else 0)|(128 if (r['ov'] or {}).get('sidewalk_right_color')=='dark' else 0)|(256 if (r['ov'] or {}).get('follow_ground') else 0)|(512 if (r['ov'] or {}).get('stones') else 0)|(1024 if (r['ov'] or {}).get('deck_ends') else 0),round(r['gap']*10)])      # 39.4판: 256 = 낮은 땅 바닥을 따라가는 길(roads.json 의 follow_ground)
+        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(2048 if (r['ov'] or {}).get('cross_only') else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0)|(32 if (r['ov'] or {}).get('sidewalk_color')=='brick' else 0)|(64 if (r['ov'] or {}).get('sidewalk_left_color')=='dark' else 0)|(128 if (r['ov'] or {}).get('sidewalk_right_color')=='dark' else 0)|(256 if (r['ov'] or {}).get('follow_ground') else 0)|(512 if (r['ov'] or {}).get('stones') else 0)|(1024 if (r['ov'] or {}).get('deck_ends') else 0),round(r['gap']*10)])      # 39.4판: 256 = 낮은 땅 바닥을 따라가는 길(roads.json 의 follow_ground)
 cgeo=[(L.buffer(r['w']/2,cap_style=2),r) for L,r in roadg if r['k'] in CAR]
 wgeo=[(L.buffer(r['w']/2+.3,cap_style=2),r) for L,r in roadg]
 WT=STRtree([g for g,_ in wgeo])
@@ -762,7 +820,7 @@ for wid,(ids,tt) in W.items():
     if not(tt.get('footway')=='crossing' or (tt.get('highway') in('footway','cycleway','path') and tt.get('crossing') not in(None,'no'))): continue
     if any(NT.get(q,{}).get('highway')=='crossing' for q in ids) or len(ids)<2: continue
     seg=LineString([N[q] for q in ids]);sig=tt.get('crossing')=='traffic_signals' or tt.get('crossing:signals')=='yes'
-    for jj in _CT.query(seg.buffer(.5)):
+    for jj in sorted(_CT.query(seg.buffer(.5)),key=lambda j:str(_car[int(j)][1]['id'])):      # 40판: 두 찻길에 함께 걸친 횡단보도가 (상관없는 길을 더할 때마다) 다른 길을 고르지 않게 길 번호 순서로 본다
         L,r=_car[int(jj)];q=seg.intersection(L)
         if q.is_empty: continue
         q=q if q.geom_type=='Point' else q.representative_point()
@@ -904,6 +962,7 @@ for q in _OVB.get('add',[]):
     p=Polygon(pts);i_='add:'+q['id']
     B.append(dict(id=i_,k=q.get('kind','comm'),sn=None,blue=False,p=p,c=p.representative_point(),comp=None,n=q.get('name'),lv=None,H=q['height_m'],est=True,bt='yes'))
     if q.get('look'): _LMX[i_]=q['look'];_BOPT[i_]=q.get('opts',{})
+    elif q.get('opts'): _BOPT[i_]=q['opts']      # 40판: 따로 짓지 않고 보통 상가 그리기에 값만 넘기는 건물
 # 39.2판(선생님 말씀: "빨간부분 안쪽에 있는 건물들은 다 이런 식의 건물이야 1층에 상가 그 위는 원룸이나 투룸"): 구역(districts) 안의 건물을 한 가지 모습으로 바꾼다.
 # look 'shophouse' = 3~4층 상가주택. 층수와 겉모습 갈래(opts.sh, js/world.js 가 그린다)는 건물마다 정해진 값으로 고른다(어림). 따로 짓는 건물(look)과 학교·공원 건물은 빼고, set 으로 다시 고칠 수 있다
 _LMO={o['osm_way'] for o in OVL.get('items',[])}
@@ -1015,7 +1074,7 @@ def _shape(q):
     if 'oval' in q: return _oval(*q['oval'],n=28)
     if 'rect' in q: cx,cz,w_,d_,g_=q['rect'];return _rect(_rot((cx,cz),g_),-w_/2,w_/2,-d_/2,d_/2)
     return Polygon(_smooth(q['poly'],int(q['soft']),True)) if q.get('soft') else Polygon(q['poly'])
-YZONES=[];_YGAPS=[];_DGAPS=[];_YTREE=defaultdict(list);_YTREE['zelkova']+=[(round(q_.x+_o[0],1),round(q_.y+_o[1],1)) for i_,q_ in enumerate(RAMPT) if i_%3!=2 for _o in [_rmpn(q_)]];_YLAMP=[[round((q_.x+_rmpn(q_)[0])*10),round((q_.y+_rmpn(q_)[1])*10)] for i_,q_ in enumerate(RAMPT) if i_%3==2];_YBEN=[];EXTRA['yshrubs']=[]
+YZONES=[];_YGAPS=[];_DGAPS=[];_YTREE=defaultdict(list);_YTREE['zelkova']+=[(round(q_.x+_o[0],1),round(q_.y+_o[1],1)) for i_,q_ in enumerate(RAMPT) if i_%3!=2 for _o in [_rmpn(q_)]];_YLAMP=[[round((q_.x+_rmpn(q_)[0])*10),round((q_.y+_rmpn(q_)[1])*10)] for i_,q_ in enumerate(RAMPT) if i_%3==2];_YBEN=[];EXTRA.setdefault('yshrubs',[])
 def _yard(q):
     from scipy.spatial import Voronoi
     _rot,_rect,_ln,_bx,_arc=_YDR
@@ -1203,6 +1262,7 @@ bad=mask([g for g,_ in wgeo],2.6)|mask(bg,3.4)|mask(G['water'],2)|mask(WLP,1)|ma
 _TUN=_ov('terrain.json').get('road_tunnels',[])
 bad|=mask([Polygon([(q['face'][0]+q['dir'][0]*s_+q['dir'][1]*v_,q['face'][1]+q['dir'][1]*s_-q['dir'][0]*v_) for s_,v_ in ((-4,-q['half_w_m']-4),(q['shell_len_m']+3,-q['half_w_m']-4),(q['shell_len_m']+3,q['half_w_m']+4),(-4,q['half_w_m']+4))]) for q in _TUN]) if _TUN else False
 if not _FLYP.is_empty: bad|=mask([_FLYP],1.5)      # 40판: 고가도로 밑
+bad|=mask(_MIB,-8)      # 40판: 목동 상가 블록 안의 포장(가로수는 길가에만)
 if YZONES: bad|=mask(YZONES,.5)      # 39.5판: 꾸민 마당 안의 나무는 yards 대목이 심는다
 tm=want&~bad
 # 차선: 교차로와 건널목 근처는 비운다
@@ -1632,6 +1692,7 @@ print('상가 층수 어림',_NCF[0],'동, 가게 이름',len(FAKESHOPS))
 APTGATES=[{k:v for k,v in q.items() if k not in ('source','observed','estimated','confidence','needs_check','note','not_seen')} for q in _ov('apartments.json').get('gates',[])]      # 39.1판: kind(문 모양), span_m(지붕 판 길이), lodge(붙은 1층 건물), text2
 APTSHOPS=[r for q in _ov('apartments.json').get('shop_rows',[]) for r in q.get('rows',[])]
 for _q in _ov('roads.json').get('free_rails',[]): FEN2.append(enc([(float(a_),float(b_)) for a_,b_ in _q['line']]))      # 39.3판: 길을 따라가지 않는 난간(인라인 연습장 둘레)
+for _q in _MIF: FEN2.append(enc([tuple(p_) for p_ in _q]))      # 40판: 목동 공영주차장 둘레의 낮은 울타리
 D=dict(smounds=SMOUNDS,aptGates=APTGATES,aptShops=APTSHOPS,valley=VALLEY,spanCfg=SPANCFG,mounds=MOUNDS,fakeShops=FAKESHOPS,aptOv=APT_OV,bridges=BRIDGES,grade=GRADE,low=LOW,decks=DECKS,r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,
  treeCell=CELL,treeN=M,trees=base64.b64encode(np.packbits(tm).tobytes()).decode(),street=STREET,treeK=TREEK,treeKN=M3,treeTypes=[dict(OVT['types'][k],key=k) for k in TTN] if OVT.get('types') else [],poi=PO,stops=BS,signals=SG,school=encpoly(sch),
  rlamps=RLAMP,bumps=BUMPS,fences=FEN,fences2=FEN2,red=RED,medians=MED,sigV=SGV,sigP=SGP,crossCand=[[round(c['x']*10),round(c['z']*10),{'motorway':0,'big':1,'mid':2,'small':3}[c['road_kind']]] for c in XCAND],crossFree=[[o['at'][0],o['at'][1],o.get('radius_m',3)] for o in OVX.get('allow_unmarked',[])],landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
