@@ -17,7 +17,9 @@ const hx=h=>{const c=new T.Color(h);return[c.r,c.g,c.b];};
 /* 되풀이되는 잡음으로 구름을 그린다 */
 function clouds(){if(cloudCv)return cloudCv;const W=1024,H=256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),im=g.createImageData(W,H),d=im.data;
   const hs=(i,j,p)=>{i=((i%p)+p)%p;const v=Math.sin(i*127.1+j*311.7+p*17.3)*43758.5453;return v-Math.floor(v);};
-  const vn=(x,y,p)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return(hs(i,j,p)*(1-u)+hs(i+1,j,p)*u)*(1-v)+(hs(i,j+1,p)*(1-u)+hs(i+1,j+1,p)*u)*v;};
+  /* 40판: 같은 격자점의 잡음값을 수백 번 되풀이해 셈하던 것을 표에 한 번만 적어 두고 읽는다(그림은 같고 처음 여는 시간이 준다) */
+  const TB={},tb=p=>{const h=Math.ceil(p*.5*1.02)+3,t=new Float64Array(p*h);for(let j=0;j<h;j++)for(let i=0;i<p;i++)t[j*p+i]=hs(i,j,p);return t;};
+  const vn=(x,y,p)=>{const t=TB[p]||(TB[p]=tb(p)),i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=i%p,b=(i+1)%p,k=j*p;return(t[k+a]*(1-u)+t[k+b]*u)*(1-v)+(t[k+p+a]*(1-u)+t[k+p+b]*u)*v;};
   const fbm=(x,y)=>{let s=0,a=.5,p=8;for(let o=0;o<6;o++){s+=a*vn(x*p,y*p*.5,p);a*=.5;p*=2;}return s;};
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=x/W,v=y/H,n=fbm(u,v*.9),n2=fbm(u+.37,v*.9+.11),k=(y*W+x)*4;d[k]=Math.round(n*255);d[k+1]=Math.round(n2*255);d[k+2]=0;d[k+3]=255;}
   g.putImageData(im,0,0);cloudCv=cv;return cv;}
