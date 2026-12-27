@@ -429,6 +429,39 @@ if _wp:
         _C=_rot(_MP(_a,0),_FD);_bx(_C,-3.05,3.05,-6.7,6.7,.08);_ln(_C,[(-3.05,-1.98),(3.05,-1.98)],.08);_ln(_C,[(-3.05,1.98),(3.05,1.98)],.08);_ln(_C,[(0,-6.7),(0,-1.98)],.08);_ln(_C,[(0,1.98),(0,6.7)],.08);_sp(_C,3,0,0,_FD)
     HANDPOI.append(['park','배드민턴장']+[round(v,1) for v in _MP(0,0)]+[7])
     print('  왕배산 체육공원: 트랙',round(_tr.area),'축구장',round(_hl*2,1),'x',round(_hw*2,1),'기울기',round(_FD,1))
+# 40판 ballpark (선생님이 주신 하늘 사진 화면, 눈으로만 봄. 말씀: "테니스장 건너편에 야구장"): 개울 남쪽 물가 산책길 바로 아래의 야구장. 테두리(붉은 흙의 바깥 선)는 지도 자료,
+# 그 안의 잔디·흙·흰 선, 둘레의 알록달록한 포장 길, 쉼터·더그아웃의 자리와 크기는 사진으로 어림. 땅은 terrain.json 의 sinri-ballpark-low, 데크는 decks 의 ballpark-deck
+def _bbT(zx,zz): return (-1155.2+(zx-300)*.0833,456.4+(zz-310)*.0827)
+_bbp=[p for p in G['pitch'] if box(-1175,450,-1090,532).contains(p.centroid)]
+if _bbp:
+    _BB=max(_bbp,key=lambda p:p.area);G['pitch']=[p for p in G['pitch'] if p not in _bbp]
+    _pt=lambda L:Polygon([_bbT(*q) for q in L]).buffer(0)
+    _out=_pt([(342,378),(430,380),(540,403),(650,455),(760,535),(850,640),(912,760),(943,870),(948,1000),(934,1112),(572,1078),(592,1040),(611,980),(611,900),(572,812),(500,745),(400,716),(300,734)])      # 바깥 잔디
+    _inn=_pt([(287,850),(462,850),(478,862),(486,900),(481,1050),(470,1058),(300,1046),(262,1010),(273,930)]);_mo=Point(_bbT(383,948)).buffer(2.1,8);_hm=Point(_bbT(255,1048)).buffer(3.8,8)
+    _gr=unary_union([_out,_inn]).difference(_mo).difference(_hm);G['turf']+=polys(_gr);G['clay']+=polys(_BB.difference(_gr).difference(_mo).difference(_hm));G['chip']+=polys(_mo)+polys(_hm.intersection(_BB))
+    _I=lambda a,d:(a,d)
+    _ln(_I,[_bbT(255,1048),_bbT(345,332)],.14);_ln(_I,[_bbT(255,1048),_bbT(978,1122)],.14)
+    for _q in ((478,1056),(470,852),(286,850)): _x,_z=_bbT(*_q);_bx(_rot((_x,_z),4),-.32,.32,-.32,.32,.3)      # 세 베이스
+    for _s in(-1,1): _x,_z=_bbT(255+_s*17,1046);_bx(_rot((_x,_z),6),-.62,.62,-.95,.95,.1)      # 타자 자리
+    for _q in ((236,848,0),(440,1106,90)): _x,_z=_bbT(_q[0],_q[1]);_ln(_rot((_x,_z),_q[2]+4),[(-.5,-1.9),(.7,-1.9),(.7,1.9),(-.5,1.9)],.1)      # 주루 코치 자리
+    # 둘레의 포장 길: 흰·회색·살구색 블록이 번갈아
+    _bd=_pt([(300,250),(440,257),(560,283),(700,343),(800,420),(870,500),(950,600),(1020,740),(1055,900),(1050,1050),(1020,1200),(620,1212),(210,1217),(130,1160),(88,1080),(88,960),(112,860),(160,740),(196,650),(196,560),(250,300)]).difference(_BB.buffer(.05))
+    _nw=_pt([(90,250),(302,250),(298,320),(238,600),(196,655),(112,642),(150,420),(66,412),(78,320)]).difference(_BB.buffer(.05)).union(_pt([(255,170),(285,170),(285,255),(255,255)]));_ct=_pt([(812,232),(898,232),(882,480),(868,500),(800,420),(785,390),(812,330)])
+    _cx,_cz=_bbT(480,760);_ring=unary_union([_bd,_nw,_ct]);_sec={0:[],1:[],2:[]}
+    for _i in range(72):
+        _a0,_a1=math.radians(_i*5),math.radians(_i*5+5);_w=Polygon([(_cx,_cz),(_cx+90*math.cos(_a0),_cz+90*math.sin(_a0)),(_cx+90*math.cos(_a1),_cz+90*math.sin(_a1))]);_sec[(0,1,0,2,1,0,2)[_i%7]].append(_ring.intersection(_w))
+    G['plaza']+=polys(_ring);G['paveD']+=polys(unary_union(_sec[1]).buffer(.01));G['pave']+=polys(unary_union(_sec[2]).buffer(.01))
+    G['paveD']+=polys(LineString([_bbT(890,350),_bbT(1000,356),_bbT(1180,362),_bbT(1330,318),_bbT(1440,268)]).buffer(1.2))
+    for _q in ((0,150,214,196),(332,196,560,246),(560,214,790,268),(990,290,1170,325)): G['chip'].append(box(*_bbT(_q[0],_q[1]+(_q[0]*.0 if _q[0]<900 else 0)),*_bbT(_q[2],_q[3])))
+    # 세운 물건: 9 공 막이 그물(기둥 높이), 10 더그아웃·기록실(폭, 깊이, 지붕 색 번호), 흰 막 그늘막은 EXTRA['canopy']
+    _co=[(x,z) for x,z in _BB.exterior.coords]
+    for _i in range(len(_co)-1):
+        if math.dist(_co[_i],_co[_i+1])<.4: continue
+        SPORT.append([9,round(_co[_i][0],2),round(_co[_i][1],2),0,round(_co[_i+1][0],2),round(_co[_i+1][1],2),12 if min(_co[_i][1],_co[_i+1][1])>505 or max(_co[_i][0],_co[_i+1][0])<-1150 else 8])
+    for _q in ((132,1000,97,6.4,2.4,0),(272,1190,4,6.2,2.2,0),(163,1118,52,6.2,2.6,1),(115,383,8,7.6,2.8,0),(973,366,6,4.2,5.2,2)): _x,_z=_bbT(_q[0],_q[1]);SPORT.append([10,round(_x,2),round(_z,2),_q[2],_q[3],_q[4],_q[5]])
+    EXTRA['canopy'].append([round(v,1) for v in _bbT(196,462)+_bbT(160,612)]+[5])
+    HANDPOI.append(['park','야구장']+[round(v,1) for v in _bbT(470,900)]+[7]);_NOLAP.append(unary_union([_BB,_ring]).buffer(3))
+    print('  야구장: 잔디',round(_gr.area),'흙',round(_BB.area-_gr.area),'둘레 포장',round(_ring.area))
 # 39.4판 daol-parking (선생님 말씀: "주차장처럼 그려주고 차도 몇대 세워놓아주고."): 다올공원 주차장에 주차 칸 선과 세워 둔 차. 안쪽 찻길(지도 자료)을 따라 칸을 놓는다. 칸의 수와 자리는 어림
 def _stalls(o,e,rows,seed,skip=()):
     import random as _r;R_=_r.Random(seed);deg=math.degrees(math.atan2(e[1]-o[1],e[0]-o[0]));P=_rot(o,deg);Ln=math.hypot(e[0]-o[0],e[1]-o[1])

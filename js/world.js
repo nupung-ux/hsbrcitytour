@@ -1209,7 +1209,7 @@ function playground(scene,mat){const E=D.extra;if(!E)return;const g=new Geo(),wh
      E.parked: 세워 둔 차 [x, z, 도, 차 종류, 색] (움직이지 않는다) */
   {const wh=C('#f4f4f0'),dk=C('#2c3136'),gn=C('#2f5a45'),po2=C('#7d848b'),og=C('#e06a2a'),st=C('#b9bcc0'),rf=C('#5b6268');
     /* 이 물건들은 자리(260m 칸)마다 따로 묶어, 멀리 있을 때는 그리지 않는다(차는 420m, 그물·골대·관람석은 750m 밖). 한 덩어리로 묶으면 지도 어디에서나 늘 그려진다. 방음벽은 커서 늘 그린다 */
-    const g0=g,SG=new Map(),gs=(x,z,far)=>{const k=far+','+Math.round(x/260)+','+Math.round(z/260);let q=SG.get(k);if(!q){q=new Geo();q.cx=q.cz=q.nn=0;q.far=far;SG.set(k,q);}q.cx+=x;q.cz+=z;q.nn++;return q;};
+    const NETS=[],g0=g,SG=new Map(),gs=(x,z,far)=>{const k=far+','+Math.round(x/260)+','+Math.round(z/260);let q=SG.get(k);if(!q){q=new Geo();q.cx=q.cz=q.nn=0;q.far=far;SG.set(k,q);}q.cx+=x;q.cz+=z;q.nn++;return q;};
     for(const q of E.sport||[]){const t=q[0],x=q[1],z=q[2],yaw=q[3]*Math.PI/180,c=Math.cos(yaw),s=Math.sin(yaw),yb=-yaw,at=(u,v)=>[x+u*c-v*s,z+u*s+v*c],g=t===7?g0:gs(x,z,750);
       if(t===0||t===3){const w=t===0?12.8:6.1,h0=t===0?.15:.76,h1=t===0?.93:1.5;g.box(x,h0,z,w,h1-h0,.04,dk,yb);g.box(x,h1,z,w,.07,.06,wh,yb);for(const u of[-w/2-.05,w/2+.05]){const p=at(u,0);g.box(p[0],0,p[1],.1,h1+.12,.1,po2,yb);}}
       else if(t===1){const dir=q[4];for(const v of[-3.66,3.66]){const p=at(0,v);g.box(p[0],0,p[1],.12,2.44,.12,wh,yb);const r=at(dir*1.9,v);g.box(r[0],0,r[1],.08,1.9,.08,wh,yb);const m=at(dir*.95,v);g.box(m[0],2.36,m[1],1.9,.08,.08,wh,yb);}
@@ -1220,7 +1220,13 @@ function playground(scene,mat){const E=D.extra;if(!E)return;const g=new Geo(),wh
         for(let i=0;i<=n;i++)g.box(x+dx*i/n,0,z+dz*i/n,.16,h+.1,.2,cap,ys);const mx=x+dx/2,mz=z+dz/2;g.box(mx,0,mz,l,.5,.14,C('#9aa0a5'),ys);g.box(mx,.5,mz,l,h-.5,.06,pn,ys);g.box(mx,.9,mz,l,.75,.09,bl,ys);g.box(mx,2.2,mz,l,.6,.09,tl,ys);g.box(mx,h-.9,mz,l,.5,.09,bl,ys);g.box(mx,h,mz,l,.1,.2,cap,ys);}
       else if(t===8){/* 39.5판: 축구장 옆의 알록달록한 낮은 계단 자리(지붕 없음) */const w=q[4],pc=['#d8574a','#e8b53c','#4f8fc4','#ece8dc','#5aa66f','#e58a4a'],n=Math.round(w/2);
         for(let i=0;i<3;i++){const a=at(0,i*.85);g.box(a[0],0,a[1],w,.4*(i+1),.85,st,yb);for(let k=0;k<n;k++){const p=at(-w/2+(k+.5)*w/n,i*.85);g.box(p[0],.4*(i+1),p[1],w/n-.12,.07,.6,C(pc[(k*5+i*3)%6]),yb);}}}
+      else if(t===9){/* 40판: 야구장의 공 막이 그물(초록 기둥 9m 마다, 아래 1.2m 는 푹신한 초록 판) */const dx=q[4]-x,dz=q[5]-z,l=Math.hypot(dx,dz),h=q[6],ys=-Math.atan2(dz,dx),n=Math.max(1,Math.round(l/9));for(let i=0;i<=n;i++)g.box(x+dx*i/n,0,z+dz*i/n,.2,h,.2,gn,ys);for(const y of[h/2,h-.08])g.box(x+dx/2,y,z+dz/2,l,.07,.07,gn,ys);g.box(x+dx/2,.05,z+dz/2,l,1.15,.1,C('#35604c'),ys);NETS.push(q);}
+      else if(t===10){/* 40판: 더그아웃·기록실·작은 건물. 지붕 색 0 파랑, 1 노랑, 2 회색(벽이 막힌 작은 건물) */const w=q[4],d=q[5],k=q[6],rc=C(['#2f6fc0','#e3cf7a','#8d9298'][k]);
+        if(k===2){g.box(x,0,z,w,2.9,d,C('#c9c6be'),yb);const p=at(w/2+.02,0);g.box(p[0],.1,p[1],.06,2.2,1.1,dk,yb);}
+        else{for(const u of[-w/2+.1,0,w/2-.1])for(const v of[-d/2+.1,d/2-.1]){const p=at(u,v);g.box(p[0],0,p[1],.1,2.5,.1,po2,yb);}const p=at(0,k?d/2-.05:(q[3]>45?1:-1)*0+d/2-.05);g.box(p[0],.1,p[1],w,k?1.2:2.2,.06,k?C('#cfd3d6'):C('#7f97ab'),yb);const r=at(0,0);g.box(r[0],.42,r[1],w-.5,.07,.42,C('#9a7a52'),yb);}
+        g.box(x,k===2?2.9:2.5,z,w+.5,.16,d+.6,rc,yb);}
       else if(t===6){const w=q[4];for(let i=0;i<4;i++){const p=at(0,i*.8);g.box(p[0],0,p[1],w,.42*(i+1),.8,st,yb);}for(const u of[-w/2+.2,0,w/2-.2]){const p=at(u,3.4);g.box(p[0],0,p[1],.14,4.2,.14,po2,yb);}const p=at(0,1.5);g.box(p[0],4.2,p[1],w+.8,.14,4.6,rf,yb);}}
+    if(NETS.length)ballNet(scene,NETS);
     const V=window.Vehicles,KD=['sedan','sedan2','suv','van','ev'],PC=['#f2f3f1','#d9dcdf','#2b2e33','#8f969d','#b8242a','#2f4f8a','#e9e4d6'];
     if(V)for(const[x,z,deg,k,ci]of E.parked||[])V.put(gs(x,z,420),KD[k%KD.length],x,0,z,-deg*Math.PI/180,C(PC[ci%PC.length]));
     for(const q of SG.values()){const m=q.mesh(mat);if(!m)continue;const cx=q.cx/q.nn,cz=q.cz/q.nn,cy=hillAt(cx,cz),L=new T.LOD();L.position.set(cx,cy,cz);m.position.set(-cx,-cy,-cz);m.updateMatrix();L.addLevel(m,0);L.addLevel(new T.Object3D(),q.far);scene.add(L);}}
@@ -1321,6 +1327,11 @@ function treeStand(scene,kind,seed,leaf,list,model,mul){if(!list.length)return;c
 /* 39.3판(선생님 말씀: "빨간색은 터널이야. 저기 도로가 높이 있고 다올공원은 지대가 낮아"): 길 밑 통로(지하 보도)의 겉모습.
    찻길의 한 토막을 다리로 바꾸고 그 밑을 판 자리(data/overrides/terrain.json 의 underpasses)에 콘크리트 상자 통로와 양쪽 들머리 벽을 세운다.
    들머리 벽은 둑 흙에 묻히고 파낸 자리에서만 보인다. 통로 안의 모습(벽, 천장, 불)은 보지 못해 어림. 벽은 밑에서만 막는다(위의 찻길은 그대로 지나간다) */
+/* 40판: 높은 공 막이 그물의 그물 부분. 줄무늬 그림 한 장을 이어 붙인 얇은 막이라 멀리서는 옅은 초록 막으로 보인다. [종류, x, z, 도, x1, z1, 높이] */
+function ballNet(scene,L){const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');c.clearRect(0,0,64,64);c.strokeStyle='rgba(44,96,72,.85)';c.lineWidth=2.4;for(let i=0;i<4;i++){const v=i*16+8;c.beginPath();c.moveTo(v,0);c.lineTo(v,64);c.moveTo(0,v);c.lineTo(64,v);c.stroke();}
+  const tx=new T.CanvasTexture(cv);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;const g=new Geo();g.base=0;const w=C('#ffffff');
+  for(const q of L){const[,x,z,,x1,z1,h]=q,l=Math.hypot(x1-x,z1-z),n=Math.max(1,Math.round(l/9)),nx=-(z1-z)/l,nz=(x1-x)/l;for(let i=0;i<n;i++){const a=[x+(x1-x)*i/n,z+(z1-z)*i/n],b=[x+(x1-x)*(i+1)/n,z+(z1-z)*(i+1)/n],ya=hillAt(a[0],a[1]),yb=hillAt(b[0],b[1]),u0=l*i/n/1.2,u1=l*(i+1)/n/1.2,k=g.v(a[0],ya+1.2,a[1],nx,0,nz,u0,1,w);g.v(b[0],yb+1.2,b[1],nx,0,nz,u1,1,w);g.v(b[0],yb+h,b[1],nx,0,nz,u1,h/1.2,w);g.v(a[0],ya+h,a[1],nx,0,nz,u0,h/1.2,w);g.i.push(k,k+1,k+2,k,k+2,k+3);}}
+  const m=g.mesh(new T.MeshLambertMaterial({map:tx,transparent:true,depthWrite:false,side:T.DoubleSide}),true);if(m){m.renderOrder=3;scene.add(m);}}
 function underpasses(scene,mat){const E=D.extra;if(!E||!E.tunnels||!SPANS.length)return;
   for(const[ax,az,bx,bz,w,h]of E.tunnels){const l=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/l,uz=(bz-az)/l,vx=-uz,vz=ux,mx=(ax+bx)/2,mz=(az+bz)/2,sp=spanAt(mx,mz);if(sp===undefined)continue;
     const F=groundAt(mx,mz),g=new Geo();g.base=F;const Ht=sp-F+.06,cc=C('#c9c8c2'),ci=C('#b3b2ac'),cd=C('#5d5f63'),lt=C('#fff6d0'),bl=C('#5b8fc4'),hw=w/2,W2=hw+8,P=(s,v)=>[ax+ux*s+vx*v,az+uz*s+vz*v];
