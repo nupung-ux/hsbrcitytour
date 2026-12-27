@@ -261,6 +261,7 @@ function camera(dt){const s=Math.sin(C.yaw),c=Math.cos(C.yaw);
   C.d+=(d-C.d)*(snap?1:Math.min(1,dt*(d<C.d?7:2.5)));const X=P.x+s*cq*C.d,Z=P.z+c*cq*C.d,cy0=Math.max(W.hillAt(X,Z)+1,P.y+h+sq*C.d);let cy=cy0;
   /* 38판(3차): 캐릭터가 다리 밑에 있으면 카메라도 다리 판 밑에 둔다(판을 뚫고 올라가지 않게) */
   if(W.spanAt){const sp=W.spanAt(P.x,P.z),sc=W.spanAt(X,Z),T0=W.SPC.T+.35;let cap=1e9;if(sp!==undefined&&P.y<sp-1.2)cap=sp-T0;if(sc!==undefined&&P.y<sc-1.2){cap=Math.min(cap,sc-T0);cy=Math.max(W.groundAt(X,Z)+1,P.y+h+sq*C.d);}if(cy>cap)cy=cap;}
+  if(W.FLYS&&W.FLYS.length){const a=W.flyAt(P.x,P.z,1),b=W.flyAt(X,Z,1),y=b!==undefined?b:a;if(y!==undefined&&P.y<y-3&&cy>y-3.4)cy=y-3.4;}      /* 40판: 고가 밑에서는 카메라가 거더를 뚫고 올라가지 않는다 */
   C.y=snap?cy:C.y+(cy-C.y)*Math.min(1,dt*12);cam.position.set(X,C.y,Z);cam.lookAt(P.x,P.y+h,P.z);snap=false;}
 
 /* 지도 그리기: 미니맵과 전체 지도가 함께 쓴다 */
@@ -271,6 +272,7 @@ function drawMap(g,w,h,cx,cz,s){g.setTransform(1,0,0,1,0,0);g.fillStyle='#d5dcb9
   for(const e of ORD)if(vis(e.b)&&(e.b[2]-e.b[0])*s>1.5){g.fillStyle=W.GC[e.k];g.beginPath();for(const r of e.g)path(g,r,true);g.fill('evenodd');}
   g.lineCap=g.lineJoin='round';g.strokeStyle=W.GC.water;for(const o of W.wl){g.lineWidth=Math.max(o.w,1.5/s);g.beginPath();path(g,o.p);g.stroke();}
   for(const pass of[0,1])for(const r of W.roads){if((r.k>=4&&s<.22)||(r.k===3&&s<.1)||!vis(r.b))continue;if(!pass&&(r.k>3||s<.35))continue;g.strokeStyle=pass?RK[r.k]:'#b9ab92';g.lineWidth=Math.max(r.w,(r.k<2?2:1)/s)+(pass?0:2/s);g.beginPath();path(g,r.p);g.stroke();}
+  for(const F of W.FLYS||[])if(vis(F.b))for(const pass of[0,1]){g.lineCap='butt';g.strokeStyle=pass?RK[0]:'#b9785a';g.lineWidth=Math.max(F.q.hw*2,2/s)+(pass?0:3/s);g.beginPath();const A=F.P(-F.q.over,0),B=F.P(F.len+F.q.over,0);g.moveTo(A[0],A[1]);for(const v of F.q.line.slice(1,-1))g.lineTo(v[0],v[1]);g.lineTo(B[0],B[1]);g.stroke();g.lineCap='round';}
   if(s>.09)for(const k of W.blds)if(vis(k.b)&&(k.b[2]-k.b[0])*s>1){g.fillStyle=BK[k.t];g.beginPath();for(const r of k.g)path(g,r,true);g.fill('evenodd');}
   g.setTransform(1,0,0,1,0,0);}
 function arrow(g,x,y,r,yaw){g.save();g.translate(x,y);g.rotate(-yaw);g.beginPath();g.moveTo(0,-r);g.lineTo(r*.72,r*.8);g.lineTo(0,r*.4);g.lineTo(-r*.72,r*.8);g.closePath();g.fillStyle='#d9372b';g.strokeStyle='#fff';g.lineWidth=r*.28;g.lineJoin='round';g.stroke();g.fill();g.restore();}

@@ -665,8 +665,6 @@ for _pm in OVR.get('path_moves',[]):
             r['Ls']=LineString(a_+m_+b_);_n+=1
         elif len(pp)==1: r['Ls']=pp[0];_n+=1
     print('길 옮기기',_pm.get('id'),'고친 길',_n)
-roads.sort(key=lambda r:(r['layer'],r['w']))
-RO=[];names=[];nidx={};marks=[];roadg=[];cars=[]
 KIND=['motorway','big','mid','small','service','foot','cycle','path','steps']
 def kind(k):
     if k.startswith(('motorway','trunk')):return 0
@@ -674,6 +672,18 @@ def kind(k):
     if k.startswith('tertiary'):return 2
     if k in('residential','unclassified','living_street','busway'):return 3
     return {'service':4,'footway':5,'pedestrian':5,'cycleway':6,'path':7,'track':7,'steps':8}[k]
+# 40판(선생님 말씀 "노란색 길은 고가도로인데 그냥 도로처럼 표현됨"): 땅 위로 높이 지나가는 고가도로(roads.json 의 flyovers).
+# 지도 자료에 다리로 적힌 그 길 토막을 땅의 길 목록에서 빼면, 밑의 찻길·인도·가운데 화단·산책길이 끊기지 않고 이어진다. 고가는 js/world.js 의 flyovers 가 따로 그린다
+FLY=[];_FLYP=Polygon()
+for _f in OVR.get('flyovers',[]):
+    _fr=[r for r in roads if r['br'] and r['L'] is not None and r['L'].interpolate(.5,normalized=True).distance(Point(_f['near']))<_f['radius_m'] and kind(r['k'])<=2]
+    assert _fr,_f['id']
+    roads=[r for r in roads if r not in _fr]
+    FLY.append(dict(id=_f['id'],n=_fr[0]['n'] or '',line=_f['line'],hw=_f['half_width_m'],over=_f['over_m'],gd=_f['girder_m'],piers=_f['piers_at_m'],wall=[1 if _f['wall']['side']=='right' else -1,_f['wall']['from_m'],_f['wall']['to_m'],_f['wall']['height_m']],nl=_fr[0]['nl'],one=[enc(line(r['ids'])) for r in _fr]))
+    _FLYP=_FLYP.union(LineString([q[:2] for q in _f['line']]).buffer(_f['half_width_m']+1.6,cap_style=3))
+    print('고가도로',_f['id'],'땅에서 뺀 길',len(_fr))
+roads.sort(key=lambda r:(r['layer'],r['w']))
+RO=[];names=[];nidx={};marks=[];roadg=[];cars=[]
 MK=[]
 for r in roads:
     l=list(r['Ls'].coords) if r.get('Ls') is not None else line(r['ids'])
@@ -1159,6 +1169,7 @@ bad=mask([g for g,_ in wgeo],2.6)|mask(bg,3.4)|mask(G['water'],2)|mask(WLP,1)|ma
 # 39.3판: 찻길 터널의 통이 놓이는 자리에는 숲 나무를 심지 않는다(data/overrides/terrain.json 의 road_tunnels)
 _TUN=_ov('terrain.json').get('road_tunnels',[])
 bad|=mask([Polygon([(q['face'][0]+q['dir'][0]*s_+q['dir'][1]*v_,q['face'][1]+q['dir'][1]*s_-q['dir'][0]*v_) for s_,v_ in ((-4,-q['half_w_m']-4),(q['shell_len_m']+3,-q['half_w_m']-4),(q['shell_len_m']+3,q['half_w_m']+4),(-4,q['half_w_m']+4))]) for q in _TUN]) if _TUN else False
+if not _FLYP.is_empty: bad|=mask([_FLYP],1.5)      # 40판: 고가도로 밑
 if YZONES: bad|=mask(YZONES,.5)      # 39.5판: 꾸민 마당 안의 나무는 yards 대목이 심는다
 tm=want&~bad
 # 차선: 교차로와 건널목 근처는 비운다
@@ -1431,6 +1442,11 @@ for q in _OVB.get('trees',[]):
 for k_ in sorted(_YTREE):
     if k_ in TTN:
         for x_,z_ in _YTREE[k_]: STT[TTN.index(k_)].add((round(x_),round(z_)))
+# 40판: 고가도로 밑에는 키 큰 나무와 가로등을 두지 않는다(바닥판을 뚫고 올라온다)
+if FLY:
+    for S_ in STT.values():
+        for t_ in [t for t in S_ if _FLYP.contains(Point(t))]: S_.discard(t_)
+    RLAMP=[q for q in RLAMP if not _FLYP.contains(Point(q[0]/10,q[1]/10))]
 ST_=sorted(set().union(*STT.values())) if STT else []
 STREET=[]
 for ti in sorted(STT):
@@ -1599,6 +1615,7 @@ q=yard.exterior.interpolate(yard.exterior.project(Point(gx,gz)))
 D['brLook']=[{k:v for k,v in q.items() if k not in ('source','observed','estimated','confidence','needs_check','note')} for q in _ov('roads.json').get('bridge_looks',[])]      # 39.1판: 다리마다 다른 난간·걷는 띠
 D['brGap']=[dict(id=q['id'],near=q['near'],radius_m=q['radius_m']) for q in _ov('roads.json').get('bridge_gaps',[])]      # 39.4판: 땅과 같은 높이인 구간에서 산책길이 가로지르는 자리를 틈으로 남길 긴 다리
 D['medFill']=MFILL
+D['fly']=FLY
 D['pave']=[[q.get('color','brick'),[round(v*10) for p in q['poly'] for v in p]] for q in _ov('roads.json').get('paved_patches',[])]      # 39.1판: 인도 사이에 남은 풀 조각을 메우는 포장 조각(볼록한 여러모꼴)
 D['fence']=enc(list(yard.exterior.coords));D['gate']=[round(q.x,1),round(q.y,1)];D['sideGate']=SIDEGATE;D['schProps']=SCHPROPS;D['pathDark']=[q['box'] for q in _ov('roads.json').get('path_looks',[]) if q.get('color')=='dark']
 print('담장',[(round(a),round(b)) for a,b in yard.exterior.coords],'문',D['gate'],'담장과 건물 사이',[round(yard.exterior.distance(b['p']),1) for b in B if b['k']=='mine'])
