@@ -77,7 +77,7 @@ _split()
 for _b in OVR.get('bridge_marks',[]):
     _tl=LineString(_b['line']);_h=_b['length_m']/2;_skip=set(_b.get('skip',[]));_W2={}
     for _wid,(_ids,_t) in W.items():
-        _ok='highway' in _t and 'bridge' not in _t and not _t.get('tunnel') and _wid not in _skip and len(_ids)>1 and all(n in N for n in _ids)
+        _ok='highway' in _t and 'bridge' not in _t and not _t.get('tunnel') and _wid not in _skip and _t.get('name') not in _b.get('skip_names',[]) and len(_ids)>1 and all(n in N for n in _ids)
         _x=LineString([N[n] for n in _ids]).intersection(_tl) if _ok else None
         if _x is None or _x.is_empty or _x.geom_type!='Point': _W2[_wid]=(_ids,_t);continue
         _ls=LineString([N[n] for n in _ids]);_d=_ls.project(_x);_d0,_d1=max(0,_d-_h),min(_ls.length,_d+_h);_S=[0]
@@ -767,6 +767,11 @@ def kind(k):
 # 지도 자료에 다리로 적힌 그 길 토막을 땅의 길 목록에서 빼면, 밑의 찻길·인도·가운데 화단·산책길이 끊기지 않고 이어진다. 고가는 js/world.js 의 flyovers 가 따로 그린다
 FLY=[];_FLYP=Polygon()
 for _f in OVR.get('flyovers',[]):
+    if _f.get('style')=='highway':      # 119 옆 고속도로: 고가·흙둑·산을 판 길을 한 줄로 이어 그린다(땅의 길은 통째로 뺀다). cover = [어디부터, 어디까지, roof(막힌 지붕)|glass(살만 있는 지붕)]
+        _bx=_f.get('remove_box');_fr=[r for r in roads if _bx and r['n']==_f.get('remove_name') and r['L'] is not None and (lambda c:not c.is_empty and _bx[0]<=c.bounds[0] and c.bounds[2]<=_bx[2] and _bx[1]<=c.bounds[1] and c.bounds[3]<=_bx[3])(r['L'].intersection(CIRC))]
+        assert _fr or not _bx,_f['id'];roads=[r for r in roads if r not in _fr]
+        FLY.append(dict(id=_f['id'],st='hw',n=_f['name'].split('(')[0].split(':')[0],line=_f['line'],hw=_f['half_width_m'],over=0,gd=_f['girder_m'],piers=[],cover=_f['cover'],bents=_f.get('bents',[]),ab=_f.get('abutment_at_m',-1),nl=2))
+        _FLYP=_FLYP.union(LineString([q[:2] for q in _f['line']]).buffer(_f['half_width_m']+9,cap_style=3));print('고속도로',_f['id'],'땅에서 뺀 길',len(_fr));continue
     _fr=[r for r in roads if r['br'] and r['L'] is not None and r['L'].interpolate(.5,normalized=True).distance(Point(_f['near']))<_f['radius_m'] and kind(r['k'])<=2]
     assert _fr,_f['id']
     roads=[r for r in roads if r not in _fr]
@@ -1226,6 +1231,18 @@ def _yard(q):
     print('  단지 마당',q['id'],'길',round(NL.length) if NL is not None else 0,'m, 포장',round(C_.area),'풀밭',round(green.area),'나무',nt,'벚나무',nc,'관목',len(sh))
 _YCFG=_ov('yards.json').get('sites',[])
 for q in _YCFG: _yard(q)
+# 40판: 고속도로 흙둑 비탈의 관목(로드뷰: 비탈에 풀과 관목이 우거짐. 그루 수와 자리는 어림). bank_shrubs: [쪽(1 동쪽, -1 서쪽), 어디부터, 어디까지, 벽에서 가까운 거리, 먼 거리, 그루 수]
+for _f in OVR.get('flyovers',[]):
+    if not _f.get('bank_shrubs'): continue
+    import base64,struct
+    _L=LineString([q_[:2] for q_ in _f['line']]);_rg=np.random.default_rng(40);_no=unary_union([g for g,_ in wgeo if g.distance(_L)<60]+[b['p'] for b in B if b['p'].distance(_L)<60]).buffer(1.2);_sh=[]
+    for sd_,s0_,s1_,d0_,d1_,n_ in _f['bank_shrubs']:
+        for _ in range(n_):
+            s_=_rg.uniform(s0_,s1_);d_=_f['half_width_m']+d0_+(d1_-d0_)*_rg.random()**.8;a_,b_=_L.interpolate(s_-1),_L.interpolate(s_+1);l_=a_.distance(b_);x_=(a_.x+b_.x)/2-(b_.y-a_.y)/l_*d_*sd_;z_=(a_.y+b_.y)/2+(b_.x-a_.x)/l_*d_*sd_
+            if _no.contains(Point(x_,z_)) or any(math.hypot(x_-p_[0],z_-p_[1])<1.1 for p_ in _sh): continue
+            _sh.append((x_,z_,_rg.uniform(.7,1.5)))
+    _bx,_bz=math.floor(min(p_[0] for p_ in _sh)),math.floor(min(p_[1] for p_ in _sh))
+    EXTRA.setdefault('yshrubs',[]).append([_bx,_bz,base64.b64encode(b''.join(struct.pack('<HHB',round((x_-_bx)*10),round((z_-_bz)*10),round(s_*10)) for x_,z_,s_ in _sh)).decode()]);print('고속도로 둑 관목',len(_sh))
 
 # ---------- 산: 길, 건물, 물을 피할 수 있는 만큼만 솟게 ----------
 hard=[L for L,r in roadg if r['k'] not in('path','track','steps','footway')]+bg+G['water']+G['farm']

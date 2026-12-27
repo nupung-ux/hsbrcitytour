@@ -257,7 +257,7 @@ function camera(dt){const s=Math.sin(C.yaw),c=Math.cos(C.yaw);
   if(view===1){cam.position.set(P.x,P.y+1.35,P.z);look.set(P.x-s*Math.cos(C.pitch),P.y+1.35-Math.sin(C.pitch),P.z-c*Math.cos(C.pitch));cam.lookAt(look);snap=false;return;}
   if(view===2){const p=Math.max(.35,C.pitch);cp.set(P.x+s*sky.h/Math.tan(p),P.y+sky.h,P.z+c*sky.h/Math.tan(p));cam.position.lerp(cp,snap?1:Math.min(1,dt*7));cam.lookAt(P.x,P.y+2,P.z);snap=false;return;}
   /* 뒤에서: 건물 벽을 뚫지 않게 거리를 줄이되, 갑자기 바짝 붙지 않게 천천히 당기고 너무 가까이는 가지 않는다. 땅에서 1m 아래로는 내려가지 않는다 */
-  const h=heroH*.8,pt=Math.max(-.04,C.pitch),cq=Math.cos(pt),sq=Math.sin(pt);let d=C.dist;for(let t=.8;t<C.dist;t+=.4){const b=W.inBuilding(P.x+s*cq*t,P.z+c*cq*t,.3);if(b&&P.y+h+sq*t<b.h+.5){d=Math.max(C.dist*.5,t-.5);break;}}
+  const h=heroH*.8,pt=Math.max(-.04,C.pitch),cq=Math.cos(pt),sq=Math.sin(pt);let d=C.dist;for(let t=.8;t<C.dist;t+=.4){const b=W.inBuilding(P.x+s*cq*t,P.z+c*cq*t,.3);if(b&&P.y+h+sq*t<b.h+.5){d=Math.max(C.dist*.5,t-.5);break;}const u=W.hwTop&&W.hwTop(P.x+s*cq*t,P.z+c*cq*t);if(u!==undefined&&P.y+h+sq*t<u){d=Math.max(C.dist*.35,t-.6);break;}}
   C.d+=(d-C.d)*(snap?1:Math.min(1,dt*(d<C.d?7:2.5)));const X=P.x+s*cq*C.d,Z=P.z+c*cq*C.d,cy0=Math.max(W.hillAt(X,Z)+1,P.y+h+sq*C.d);let cy=cy0;
   /* 38판(3차): 캐릭터가 다리 밑에 있으면 카메라도 다리 판 밑에 둔다(판을 뚫고 올라가지 않게) */
   if(W.spanAt){const sp=W.spanAt(P.x,P.z),sc=W.spanAt(X,Z),T0=W.SPC.T+.35;let cap=1e9;if(sp!==undefined&&P.y<sp-1.2)cap=sp-T0;if(sc!==undefined&&P.y<sc-1.2){cap=Math.min(cap,sc-T0);cy=Math.max(W.groundAt(X,Z)+1,P.y+h+sq*C.d);}if(cy>cap)cy=cap;}
