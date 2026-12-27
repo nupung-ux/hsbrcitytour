@@ -1255,6 +1255,7 @@ def _yard(q):
         EXTRA['yshrubs'].append([bx_,bz_,base64.b64encode(b''.join(struct.pack('<HHB',round((x-bx_)*10),round((z-bz_)*10),round(s*10)) for x,z,s in sh)).decode()])
     print('  단지 마당',q['id'],'길',round(NL.length) if NL is not None else 0,'m, 포장',round(C_.area),'풀밭',round(green.area),'나무',nt,'벚나무',nc,'관목',len(sh))
 _YCFG=_ov('yards.json').get('sites',[])
+for _q in _ov('yards.json').get('props',[]): SPORT.extend(_q.get('sport',[]));EXTRA['toys'].extend(_q.get('toys',[]))      # 40판: 구역 없이 물건만 세우는 자리(골대, 농구 골대, 담)
 for q in _YCFG: _yard(q)
 # 40판: 고속도로 흙둑 비탈의 관목(로드뷰: 비탈에 풀과 관목이 우거짐. 그루 수와 자리는 어림). bank_shrubs: [쪽(1 동쪽, -1 서쪽), 어디부터, 어디까지, 벽에서 가까운 거리, 먼 거리, 그루 수]
 for _f in OVR.get('flyovers',[]):
