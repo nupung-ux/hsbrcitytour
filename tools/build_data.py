@@ -801,7 +801,7 @@ for r in roads:
         if r['n']:
             if r['n'] not in nidx: nidx[r['n']]=len(names);names.append(r['n'])
             ni=nidx[r['n']]
-        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(2048 if (r['ov'] or {}).get('cross_only') else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0)|(32 if (r['ov'] or {}).get('sidewalk_color')=='brick' else 0)|(64 if (r['ov'] or {}).get('sidewalk_left_color')=='dark' else 0)|(128 if (r['ov'] or {}).get('sidewalk_right_color')=='dark' else 0)|(256 if (r['ov'] or {}).get('follow_ground') else 0)|(512 if (r['ov'] or {}).get('stones') else 0)|(1024 if (r['ov'] or {}).get('deck_ends') else 0)|{'ochre':4096,'bike2':8192,'bike1':12288}.get((r['ov'] or {}).get('look'),0),round(r['gap']*10)])      # 39.4판: 256 = 낮은 땅 바닥을 따라가는 길(roads.json 의 follow_ground)
+        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(2048 if (r['ov'] or {}).get('cross_only') else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0)|(32 if (r['ov'] or {}).get('sidewalk_color')=='brick' else 0)|(64 if (r['ov'] or {}).get('sidewalk_left_color')=='dark' else 0)|(128 if (r['ov'] or {}).get('sidewalk_right_color')=='dark' else 0)|(256 if (r['ov'] or {}).get('follow_ground') else 0)|(512 if (r['ov'] or {}).get('stones') else 0)|(1024 if (r['ov'] or {}).get('deck_ends') else 0)|{'ochre':4096,'bike2':8192,'bike1':12288,'yard':16384}.get((r['ov'] or {}).get('look'),0),round(r['gap']*10)])      # 39.4판: 256 = 낮은 땅 바닥을 따라가는 길(roads.json 의 follow_ground). 40판: 16384 = 바닥을 단지 마당(yards)이 그리는 길
 cgeo=[(L.buffer(r['w']/2,cap_style=2),r) for L,r in roadg if r['k'] in CAR]
 wgeo=[(L.buffer(r['w']/2+.3,cap_style=2),r) for L,r in roadg]
 WT=STRtree([g for g,_ in wgeo])
@@ -1092,7 +1092,7 @@ def _yard(q):
     from scipy.spatial import Voronoi
     _rot,_rect,_ln,_bx,_arc=_YDR
     import random as _r;R_=_r.Random(q['id']);Z=Polygon(q['zone']).buffer(0);YZONES.append(Z);_NOLAP.append(Z)
-    bs=[b['p'] for b in B if b['p'].intersects(Z)]+[Polygon(o_) for o_ in q.get('obst',[])];BU=unary_union(bs) if bs else Point(9e5,9e5).buffer(1);RDS=unary_union([g for g,_ in wgeo if g.intersects(Z)]+[Point(-9e5,0).buffer(1)])
+    bs=[b['p'] for b in B if b['p'].intersects(Z)]+[Polygon(o_) for o_ in q.get('obst',[])];BU=unary_union(bs) if bs else Point(9e5,9e5).buffer(1);RDS=unary_union([g for g,_r in wgeo if (_r['ov'] or {}).get('look')!='yard' and g.intersects(Z)]+[Point(-9e5,0).buffer(1)])
     # 산책길 그물
     net=[];ap=q.get('auto_path')
     if ap and bs:

@@ -728,7 +728,7 @@ function build(scene,ani,onStep){
         for(const e of[0,m-1]){disc('curb',r.p[e*2],r.p[e*2+1],h+c+.3,cu,.5);disc('sidec',r.p[e*2],r.p[e*2+1],h+c,cs,.5);}}
       /* 자전거길: 가로수 띠 바깥에 붉은 갈색 띠 */
       if(r.fl&1){const h2=r.w/2;if(!ml&&r.sl>=4)band('foot',r.p,-h2-3.4,-h2-1.8,cy,.5);if(!mr&&r.sr>=4)band('foot',r.p,h2+1.8,h2+3.4,cy,.5);}}
-    if(r.k<=4)ribbon('road',r.p,r.w,r.k===4?cb:ca,.4,true);else if(!r.deck&&r.fl&12288){lookPath(r);}else if(!r.deck){const col=r.k===6?cy:r.k===7?cp:cf,PD=D.pathDark;
+    if(r.k<=4)ribbon('road',r.p,r.w,r.k===4?cb:ca,.4,true);else if(r.fl&16384){/* 40판: 단지 마당(yards)이 바닥을 그리는 길 */}else if(!r.deck&&r.fl&12288){lookPath(r);}else if(!r.deck){const col=r.k===6?cy:r.k===7?cp:cf,PD=D.pathDark;
       /* 38판(4차, 선생님 말씀 '길들이 중간중간 다른 질감이 나옴'): 인도 바로 옆에 붙어 가는 보행길·자전거길은 그 인도와 같은 포장으로 그린다.
          전에는 인도(블록)와 그 옆의 길(다른 색·다른 무늬)이 겹쳤다 떨어졌다 하면서 한 길 안에서 질감이 바뀌어 보였다.
          길을 5m 토막으로 나누어 토막마다 정하고, 짧게(15m 안쪽) 끊긴 곳은 앞뒤와 같게 메운다. 구역(roads.json 의 path_looks) 안은 전처럼 짙은 회색 */
@@ -1071,7 +1071,9 @@ function building0(b,G){
     /* 긴 방향을 찾아 앞뒤에는 창문, 양 끝에는 민무늬 벽을 둔다 */
     let sx=0,sy=0;for(const e of edges){const t=2*Math.atan2(e[3]-e[1],e[2]-e[0]);sx+=e[4]*e[4]*Math.cos(t);sy+=e[4]*e[4]*Math.sin(t);}
     const ax=Math.atan2(sy,sx)/2,ux=Math.cos(ax),uz=Math.sin(ax);let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(let i=0;i<p.length;i+=2){const q=p[i]*ux+p[i+1]*uz,r=p[i+1]*ux-p[i]*uz;a0=Math.min(a0,q);a1=Math.max(a1,q);b0=Math.min(b0,r);b1=Math.max(b1,r);}
-    const slab=(a1-a0)>(b1-b0)*1.3,isWin=e=>slab&&Math.abs(e[5]*ux+e[6]*uz)>.75?e[4]>18:e[4]>(slab?2.4:5),ends=[];
+    /* 40판: ㄱ자·V자 동의 날개 끝(짧은 벽)은 창 없는 옆면으로 두고 동 번호를 붙인다(단지 꾸미기 표의 vends. 39판 로드뷰 조사 '옆 벽은 흰 큰 판, 꼭대기 가까이 짙은 숫자') */
+    const VE=new Set();if(sty&&sty.vends){let ar=0;for(let i=0;i<n;i++){const j=(i+1)%n;ar+=p[i*2]*p[j*2+1]-p[j*2]*p[i*2+1];}const cv=i=>{const a=(i+n-1)%n,j=(i+1)%n;return((p[i*2]-p[a*2])*(p[j*2+1]-p[i*2+1])-(p[i*2+1]-p[a*2+1])*(p[j*2]-p[i*2]))*ar>0;};for(const e of edges)if(e[7]>=0&&e[4]>7&&e[4]<16&&cv(e[7])&&cv((e[7]+1)%n))VE.add(e);}
+    const slab=(a1-a0)>(b1-b0)*1.3,isWin=e=>VE.has(e)?false:slab&&Math.abs(e[5]*ux+e[6]*uz)>.75?e[4]>18:e[4]>(slab?2.4:5),ends=[];
     const endc=sty&&sty.end?C(sty.end):w,split=sty&&sty.split&&h>fh*7?Math.max(2,Math.round(h*sty.split/fh))*fh:0,low=sty&&sty.low?C(sty.low):stw,
       foot=split&&sty.foot?Math.min(sty.foot*fh,split-fh):0,stf=mix(st,.24),ste=mix(st,.12);      /* 38판: foot = 맨 아래 몇 층을 아래층 색(base)으로 칠할지(로드뷰에서 본 짙은 회색 저층부) */
     /* 입체: 두 칸씩 앞으로 튀어나온 발코니 기둥(앞면은 창 그림, 옆과 위아래는 민무늬) */
@@ -1090,10 +1092,13 @@ function building0(b,G){
         /* 단지 꾸미기 표의 세로 띠 */
         if(sty&&sty.stripe){const bays=Math.max(1,Math.round(e[4]/4.2)),hw=(sty.stripeW||1)/2/e[4],o=.06,x=t=>e[0]+(e[2]-e[0])*t+e[5]*o,z=t=>e[1]+(e[3]-e[1])*t+e[6]*o;
           for(let k=bays>sty.stripe?sty.stripe:bays>1?1:9;k<bays;k+=sty.stripe){const o2=bays>=3&&k%3===1?BD:0,X=t=>x(t)+e[5]*o2,Z=t=>z(t)+e[6]*o2;PO(o).wall(X(k/bays-hw),Z(k/bays-hw),X(k/bays+hw),Z(k/bays+hw),split?split+fh:base,h,e[5],e[6],0,1,0,1,ac);}}
-        bayCols(e,mat,split?split+fh:base);}
+        bayCols(e,mat,split?split+fh:base);
+        /* 40판(숨마데시앙 조감도): 정해진 쪽 벽의 발코니 기둥 앞에만 두는 색 세로 띠(buildings.json 의 opts.bands [바깥 방향 x, z, 색]). 자리와 너비는 어림 */
+        for(const q of b.o&&b.o.bands||[]){const bays=Math.round(e[4]/4.2);if(e[5]*q[0]+e[6]*q[1]<.9||bays<5)continue;const cc=C(q[2]),o=.07+BD,k0=bays>8?3:0;
+          for(const d of[.14,.7,1.3,1.86]){const t0=(k0+d)/bays-.27/e[4],t1=t0+.54/e[4],X=t=>e[0]+(e[2]-e[0])*t+e[5]*o,Z=t=>e[1]+(e[3]-e[1])*t+e[6]*o;PO(.07).wall(X(t0),Z(t0),X(t1),Z(t1),base,h-fh,e[5],e[6],0,1,0,1,cc);}}}
       else if(split){if(foot)P.wall(e[0],e[1],e[2],e[3],0,foot,e[5],e[6],0,1,0,1,ste);P.wall(e[0],e[1],e[2],e[3],foot,split,e[5],e[6],0,1,0,1,low);P.wall(e[0],e[1],e[2],e[3],split,split+fh,e[5],e[6],0,1,0,1,st);P.wall(e[0],e[1],e[2],e[3],split+fh,h,e[5],e[6],0,1,0,1,endc);if(e[4]>5){ends.push(e);best=e;}}
       else{P.wall(e[0],e[1],e[2],e[3],0,base,e[5],e[6],0,1,0,1,st);P.wall(e[0],e[1],e[2],e[3],base,h,e[5],e[6],0,1,0,1,endc);
-        if(e[4]>5){const a=.34,q=.05,x=t=>e[0]+(e[2]-e[0])*t+e[5]*q,z=t=>e[1]+(e[3]-e[1])*t+e[6]*q;PO(q).wall(x(a),z(a),x(1-a),z(1-a),base,h-2,e[5],e[6],0,1,0,1,ac);ends.push(e);best=e;}}}
+        if(e[4]>5){const a=.34,q=.05,x=t=>e[0]+(e[2]-e[0])*t+e[5]*q,z=t=>e[1]+(e[3]-e[1])*t+e[6]*q;if(!(sty&&sty.vends))PO(q).wall(x(a),z(a),x(1-a),z(1-a),base,h-2,e[5],e[6],0,1,0,1,ac);ends.push(e);best=e;}}}
     /* 39.1판(선생님이 주신 로드뷰 화면): 탑 모양 동의 모서리에 층마다 엇갈려 튀어나온 흰 발코니 상자(cornerBox). 어느 모서리인지와 크기는 어림 */
     if(sty&&sty.cornerBox){const cb=C(sty.cornerBox),vs=[];for(let i=0;i<n;i++){const j=(i+1)%n,k=(i+n-1)%n;if(Math.hypot(p[i*2]-p[k*2],p[i*2+1]-p[k*2+1])<4||Math.hypot(p[j*2]-p[i*2],p[j*2+1]-p[i*2+1])<4)continue;const dx=p[i*2]-cx,dz=p[i*2+1]-cz;vs.push([Math.hypot(dx,dz),p[i*2],p[i*2+1],dx,dz]);}
       vs.sort((a,b)=>b[0]-a[0]);vs.slice(0,4).forEach((v,ci)=>{const l=v[0]||1,bx=v[1]+v[3]/l*.5,bz=v[2]+v[4]/l*.5;for(let y=fh*3+(ci%2)*fh;y<h-fh*2;y+=fh*2)P.box(bx,y,bz,3.3,fh*.92,3.3,cb,-ax);});}
@@ -1104,8 +1109,13 @@ function building0(b,G){
         for(const s2 of[-2.2,2.2])P.box(mx2+dx*s2+e[5]*2,0,mz2+dz*s2+e[6]*2,.3,2.75,.3,gy,yw);b.ent=[mx2,mz2,e[5],e[6],e[7]];}}
     /* 옆면이 없는 탑 모양 아파트는 가장 넓은 면에 동 번호를 붙인다 */
     if(no&&h>15){const list=best?ends.sort((a,b)=>b[4]-a[4]).slice(0,2):[edges.reduce((a,e)=>e[4]>a[4]?e:a)];
-      for(const e of list){const s=split?Math.min(2,e[4]*.9/no.length):Math.min(4.6,e[4]*.9/no.length),L=s*no.length*.8,y=split?split+.25:h-fh*4-s,dg=g('digit'),col=best?[255,255,255]:ac;for(let i=0;i<no.length;i++){const t0=.5+(i*s*.8-L/2)/e[4],t1=t0+s*.8/e[4],d=+no[i],o=.12,x=t=>e[0]+(e[2]-e[0])*t+e[5]*o,z=t=>e[1]+(e[3]-e[1])*t+e[6]*o;dg.wall(x(t0),z(t0),x(t1),z(t1),y,y+s*1.25,e[5],e[6],(d+.08)/10,(d+.92)/10,0,1,col);}}}
+      for(const e of list){const s=split?Math.min(2,e[4]*.9/no.length):Math.min(4.6,e[4]*.9/no.length),L=s*no.length*.8,y=split?split+.25:h-fh*4-s,dg=g('digit'),col=sty&&sty.vends?C('#4b4e53'):best?[255,255,255]:ac;for(let i=0;i<no.length;i++){const t0=.5+(i*s*.8-L/2)/e[4],t1=t0+s*.8/e[4],d=+no[i],o=.12,x=t=>e[0]+(e[2]-e[0])*t+e[5]*o,z=t=>e[1]+(e[3]-e[1])*t+e[6]*o;dg.wall(x(t0),z(t0),x(t1),z(t1),y,y+s*1.25,e[5],e[6],(d+.08)/10,(d+.92)/10,0,1,col);}}}
     roof=C(sty&&sty.roofC||'#b7b6b0');if(sty&&sty.roof==='solar'){const q=b.b,mx2=(q[0]+q[2])/2,mz2=(q[1]+q[3])/2;g('solar').flat(b.g.map(r=>r.map((v,i)=>(i%2?mz2:mx2)+(v-(i%2?mz2:mx2))*(sty.solarK||.72))),h+.12,[255,255,255],.5);}
+    /* 40판(숨마데시앙 조감도): 한쪽 날개 옥상의 태양광 판과 그 둘레의 흰 뼈대(단지 꾸미기 표의 wing [바깥 방향 x, z]). 크기와 자리는 어림 */
+    if(sty&&sty.wing)for(const e of edges){if(e[4]<18||e[5]*sty.wing[0]+e[6]*sty.wing[1]<.9)continue;const L=e[4],dx=(e[2]-e[0])/L,dz=(e[3]-e[1])/L,yw=-Math.atan2(dz,dx),fc=C('#efeeea'),AT=(s,d)=>[e[0]+dx*s-e[5]*d,e[1]+dz*s-e[6]*d],nw=dz*1<0?1:0,s0=nw?L*.46:1.2,s1=nw?L-1.2:L*.54,c4=[AT(s0,1.2),AT(s1,1.2),AT(s1,6.4),AT(s0,6.4)];
+      g('solar').flat([c4.flat()],h+.14,[255,255,255],.5);
+      const n2=Math.max(2,Math.round((s1-s0)/4.5));for(let i=0;i<=n2;i++){const s=s0+(s1-s0)*i/n2;for(const d of[.9,6.8]){const q=AT(s,d);P.box(q[0],h,q[1],.2,2.9,.2,fc,yw);}const m=AT(s,3.85);P.box(m[0],h+2.9,m[1],.2,.2,6.1,fc,yw);}
+      for(const d of[.9,6.8]){const m=AT((s0+s1)/2,d);P.box(m[0],h+2.9,m[1],s1-s0+.2,.2,.2,fc,yw);}}
     /* 옥상: 둘레 난간 벽, 기계실과 계단실, 물탱크 */
     /* 38판(4차): 바깥 난간 벽은 여기서 한 번만 그린다. 전에는 아래 '옥상과 난간'에서도 같은 자리에 다른 색(강조색)으로 한 장을 더 그려, 두 장이 겹쳐 건물 위쪽이 깜박였다 */
     par=true;for(const e of edges){P.wall(e[0],e[1],e[2],e[3],h,h+1.15,e[5],e[6],0,1,0,1,ac);P.wall(e[2]-e[5]*.25,e[3]-e[6]*.25,e[0]-e[5]*.25,e[1]-e[6]*.25,h,h+1.15,-e[5],-e[6],0,1,0,1,sd);}
