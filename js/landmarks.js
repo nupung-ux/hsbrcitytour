@@ -498,6 +498,35 @@ function hall(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!F)re
 /* 39.4판(선생님이 주신 하늘 사진 화면: 테니스장 옆의 작은 건물 둘): 베이지 벽의 낮은 집, 조금 튀어나온 납작 지붕. 쓰임새는 확인하지 못함 */
 function hut(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h;
   F.box(0,L,0,Dp,0,H-.3,C('#d8cdb8'));F.box(-.45,L+.45,-.45,Dp+.45,H-.3,H,C('#8b9096'));F.box(L*.2,L*.2+1,-.05,0,0,2.1,C('#5a646c'));F.glass('S',L*.5,L*.5+2,0,1,2.1,1,1.1);return true;}
+/* 39.5판: 동탄목동이음터(선생님이 주신 건물 사진과 로드뷰 화면을 눈으로만 보고 만든 것).
+   a = 큰길(서쪽) 앞면을 따라 북쪽에서 남쪽으로, d = 동쪽 안으로. 북쪽 18m 는 깊이 전체(약 31m), 나머지는 약 21m.
+   본 것: 큰길 면의 유리벽·엇갈린 좁은 창·맨 위 띠와 이름, 북쪽 면의 액자 같은 큰 유리·왼쪽 짙은 판·이름, 옥상의 갈색 덩어리, 초등학교와 잇는 다리. 동쪽·남쪽 면과 치수는 어림 */
+function ieumteo(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front);if(!F)return false;const C=A.C,L=F.L,D=F.Dp,Ds=Math.min(21,D),Ln=18.4,H=b.h,wh=C('#d3d6d8'),pn=C('#dfe1e2'),dk=C('#767b82'),mid=C('#a4a9ae'),ft=C('#5c6167'),tint=[150,196,206],fr=C('#e9ebec'),T=H-2.9;
+  F.box(0,L,0,Ds,0,H-.4,wh);F.box(0,Ln,Ds-.2,D-1,0,H-.4,mid);F.box(0,L,.2,Ds,H-.4,H-.1,C('#e4e6e6'));F.box(.2,Ln,Ds-.2,D-1.2,H-.4,H-.1,C('#eceeee'));
+  /* 맨 위 판 띠와 옥상 턱 */
+  F.box(-.5,L+.1,-.35,.25,T,H+.7,pn);F.box(L-.25,L+.1,0,Ds,T,H+.7,pn);F.box(Ln,L,Ds-.25,Ds+.1,H-.4,H+.5,mid);F.box(-.1,Ln,D-1.3,D-.9,H-.4,H+.5,mid);
+  /* 큰길 면: 북쪽 유리벽 */
+  F.glass('S',2.2,25,0,6.4,T,1.55,1.5,tint);for(let a=2.2;a<=25.01;a+=4.56)F.box(a-.07,a+.07,-.16,0,6.4,T,fr);for(const y of[6.4,9.8,13.6])F.box(2.2,25,-.14,0,y-.12,y+.12,fr);F.box(0,2.2,-.2,0,0,T,pn);
+  /* 좁고 긴 창과 짙은 판이 층마다 엇갈린 벽 */
+  const fl=[[6.6,9.2],[10.4,13],[14.2,T-.5]];for(let j=0;j<3;j++){const[y0,y1]=fl[j];F.box(25,L,-.1,0,y1+.3,y1+.46,mid);for(let i=0,a=26.4+(j%2)*1.7;a<L-2.6;i++,a+=3.5){const s=(i+j)%3;F.win('S',a,a+.85,0,y0,y1,fr,.12);if(s===0)F.slab('S',a+.95,a+1.9,0,y0,y1,.09,dk);else if(s===1)F.win('S',a+1.05,a+1.9,0,y0,y1,fr,.12);else F.slab('S',a-1,a-.12,0,y0,y1,.09,dk);}}
+  /* 아래층: 짙은 받침 벽과 낮은 창 */
+  F.slab('S',2.2,L,0,0,5.6,.12,ft);for(let a=4;a<L-4;a+=5.2)F.glass('S',a,a+3.6,-.12,1.1,4.3,1.2,3.2,[170,195,205]);F.box(2.2,L,-.24,0,5.4,5.75,pn);
+  /* 북쪽 면: 왼쪽(동쪽)의 짙은 판과 모퉁이 유리, 오른쪽의 액자 */
+  const Dn=D-1,fe=Dn-7.4;F.box(-.12,0,fe,Dn,4.4,H+.5,dk);F.glass('W',Dn-3,Dn-.1,-.12,6,T-1,1,1.25,tint);F.glass('N',.2,3,Dn,6,T-1,1,1.25,tint);
+  F.box(-.9,0,-.35,fe,T-.3,H+.7,pn);F.box(-.9,0,-.35,8.2,4.6,T,pn);F.box(-.9,0,fe-1.6,fe,4.6,T,pn);F.box(-.9,0,8.2,fe-1.6,4.6,5.8,pn);
+  F.glass('W',8.2,fe-1.6,-.1,5.8,T-.3,1.25,1.3,tint);for(let d=8.2;d<=fe-1.5;d+=(fe-9.8)/4)F.box(-.2,-.05,d-.05,d+.05,5.8,T-.3,mid);
+  /* 북쪽 아래: 움푹 들어간 들머리와 기둥 */
+  F.box(-.1,0,0,Dn,0,4.6,ft);F.glass('W',9,fe-2,-.1,.1,3.7,1.4,3.6,[175,200,208]);for(const d of[.5,8,fe-1,Dn-.5])F.box(-.85,-.25,d-.3,d+.3,0,4.6,C('#d8d3c6'));F.box(-2.4,-.1,9.4,fe-2.4,3.8,4.05,C('#8e949a'));
+  /* 동쪽과 남쪽 면(사진 없음, 어림) */
+  F.rows('N',Ln+1.5,L-1.5,Ds,[[1.2,3.8],[6.4,8.8],[10.4,12.8],[14.4,16.8]],4.4,2.4,fr);F.rows('N',4,Ln-1.5,Dn,[[1.2,3.8],[6.4,8.8]],4.4,2.4,fr);F.rows('E',1.5,Ds-1.5,L,[[1.2,3.8],[6.4,8.8],[10.4,12.8],[14.4,16.8]],4.4,2.4,fr);
+  /* 옥상의 갈색 덩어리와 설비 */
+  F.box(Ln+4,Ln+17,5,15,H-.1,H+3,C('#7a5138'));F.box(Ln+3.7,Ln+17.3,4.7,15.3,H+3,H+3.25,C('#5f3f2c'));F.box(Ln+22,Ln+27,7,12,H-.1,H+1.6,C('#9aa0a5'));
+  /* 이름: 큰길 면 북쪽 위, 북쪽 면 오른쪽 위 */
+  F.text('동탄목동이음터','S',7.6,-.35,H-1.05,11,1.5,'#3b4148','#dfe1e2');F.text('동탄목동이음터','W',5,-.9,H-1.05,8.6,1.2,'#3b4148','#dfe1e2');
+  /* 초등학교와 잇는 다리(밑으로 지나갈 수 있다) */
+  if(o.bridge){const[p,q]=o.bridge,l=Math.hypot(q[0]-p[0],q[1]-p[1]),y=-Math.atan2(q[1]-p[1],q[0]-p[0]),mx=(p[0]+q[0])/2,mz=(p[1]+q[1])/2,P=F.P;P.box(mx,4.6,mz,l,.5,4.6,pn,y);P.box(mx,8,mz,l,.5,4.6,pn,y);P.box(mx,5.1,mz,l,2.9,4,C('#7f9fb0'),y);
+    for(let i=0;i<=5;i++){const t=i/5;P.box(p[0]+(q[0]-p[0])*t,5.1,p[1]+(q[1]-p[1])*t,.22,2.9,4.3,fr,y);}P.box(mx,0,mz,.7,4.6,.7,C('#c9ccce'),y);}
+  return true;}
 /* ---------- 39.5판: 목동 네거리 둘레의 큰 상가 빌딩 아홉 채(위층 벽면) ----------
    선생님이 주신 건물 사진과 로드뷰 화면(눈으로만 보고 저장소에 넣지 않음), 말씀("다이소 왼쪽 빌딩 모습도 좀 수정해줘." "여기 두 빌딩도 수정해주고" "우성스타시티 AB 건물도 수정해줘" "여기 상가도 수정" "여기 건물도 수정" 두 번).
    본 것: 아홉 채 모두 7층. 층마다 색이 다른 긴 간판 판이 유리 띠 위에 붙어 있다.
@@ -606,5 +635,5 @@ function lettersign(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if
       for(let i=0;i<n;i++){const m=pt(i,0),e=pt(i+1,0),f=pt(i+1,t),g=pt(i,t),h=(i+.5)/n*Math.PI*2,nx=Math.cos(h),ny=Math.sin(h);quad([[...m,d0],[...e,d0],[...f,d0],[...g,d0]],[-dx[0],0,-dx[1]],wh);quad([[...m,d1],[...e,d1],[...f,d1],[...g,d1]],[dx[0],0,dx[1]],wh);quad([[...m,d0],[...e,d0],[...e,d1],[...m,d1]],[ax[0]*nx,ny,ax[1]*nx],wh);quad([[...g,d0],[...f,d0],[...f,d1],[...g,d1]],[-ax[0]*nx,-ny,-ax[1]*nx],sd);}}
     a+=(w+gap)*u;}
   return true;}
-return{mall,greenroof,lettersign,terrace,ugpark,civic,fire,post,police,podium,emart,slatbox,brick3,lowgrey,signtower,whitebox,roundfin,toilet,hall,hut,ground,fronts};
+return{mall,ieumteo,greenroof,lettersign,terrace,ugpark,civic,fire,post,police,podium,emart,slatbox,brick3,lowgrey,signtower,whitebox,roundfin,toilet,hall,hut,ground,fronts};
 })();

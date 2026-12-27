@@ -27,7 +27,9 @@ function mk(k){const{g,x,z,yaw,at,C}=k,L=(u,y,v)=>{const q=at(u,v);return[q[0],y
   /* 난간 달린 다리나 비탈길: 바닥 널, 양쪽 살과 손잡이 */
   const walk=(u0,y0,v0,u1,y1,v1,w,fc,rc,hc)=>{const du=u1-u0,dv=v1-v0,l=Math.hypot(du,dv)||1,nu=-dv/l,nv=du/l;lb(u0,y0,v0,u1,y1,v1,w,fc,.1);
     for(const sd of[-1,1]){const o=sd*w/2;lb(u0+nu*o,y0+.95,v0+nv*o,u1+nu*o,y1+.95,v1+nv*o,.07,hc||rc);const n=Math.max(2,Math.round(l/.6));for(let i=0;i<=n;i++){const f=i/n;post(u0+du*f+nu*o,v0+dv*f+nv*o,.92,.035,rc,y0+(y1-y0)*f);}}};
-  return Object.assign({},k,{L,quad,beam,lb,post,bx,ball,tube,walk});}
+  /* 세모 천: 세상 자리 세 점(양쪽에서 보인다) */
+  const sail=(P,col)=>{for(const f of[1,-1]){const i0=g.v(P[0][0],P[0][1],P[0][2],0,f,0,0,0,col);g.v(P[1][0],P[1][1],P[1][2],0,f,0,0,0,col);g.v(P[2][0],P[2][1],P[2][2],0,f,0,0,0,col);const cy=(P[1][2]-P[0][2])*(P[2][0]-P[0][0])-(P[1][0]-P[0][0])*(P[2][2]-P[0][2]);if(cy*f>0)g.i.push(i0,i0+1,i0+2);else g.i.push(i0,i0+2,i0+1);}};
+  return Object.assign({},k,{L,quad,beam,lb,post,bx,ball,tube,walk,sail});}
 
 const SET={};
 /* ───────── 숲놀이터 ───────── */
@@ -231,6 +233,18 @@ SET[71]=o=>{const{g,C,post,bx,hillAt,x,z}=o,bl=C('#2f6fb8'),po=C('#d9dcdf');g.ba
   bx(0,2.6,0,4.3,.08,4.3,bl);bx(0,2.68,0,2.6,.18,2.6,bl);bx(0,0,0,1.6,.45,.7,C('#c9c6bd'));g.base=null;};
 /* 72: 마당 안의 낮고 긴 돌 걸상 */
 SET[72]=o=>{const{g,C,bx,hillAt,x,z}=o;g.base=hillAt(x,z);bx(0,0,0,3.2,.42,1.1,C('#bdb9ae'));bx(0,.42,0,3.3,.06,1.2,C('#d2cec4'));g.base=null;};
+/* 73~76: 39.5판 동탄목동공원(선생님이 주신 하늘 사진·지도 화면, 눈으로만 봄). 위에서 본 지붕의 자리와 색만 보았고 높이·기둥·속 모습은 어림 */
+/* 73: 하늘색 큰 지붕(가운데가 조금 높다)과 기둥 여섯, 긴 걸상 */
+SET[73]=o=>{const{g,C,post,bx,hillAt,x,z}=o,rf=C('#a9c3d6'),r2=C('#bcd2e0'),po=C('#e6e8ea'),wd=C('#a07a55');g.base=hillAt(x,z);for(const u of[-6,0,6])for(const v of[-3.8,3.8])post(u,v,3.5,.13,po);
+  bx(0,3.5,0,14,.28,9.4,rf);bx(0,3.78,0,13.4,.24,5.4,r2);bx(0,4.02,0,13,.2,1.6,rf);for(const u of[-4,0,4])bx(u,.02,0,2.6,.42,.6,wd);g.base=null;};
+/* 74: 길가의 희고 긴 띠 지붕(기둥 여럿) */
+SET[74]=o=>{const{g,C,post,bx,hillAt,at,x,z}=o,wh=C('#eceeed'),po=C('#d2d5d8');g.base=hillAt(x,z);for(let i=0;i<6;i++){const u=-13+i*5.2;post(u,.6,3.1,.09,po);}bx(0,3.1,0,29,.2,2.2,wh);bx(0,2.95,.95,29,.16,.14,po);g.base=null;};
+/* 75: 놀이터 옆의 세모 그늘막 셋(빨강, 흰색, 남색) */
+SET[75]=o=>{const{g,C,post,hillAt,at,x,z}=o,po=C('#cfd3d6'),cl=[C('#c8473c'),C('#eef0ee'),C('#2b4a68'),C('#d86a5c')];g.base=hillAt(x,z);
+  [[-4.2,.6,0],[0,-.6,.5],[3.8,-2.2,1],[4.4,1.5,1.5]].forEach(([u0,v0,rot],i)=>{const q=[0,1,2].map(k=>{const a=rot+k*2.094;return[u0+Math.cos(a)*2.3,v0+Math.sin(a)*2.3,2.6+(k===0?.9:0)];});for(const[u,v,h]of q)post(u,v,h+.1,.055,po);
+    const w=q.map(([u,v,h])=>{const p=at(u,v);return[p[0],h,p[1]];});o.sail(w,cl[i]);});g.base=null;};
+/* 76: 물길가의 작은 빨간 지붕 쉼터 */
+SET[76]=o=>{const{g,C,post,bx,hillAt,x,z}=o,rd=C('#c23a2e'),po=C('#d9dcdf');g.base=hillAt(x,z);for(const u of[-2.1,2.1])for(const v of[-1.2,1.2])post(u,v,2.5,.07,po);bx(0,2.5,0,5,.2,3.2,rd);bx(0,2.7,0,3.4,.18,1.8,rd);bx(0,.02,0,3.4,.42,.55,C('#a07a55'));g.base=null;};
 /* 48: 언덕을 오르는 나무 널 길과 양옆 통나무(땅 모양을 따라 붙는다) */
 SET[48]=o=>{const{g,C,at,hillAt}=o,pl=C('#6a5446'),lg=C('#c98a4a');
   for(let i=0;i<10;i++){const q=at(-2.2+i*.49,0);g.base=hillAt(q[0],q[1])+.03;o.bx(-2.2+i*.49,0,0,.45,.08,1.7,pl);}
