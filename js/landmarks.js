@@ -48,7 +48,7 @@ function frontFrame(b,G,A,pref){const p=b.g[0],n=p.length/2;let best=null,mx=0;f
     if(!best||dm<best.dm)best={dm,nx,nz};}
   if(!best)return null;const ux=best.nz,uz=-best.nx;/* 앞면 방향: 바깥 법선이 오른쪽에 오도록 (-uz,ux)=(nx,nz) */
   let a0=1e9,a1=-1e9,f0=-1e9,f1=1e9;for(let i=0;i<n;i++){const pa=p[i*2]*ux+p[i*2+1]*uz,pf=p[i*2]*best.nx+p[i*2+1]*best.nz;a0=Math.min(a0,pa);a1=Math.max(a1,pa);f0=Math.max(f0,pf);f1=Math.min(f1,pf);}
-  const ox=ux*a0+best.nx*f0,oz=uz*a0+best.nz*f0,F=frame(b,G,A,ox,oz,ux,uz);F.L=a1-a0;F.Dp=f0-f1;fronts[b.lm]={x:ox+ux*F.L/2,z:oz+uz*F.L/2,nx:best.nx,nz:best.nz,ux,uz,L:F.L};return F;}
+  const ox=ux*a0+best.nx*f0,oz=uz*a0+best.nz*f0,F=frame(b,G,A,ox,oz,ux,uz);F.L=a1-a0;F.Dp=f0-f1;fronts[b.lm]=b.front={x:ox+ux*F.L/2,z:oz+uz*F.L/2,nx:best.nx,nz:best.nz,ux,uz,L:F.L};return F;}      /* 40판: 같은 모양의 건물이 여럿이라 앞면은 건물마다(b.front) 따로 적는다 */
 
 /* 39판: (x,z)에서 (nx,nz) 쪽으로 가다가 처음 만나는 찻길 인도의 바깥 가장자리까지의 거리. 없으면 0 */
 function reach(A,x0,z0,nx,nz,max){for(let t=2;t<max;t+=.5){const x=x0+nx*t,z=z0+nz*t;for(const r of A.roads){if(r.k>3||x<r.b[0]-12||x>r.b[2]+12||z<r.b[1]-12||z>r.b[3]+12)continue;const m=r.w/2+Math.max(r.sl||0,r.sr||0)-.2;for(let k=0;k+3<r.p.length;k+=2)if(A.segD(x,z,r.p[k],r.p[k+1],r.p[k+2],r.p[k+3])[0]<m)return t;}}return 0;}
@@ -467,7 +467,7 @@ function ugpark(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!F)
 function annex(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h,fl=o.floors||1,fh=(H-.7)/fl,w=C(o.wall||'#d8d4cb'),ac=C(o.acc||'#8a8d90'),dk=C('#2f3439'),rf=C(o.roof==='brown'?'#8a6a55':o.roof==='dark'?'#44474c':'#b9b8b3'),g1=C('#93b93f'),g2=C('#7fa636'),wh=C('#e9e6df');
   F.box(0,L,0,Dp,0,H-.35,w);F.box(-.3,L+.3,-.6,Dp+.3,H-.45,H,wh);F.slab('S',0,L,0,0,.3,.06,C('#8b8a86'));
   const n=Math.max(2,Math.round(L/4.4)),u=L/n,door=Math.floor(n/2);
-  for(let k=0;k<fl;k++)for(let i=0;i<n;i++){const a0=i*u+.45,a1=(i+1)*u-.45,y0=k*fh+(k?.9:.35),y1=(k+1)*fh-.45;if(k===0&&i===door){F.box(a0-.1,a1+.1,-.1,0,0,2.75,dk);for(let q=0;q<2;q++)F.glass('S',a0+q*(a1-a0)/2+.05,a0+(q+1)*(a1-a0)/2-.05,-.1,.06,2.6,1.1,2.5,[205,222,232]);F.box(a0-.6,a1+.6,-1.7,0,2.8,2.98,ac);continue;}
+  for(let k=0;k<fl;k++)for(let i=0;i<n;i++){const a0=i*u+.45,a1=(i+1)*u-.45,y0=k*fh+(k?.9:.35),y1=(k+1)*fh-.45;if(k===0&&i===door){stoop(F,A,b,(a0+a1)/2,(a1-a0)/2,C('#b5b2aa'));F.box(a0-.1,a1+.1,-.1,0,0,2.75,dk);for(let q=0;q<2;q++)F.glass('S',a0+q*(a1-a0)/2+.05,a0+(q+1)*(a1-a0)/2-.05,-.1,.06,2.6,1.1,2.5,[205,222,232]);F.box(a0-.6,a1+.6,-1.7,0,2.8,2.98,ac);continue;}
     if((i+k)%4===3&&n>3){F.slab('S',a0-.3,a1+.3,0,k*fh+.3,(k+1)*fh-.2,.1,ac);continue;}F.slab('S',a0-.1,a1+.1,0,y0-.1,y1+.1,.05,dk);F.quad('glassw','S',a0,a1,-.08,y0,y1,[176,198,210],Math.max(2,Math.round((a1-a0)/1.3)),1);}
   const m=Math.max(1,Math.round(Dp/5));for(const sd of['W','E'])for(let k=0;k<fl;k++)for(let i=0;i<m;i++){const c=(i+.5)*Dp/m;F.win(sd,c-1.1,c+1.1,sd==='W'?0:L,k*fh+1,(k+1)*fh-.6,dk,.08);}
   for(let k=0;k<fl;k++)for(let i=0;i<n;i++){const c=(i+.5)*u;F.win('N',c-1,c+1,Dp,k*fh+1,(k+1)*fh-.6,dk,.08);}
@@ -487,14 +487,17 @@ function rampcover(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(
    본 것: 3층. 1층은 짙은 벽돌(짙은 회색 또는 붉은 갈색)에 큰 유리문과 현관, 그 위 짙은 차양. 2층은 밝은 크림색 벽에 짙은 틀의 가로 창, 창 사이에 붉은 갈색(또는 노랑) 판.
    3층은 뒤로 물러나 앞이 테라스(짙은 난간)이고 집 사이에 벽이 서 있다. 지붕은 짙은 남색에 태양광 판. 집마다 포인트 색이 조금씩 다르다.
    어림: 한 집의 너비(줄 길이를 7.2m 로 나눔), 층 높이, 테라스 깊이, 테라스가 보는 쪽(비탈 아래인 남쪽으로 봄), 뒷면 창. 지붕은 평평하게 했다(실제는 한쪽으로 기운 지붕) */
+/* 40판: 비탈에 선 건물의 문 앞 디딤 계단. 문 바닥이 앞 땅보다 0.22~1.3m 높으면 그만큼 단을 놓는다(지형 검사에서 '출입구가 땅에서 뜸'으로 나온 자리: 벽 밑단은 땅까지 닿는데 문만 단 위에 떠 있었다).
+   1.3m 보다 높으면 비탈 쪽 면이라 문을 두지 않는다(false). 땅이 맞으면 아무것도 놓지 않는다 */
+function stoop(F,A,b,a,hw,col){const y0=b.y0!==undefined?b.y0:F.base,w=F.W(a,-1.1),h=y0-A.hillAt(w[0],w[1]);if(h>1.3)return false;if(h<.22)return true;const n=Math.max(1,Math.round(h/.17)),st=h/n;F.box(a-hw,a+hw,-.75,0,-h-.3,-.02,col);for(let i=1;i<n;i++)F.box(a-hw,a+hw,-.75-i*.3,-.75-(i-1)*.3,-h-.35,-i*st,col);return true;}
 function terrace(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[.15,1]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h,f1=3.1,f2=6.1,f3=Math.max(8.6,H-.4),tv=o.tv||0;
-  const BR=['#5f5b57','#6d3f33','#55514d','#7a4a3a'],PR=['#6d3f33','#55585c','#7a3b2e','#4c4f54'],AC=['#a5553c','#c9a53a','#a5553c','#8a8d90','#9c4f36','#c2a03a'],cr=C(['#ebe6d9','#e6e2d8','#efe9da'][tv%3]),dk=C('#2f3338'),br=C(BR[tv%4]),pr=C(PR[(tv>>2)%4]);
+  const BR=['#5f5b57','#6d3f33','#55514d','#7a4a3a'],PR=['#6d3f33','#55585c','#7a3b2e','#4c4f54'],AC=['#a5553c','#c9a53a','#a5553c','#8a8d90','#9c4f36','#c2a03a'],cr=C(['#ebe6d9','#e6e2d8','#efe9da'][tv%3]),dk=C('#2f3338'),sp=C('#b5b2aa'),br=C(BR[tv%4]),pr=C(PR[(tv>>2)%4]);
   const n=Math.max(1,Math.round(L/7.2)),uw=L/n,sb=Math.min(Dp*.38,4.2);
   F.box(0,L,0,Dp,0,f1,br);F.box(0,L,0,Dp,f1,f2,cr);F.box(0,L,sb,Dp,f2,f3,cr);F.box(-.3,L+.3,sb-.5,Dp+.3,f3,f3+.22,C('#2c3340'));F.box(.6,L-.6,sb+.5,Dp-.9,f3+.22,f3+.3,C('#17233c'));F.box(0,L,0,.12,f2,f2+.14,dk);F.box(0,L,0,.06,f2+.98,f2+1.05,dk);F.box(0,L,0,.05,f2+.52,f2+.57,dk);F.box(L-.25,L+.06,-.15,sb+.3,0,f3,pr);
   for(let i=0;i<n;i++){const a=i*uw,ac=C(AC[(tv+i)%6]),w0=a+1.25,w1=a+uw-.7,m=(w0+w1)/2,pw=Math.min(1.5,(w1-w0)*.3);
     F.box(i?a:-.06,a+.55,-.15,sb+.3,0,f3,pr);      /* 줄의 양 끝 벽은 옆벽보다 6cm 나오게(같은 면에 겹치면 깜박인다) */
     F.glass('S',w0,w1,0,f1+.95,f1+2.2,(w1-w0)/2,1.25,[120,140,160]);F.slab('S',m-pw/2,m+pw/2,0,f1+.95,f1+2.2,.07,ac);F.slab('S',w0-.1,w1+.1,0,f1+2.2,f1+2.32,.16,dk);F.slab('S',w0-.1,w1+.1,0,f1+.83,f1+.95,.2,dk);
-    F.glass('S',a+uw*.46,a+uw-.6,0,.2,2.5,1.4,2.3,[70,80,92]);F.slab('S',a+1,a+2,0,0,2.25,.05,dk);F.slab('S',a+.7,a+uw-.35,0,2.68,2.82,.75,dk);
+    F.glass('S',a+uw*.46,a+uw-.6,0,.2,2.5,1.4,2.3,[70,80,92]);if(stoop(F,A,b,a+1.5,.8,sp))F.slab('S',a+1,a+2,0,0,2.25,.05,dk);F.slab('S',a+.7,a+uw-.35,0,2.68,2.82,.75,dk);
     F.glass('S',a+1.5,a+uw-1.1,sb,f2+.15,f2+2.2,1.3,2.05,[95,112,132]);
     for(const y of[f1+.95,f2+.9])F.glass('N',a+uw*.25,a+uw*.75,Dp,y,y+1.25,1.2,1.25,[120,140,160]);}
   return true;}
