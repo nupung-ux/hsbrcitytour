@@ -198,10 +198,11 @@ function createSchoolAvatar(THREE, id, opts) {
   }
   if (id === "bunny") coat(cream, 0, .427, -.183, .093, .09, .10);
 
-  // 가벼운 모델(친구, 선생님 NPC용): 몸통, 팔 둘, 다리 둘을 각각 한 덩어리로 굽는다
+  // 몸통, 팔 둘, 다리 둘을 각각 한 덩어리로 굽는다. 모양·색·재질은 그대로이고 그리는 횟수만 59번에서 6번으로 준다(40판: 주인공에게도 쓴다)
   const baked = [];
-  if (lite) {
-    const liteMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  {
+    const liteMat = lite ? new THREE.MeshLambertMaterial({ vertexColors: true })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94 });
     materials.set("lite", liteMat);
     const stop = new Set([...arms, ...legs]);
     const bake = (group) => {
