@@ -13,6 +13,15 @@ const wl=D.wl.map(w=>({w:w[0]/10,p:dec(w[1])}));
 const STYLES=(D.aptOv||[]).concat(window.COMPLEX_STYLES||[]),ROOFSIGNS=[];
 const blds=D.blds.map(b=>{const g=b[4].map(dec);const cn=b[5]>=0?D.complex[b[5]]:(typeof b[3]==='string'?b[3]:''),st0=cn?STYLES.find(q=>cn.includes(q.match)):null,st=st0&&st0.lowrise&&b[1]/10<st0.lowrise.below_m?Object.assign({},st0,{walls:null},st0.lowrise):st0;      /* 39.1판: lowrise = 같은 단지의 낮은 동(높이 below_m 아래)만 다르게 꾸민다 */
   return{t:D.types[b[0]],h:st&&st.floors?st.floors*3.2:b[1]/10,c:b[2],n:b[3]||'',cn,st,g,b:box(g[0]),lm:b[6]||'',o:b[7]||null};});
+/* 40판: 넓은 상가 건물 위에 선 아파트 동(지도에서 두 건물의 벽 선이 똑같이 겹친다: 2339, 2340동)은 벽이 같은 자리에 두 번 그려져 어른거린다. 동의 벽을 1.3m 들여 아래층은 상가 속에 가려지고 위층만 보이게 한다. 이런 동은 땅에 닿지 않으므로 공동현관과 산울타리(decor.js)를 두지 않는다 */
+for(const b of blds){if(b.t!=='apt')continue;const p=b.g[0],n=p.length;let q=null;
+  for(const c of blds){if(c===b||c.t==='apt'||c.h>b.h-6||c.b[0]>b.b[0]+1||c.b[1]>b.b[1]+1||c.b[2]<b.b[2]-1||c.b[3]<b.b[3]-1)continue;const r=c.g[0];let L=0;
+    for(let i=0;i<n;i+=2){const j=(i+2)%n,l=Math.hypot(p[j]-p[i],p[j+1]-p[i+1]);if(l<2)continue;const ux=(p[j]-p[i])/l,uz=(p[j+1]-p[i+1])/l;
+      for(let k=0;k<r.length;k+=2){const m=(k+2)%r.length,a=r[k]-p[i],d=r[k+1]-p[i+1],e=r[m]-p[i],f=r[m+1]-p[i+1];if(Math.abs(d*ux-a*uz)>.15||Math.abs(f*ux-e*uz)>.15)continue;const u=a*ux+d*uz,v=e*ux+f*uz;L+=Math.max(0,Math.min(l,Math.max(u,v))-Math.max(0,Math.min(u,v)));}}
+    if(L>8){q=c;break;}}
+  if(!q)continue;b.pod=q;let ar=0;for(let i=0;i<n;i+=2){const j=(i+2)%n;ar+=p[i]*p[j+1]-p[j]*p[i+1];}const s=ar>0?1.3:-1.3,o=[];
+  for(let i=0;i<n;i+=2){const h=(i+n-2)%n,j=(i+2)%n,l0=Math.hypot(p[i]-p[h],p[i+1]-p[h+1])||1,l1=Math.hypot(p[j]-p[i],p[j+1]-p[i+1])||1,ax=-(p[i+1]-p[h+1])/l0,az=(p[i]-p[h])/l0,bx=-(p[j+1]-p[i+1])/l1,bz=(p[j]-p[i])/l1,k=s/Math.max(.35,1+ax*bx+az*bz);o.push(p[i]+(ax+bx)*k,p[i+1]+(az+bz)*k);}
+  b.g=[o,...b.g.slice(1)];b.b=box(o);}
 /* 우리 학교는 학교 탐방의 평면으로 따로 짓는다: 부딪히는 자리도 그 모양에 맞추고 병설유치원을 더한다 */
 const SC=window.SCHOOL||null;
 if(SC){const m=blds.find(b=>b.t==='mine');if(m){m.g=SC.foot;m.b=box(SC.foot[0]);}blds.push({t:'mine',h:4.4,c:0,n:'',cn:'',st:null,g:[SC.kinder],b:box(SC.kinder)});
@@ -1119,7 +1128,7 @@ function building0(b,G){
       vs.sort((a,b)=>b[0]-a[0]);vs.slice(0,4).forEach((v,ci)=>{const l=v[0]||1,bx=v[1]+v[3]/l*.5,bz=v[2]+v[4]/l*.5;for(let y=fh*3+(ci%2)*fh;y<h-fh*2;y+=fh*2)P.box(bx,y,bz,3.3,fh*.92,3.3,cb,-ax);});}
     /* 1층 공동현관(꾸민 것): 창이 있는 가장 긴 벽 가운데에 차양과 기둥, 유리문을 단다. 자리는 decor.js가 화단을 놓을 때도 쓴다 */
     {let fr=null;for(const e of edges)if(isWin(e)&&e[4]>12&&(!fr||e[4]>fr[4]))fr=e;
-      if(fr&&h>9){const e=fr,L=e[4],mx2=(e[0]+e[2])/2,mz2=(e[1]+e[3])/2,dx=(e[2]-e[0])/L,dz=(e[3]-e[1])/L,yw=-Math.atan2(dz,dx),gy=C('#e6e3dc');
+      if(fr&&h>9&&!b.pod){const e=fr,L=e[4],mx2=(e[0]+e[2])/2,mz2=(e[1]+e[3])/2,dx=(e[2]-e[0])/L,dz=(e[3]-e[1])/L,yw=-Math.atan2(dz,dx),gy=C('#e6e3dc');
         OUT(e,.5-2.5/L,.5+2.5/L,2.75,3.02,2.3,gy);OUT(e,.5-2.5/L,.5+2.5/L,3.02,3.12,2.36,ac);OUT(e,.5-1.7/L,.5+1.7/L,0,2.55,.14,C('#26323c'));OUT(e,.5-.05/L,.5+.05/L,0,2.55,.17,C('#aeb6bc'));OUT(e,.5-1.8/L,.5+1.8/L,2.55,2.75,.16,gy);
         for(const s2 of[-2.2,2.2])P.box(mx2+dx*s2+e[5]*2,0,mz2+dz*s2+e[6]*2,.3,2.75,.3,gy,yw);b.ent=[mx2,mz2,e[5],e[6],e[7]];}}
     /* 옆면이 없는 탑 모양 아파트는 가장 넓은 면에 동 번호를 붙인다 */
@@ -1514,6 +1523,8 @@ const mkDeck=(P,w,steps,o)=>{let wet=null;const cum=[0];for(let i=1;i<P.length;i
     if(o&&o.nocap){const cy=s=>{const[x,z]=at(Math.max(0,Math.min(len,s)));return hillG(x,z);};for(const k of new Set([0,1,n-1,n]))if(k>=0&&k<=n)Y[k]=Math.max(cy(k*ST),cy(k*ST+ST/2),cy(k*ST+ST))+.02;}
     if(o&&o.stones){wet=new Uint8Array(n+1);for(let k=0;k<=n;k++){const[x,z]=at(Math.min(len,k*ST+ST/2));for(const s of gL.at(x,z))if(segD(x,z,s.a,s.b,s.c,s.d)[0]<s.w/2+.4){wet[k]=1;Y[k]+=.3;break;}}}}      /* 디딤판 하나하나의 높이 */
   else{Y=new Float32Array(n+1);for(let k=0;k<=n;k++){const s=Math.min(len,k*ST);Y[k]=Math.max(y0+(y1-y0)*s/len,gy(s)+.15*Math.min(1,s/2,(len-s)/2));}}
+  /* 40판: 비탈에서 꺾이는 계단은 꺾인 자리의 디딤판이 한 번에 0.76m 낮아져(양옆까지 본 땅 높이가 갑자기 바뀐다) 오르내릴 수 없었다(다리1 남쪽 계단). 이웃한 디딤판의 차이가 0.5m 를 넘으면 낮은 쪽을 그만큼 올린다 */
+  if(steps&&!(o&&(o.fall||o.level||o.stones)))for(let r=0,ch=1;ch&&r<20;r++){ch=0;for(let k=1;k<n;k++){const m=Math.max(Y[k-1],Y[k+1])-.5;if(Y[k]<m-1e-4){Y[k]=m;ch=1;}}}
   const fl=[];for(const v of P)fl.push(v[0],v[1]);const b=box(fl);
   /* 난간: 데크의 양옆 선을 '막는 선분'에 넣는다(양 끝 1.2m 는 드나드는 자리). 계단은 막지 않는다 */
   if(!steps&&!(o&&o.hi))for(const sx of[1,-1]){let pv=null;for(let s=1.2,last=false;!last;s+=2){if(s>=len-1.2){s=len-1.2;last=true;}const[x,z,ux,uz]=at(s),c=[x-uz*(hw+.05)*sx,z+ux*(hw+.05)*sx];if(pv)for(const key of new Set([wk(pv[0],pv[1]),wk(c[0],c[1]),wk(pv[0]-.6,pv[1]-.6),wk(c[0]+.6,c[1]+.6),wk(pv[0]+.6,pv[1]-.6),wk(c[0]-.6,c[1]+.6)]))(wallG.get(key)||wallG.set(key,[]).get(key)).push([pv[0],pv[1],c[0],c[1]]);pv=c;}}

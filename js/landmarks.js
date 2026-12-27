@@ -544,8 +544,8 @@ function roundfin(b,G,A){const p=b.g[0],n=p.length/2,o=b.o||{};if(n<8||!o.front)
 function schoolKit(b,G,A){const p=b.g[0],n=p.length/2,E=[],C=A.C,FR=C('#e8ebed'),GT=[205,215,228];let first=1;
   for(let i=0;i<n;i++){const j=(i+1)%n,a=[p[i*2],p[i*2+1]],c=[p[j*2],p[j*2+1]],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.4)continue;const F=edgeFrame(b,G,A,c,a,first?0:1);first=0;E.push({F,L:l,nx:(c[1]-a[1])/l,nz:-(c[0]-a[0])/l,x:(a[0]+c[0])/2,z:(a[1]+c[1])/2});}
   const pts=[];for(let i=0;i<n;i++)pts.push([p[i*2],p[i*2+1]]);
-  /* 창 하나: 흰 틀 판 위에 유리 한 장(면 수를 아낀다). k 는 벽이 앞으로 나온 만큼 */
-  const win=(F,a0,a1,y0,y1,k,cols)=>{k=k||0;F.box(a0-.09,a1+.09,-k-.08,-k+.02,y0-.09,y1+.09,FR);F.quad('glassw','S',a0,a1,-k-.1,y0,y1,GT,cols||Math.max(1,Math.round((a1-a0)/.9)),1);};
+  /* 창 하나: 흰 틀 판 위에 유리 한 장(면 수를 아낀다). k 는 벽이 앞으로 나온 만큼. 유리는 틀보다 6cm 앞(2cm 이면 멀리서 깜박일 수 있다) */
+  const win=(F,a0,a1,y0,y1,k,cols)=>{k=k||0;F.box(a0-.09,a1+.09,-k-.05,-k+.02,y0-.09,y1+.09,FR);F.quad('glassw','S',a0,a1,-k-.11,y0,y1,GT,cols||Math.max(1,Math.round((a1-a0)/.9)),1);};
   /* 벽에 붙인 색 판 */
   const pan=(F,a0,a1,y0,y1,t,col)=>F.box(a0,a1,-t,.02,y0,y1,typeof col==='string'?C(col):col);
   /* 층마다 창이 줄지은 벽. pc(칸, 층) 이 색을 주면 창 밑에 판을 붙인다 */

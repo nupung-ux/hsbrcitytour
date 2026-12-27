@@ -39,7 +39,7 @@ window.Decor={fake:true,
   show(v){on=v;for(const k in M)M[k].im.visible=v;},
   update(P){if(!on||Math.hypot(P.x-lx,P.z-lz)<14)return;lx=P.x;lz=P.z;for(const k in M)M[k].n=0;const R=115,sh=this.shrubs;
     /* 아파트 동 둘레: 긴 벽을 따라 산울타리, 모퉁이에 꽃나무, 현관 옆에 화단과 자전거 거치대 */
-    for(const b of W.gB.near(P.x,P.z,R)){if(b.t!=='apt')continue;const p=b.g[0],n=p.length/2,cx=(b.b[0]+b.b[2])/2,cz=(b.b[1]+b.b[3])/2;if(Math.hypot(cx-P.x,cz-P.z)>R+30)continue;
+    for(const b of W.gB.near(P.x,P.z,R)){if(b.t!=='apt'||b.pod)continue;const p=b.g[0],n=p.length/2,cx=(b.b[0]+b.b[2])/2,cz=(b.b[1]+b.b[3])/2;if(Math.hypot(cx-P.x,cz-P.z)>R+30)continue;
       for(let i=0;i<n;i++){const j=(i+1)%n,a=p[i*2],c=p[i*2+1],e=p[j*2],f=p[j*2+1],l=Math.hypot(e-a,f-c);if(l<5)continue;const dx=(e-a)/l,dz=(f-c)/l,nx=dz,nz=-dx,yaw=-Math.atan2(dz,dx);
         if(l>9){const m=Math.floor((l-2)/1.75),ent=b.ent&&b.ent[4]===i;for(let k=0;k<m;k++){const t=1+k*1.75+.87,x=a+dx*t+nx*1.25,z=c+dz*t+nz*1.25;if(ent&&Math.abs(t-l/2)<3.4)continue;if(Math.hypot(x-P.x,z-P.z)>R||!clear(x,z,1.2))continue;const s=.9+.2*rnd(x,z),g=.86+.22*rnd(z,x);put('hedge',x,z,yaw,1,s,1,col.setRGB(g,g,g*.92));}}
         /* 모퉁이 무더기 */
