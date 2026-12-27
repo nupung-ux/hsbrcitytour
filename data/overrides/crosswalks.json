@@ -226,6 +226,10 @@
   }
  ],
  "allow_unmarked": [
+    {"id": "loren-axis-free-1", "at": [475, 92], "radius_m": 6, "reason": "39.5판: 배치도에 남북 보행로가 단지 안 찻길을 같은 포장으로 가로지른다. 횡단보도 줄은 확인하지 못해 그리지 않고 건너갈 수만 있게 둔다", "needs_check": true},
+    {"id": "loren-axis-free-2", "at": [466.5, 25], "radius_m": 6, "reason": "39.5판: 배치도에 남북 보행로가 단지 안 찻길을 같은 포장으로 가로지른다. 횡단보도 줄은 확인하지 못해 그리지 않고 건너갈 수만 있게 둔다", "needs_check": true},
+    {"id": "loren-axis-free-3", "at": [459.7, -29.7], "radius_m": 6, "reason": "39.5판: 배치도에 남북 보행로가 단지 안 찻길을 같은 포장으로 가로지른다. 횡단보도 줄은 확인하지 못해 그리지 않고 건너갈 수만 있게 둔다", "needs_check": true},
+    {"id": "loren-axis-free-4", "at": [480.6, 139], "radius_m": 6, "reason": "39.5판: 배치도에 남북 보행로가 단지 안 찻길을 같은 포장으로 가로지른다. 횡단보도 줄은 확인하지 못해 그리지 않고 건너갈 수만 있게 둔다", "needs_check": true},
   {
    "id": "free-5gil-55gate-junction",
    "at": [150.6, -160.6],

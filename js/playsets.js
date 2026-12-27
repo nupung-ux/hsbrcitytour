@@ -90,6 +90,10 @@ SET[38]=o=>{const{g,C,lb,bx,hillAt,x,z}=o,br=C('#7a4a36'),gy=C('#c9ccd0'),gn=C('
 SET[39]=o=>{const{g,C,post,bx,hillAt,x,z}=o,bk=C('#2b2d31'),wd=C('#b08a5a');g.base=hillAt(x,z)+.1;
   for(const[u,v]of[[-2,-2],[2,-2],[2,2],[-2,2]]){post(u,v,2.8,.1,bk);post(u,v,.9,.16,bk);}bx(0,2.8,0,4.7,.2,4.7,bk);bx(0,2.55,0,4.3,.25,4.3,C('#3a3d42'));
   for(const v of[-1.7,1.7])bx(0,.42,v,3,.08,.5,wd);g.base=null;};
+/* 77: 숲놀이터 서쪽 데크 한 칸(갈색 널 바닥, 놀이터 쪽은 흰·베이지 널 난간) · 78: 놀이터 가장자리의 나무 울타리 한 칸(갈색 세로 널과 손잡이) */
+SET[77]=o=>{const{g,C,bx,post,rand,hillAt,x,z}=o,wt=['#f1efe8','#e9e2d0','#f6f5f1','#d9cdb2'].map(C),br=C('#6b4a36');g.base=hillAt(x,z);bx(0,.02,0,5.5,.1,2.2,C('#8a5c4a'));
+  for(let i=0;i<13;i++)bx(-2.5+i*.42,.12,-1.05,.34,.8+rand(x+i,z)*.12,.06,wt[(i*3+(rand(z,i)*4|0))%4]);bx(0,.98,-1.05,5.5,.06,.12,br);for(const u of[-2.6,0])post(u,1.05,1,.05,br,.1);bx(0,1.05,1.05,5.4,.05,.06,br);g.base=null;};
+SET[78]=o=>{const{g,C,bx,hillAt,x,z}=o,br=C('#7a4f38'),b2=C('#8c5e43');g.base=hillAt(x,z);for(let i=0;i<9;i++)bx(-1.42+i*.355,0,0,.22,.92,.05,i%2?br:b2);bx(0,.86,0,3.25,.09,.12,br);bx(-1.6,0,0,.14,1.1,.14,br);g.base=null;};
 /* ───────── 물놀이터 ───────── */
 /* 20: 배 모양 조합놀이대. 큰 탑(검은 기둥, 돌무늬 아랫벽, 청록 문, 분홍 격자 난간, 꼭대기의 검은 깔때기와 무지개 줄무늬 굴뚝),
    작은 탑(얼굴 그림 판, 붉은 미끄럼틀), 둘을 잇는 밧줄 그물다리, 갈색·회색 마디 통 미끄럼틀 */
@@ -258,6 +262,19 @@ SET[49]=o=>{const{g,C,post,bx,ball,hillAt,x,z}=o,dg=C('#4a4d52'),wd=C('#8a5a3c')
 /* 50: 황토 체험장의 테두리(두 변은 통나무, 두 변은 낮은 황토색 턱) */
 SET[50]=o=>{const{g,C,lb,bx,hillAt,x,z}=o,lg=C('#d8b676'),wl=C('#c79a5c');g.base=hillAt(x,z);
   lb(-5,.16,2.2,5,.16,2.2,.32,lg);lb(-5,.16,-2.2,-5,.16,2.2,.32,lg);bx(0,0,-2.3,10.2,.55,.3,wl);bx(5.1,0,0,.3,.55,4.9,wl);g.base=null;};
+/* ───────── 행정복지센터 뒷마당(39.5판, 선생님이 주신 로드뷰 화면) ───────── */
+/* 79: 깃대 셋과 낮은 돌 받침 */
+SET[79]=o=>{const{g,C,post,bx,hillAt,x,z}=o,sv=C('#dfe2e5'),st=C('#b9b7b0');g.base=hillAt(x,z);bx(0,0,0,7.4,.4,1.6,st);[[-2.4,8.4,'#f4f4f1'],[0,9.4,'#f4f4f1'],[2.4,8.4,'#e9eef4']].forEach(([u,h,c],i)=>{post(u,0,h,.06,sv,.4);o.ball(u,h+.45,0,.1,.1,.1,C('#d9b84a'));bx(u+.12,h-1.7,0,.16,1.7,.9,C(c),.4+i*.25);});g.base=null;};
+/* 80: 갈색 세로 살로 둥글게 두른 정자(붉은 벽돌 화단 안) */
+SET[80]=o=>{const{g,C,at,bx,hillAt,x,z}=o,br=C('#5c3a30'),bk=C('#a5604e');g.base=hillAt(x,z);const n=34;for(let i=0;i<n;i++){const a=i/n*6.283;if(Math.abs(Math.sin(a))>.93)continue;const q=at(Math.cos(a)*2.4,Math.sin(a)*2.4);g.box(q[0],.45,q[1],.2,2.1,.12,br,o.yaw-a);const r=at(Math.cos(a)*3,Math.sin(a)*3);g.box(r[0],0,r[1],.36,.5,.58,bk,o.yaw-a);}
+  for(let i=0;i<20;i++){const a=(i+.5)/20*6.283,q=at(Math.cos(a)*2.4,Math.sin(a)*2.4);for(const y of[2.5,.42])if(y>1||Math.abs(Math.sin(a))<.9)g.box(q[0],y,q[1],.26,.18,.8,br,o.yaw-a);}for(let i=-3;i<=3;i++)bx(i*.66,2.62,0,.12,.14,Math.sqrt(Math.max(.2,5.76-i*i*.4356))*2,br);bx(0,.05,-.9,2.6,.42,.5,C('#a07a55'));bx(0,.05,.9,2.6,.42,.5,C('#a07a55'));g.base=null;};
+/* 81: 주차장 들머리의 파란 정산기 둘과 차단기 */
+SET[81]=o=>{const{g,C,bx,post,hillAt,x,z}=o,bl=C('#2746b8'),yb=C('#e6c35a');g.base=hillAt(x,z);bx(0,0,0,3.4,.16,1.1,yb);bx(-.8,.16,0,.6,1.35,.5,bl);bx(.6,.16,0,.6,1.15,.5,bl);bx(-.8,1.51,0,.66,.08,.56,C('#e9e9e6'));bx(.6,.98,-2.2,.07,.09,4,C('#efeeea'));for(const v of[-1,-2.4,-3.6])bx(.6,.975,v,.09,.1,.5,C('#c8372d'));g.base=null;};
+/* 82: 초록 조개 모양 지붕(로렌하우스 생태연못 옆). 배치도에서 위에서 본 모습(부채꼴 초록 지붕, 앞의 둥근 돌계단)만 보고 어림했다 */
+SET[82]=o=>{const{g,C,L,quad,beam,post,hillAt,x,z}=o,a1=C('#7fc79f'),a2=C('#9ad6b3'),wh=C('#f1f2ee');g.base=hillAt(x,z);const n=8,A=i=>-1.05+2.1*i/n,H=[1.9,-0.2],P=(i,r)=>[H[0]-Math.cos(A(i))*r,H[1]+Math.sin(A(i))*r],Y=r=>.35+2.75*Math.sin(Math.min(1,r/5.2)*1.45);
+  for(let i=0;i<n;i++){const rs=[0,1.8,3.6,5.2];for(let k=0;k<3;k++){const p0=P(i,rs[k]),p1=P(i,rs[k+1]),p2=P(i+1,rs[k+1]),p3=P(i+1,rs[k]),y0=Y(rs[k]),y1=Y(rs[k+1]),q=[L(p0[0],y0,p0[1]),L(p1[0],y1,p1[1]),L(p2[0],y1,p2[1]),L(p3[0],y0,p3[1])];quad(q,[0,1,0],i%2?a1:a2);quad(q.map(v=>[v[0],v[1]-.09,v[2]]),[0,-1,0],wh);}
+    const e0=P(i,5.2),e1=P(i+1,5.2);beam(L(e0[0],Y(5.2)-.04,e0[1]),L(e1[0],Y(5.2)-.04,e1[1]),.16,wh);}
+  for(const i of[0,3,5,8]){const p=P(i,4.4);post(p[0],p[1],Y(4.4)-.05,.07,wh);}post(H[0],H[1],.4,.3,wh);g.base=null;};
 /* ───────── 그 밖 ───────── */
 /* 51: 낮은 둥근 나무(관목) */
 SET[51]=o=>{const{g,C,ball,hillAt,rand,x,z}=o,s=.55+rand(x,z)*.3;g.base=hillAt(x,z);ball(0,s*.55,0,s,s*.7,s,C(rand(z,x)>.5?'#4f8a3f':'#5a9646'));g.base=null;};

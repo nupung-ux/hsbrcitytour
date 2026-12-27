@@ -94,7 +94,7 @@ function planar(){refU.uRefOn.value=0;const W=window.World;if(S.q<2||!PR.rt||!W|
 /* ---------- 사진 재질(assets.js) ---------- */
 const TL=new T.TextureLoader(),TC={},uTime={value:0};
 function tex(n,rep){const A=window.ASSETS;if(!A||!A[n])return null;const k=n+(rep||'');if(!TC[k]){const t=TL.load(A[n]);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(rep)t.repeat.set(rep,rep);TC[k]=t;}return TC[k];}
-/* 바닥: 사진 재질을 두 가지 크기로 섞고 큰 얼룩을 더해 되풀이 무늬를 감춘다. multi면 꼭짓점 색의 네 번째 값으로 재질(풀·숲 바닥·모래·포장)을 고른다 */
+/* 바닥: 사진 재질을 두 가지 크기로 섞고 큰 얼룩을 더해 되풀이 무늬를 감춘다. multi면 꼭짓점 색의 네 번째 값으로 재질(풀·숲 바닥·모래·포장·고무)을 고른다. 놀이터의 고무 바닥과 운동장 바닥은 블록 무늬 없이 고운 알갱이만 비친다(39.5판) */
 function ground(m,multi){if(!m||!m.map)return m;if(multi)m.defines=Object.assign(m.defines||{},{G_MULTI:1});
   m.onBeforeCompile=sh=>{if(multi){sh.uniforms.tG1={value:multi[0]};sh.uniforms.tG2={value:multi[1]};sh.uniforms.tG3={value:multi[2]};}
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+(multi?'uniform sampler2D tG1,tG2,tG3;':''))
@@ -105,6 +105,7 @@ function ground(m,multi){if(!m||!m.map)return m;if(multi)m.defines=Object.assign
   if(gc>.9){gA=texture2D(map,gu).rgb;gB=texture2D(map,g2).rgb;}
   else if(gc>.65){gA=texture2D(tG1,gu*.7).rgb;gB=texture2D(tG1,g2).rgb;}
   else if(gc>.4){gA=texture2D(tG2,gu).rgb;gB=texture2D(tG2,g2).rgb;}
+  else if(gc<.12){gA=vec3(.5+(texture2D(tG2,gu*5.).g-.5)*.45);gB=vec3(.5+(texture2D(tG2,gu*13.).g-.5)*.3);gn*=.3;}
   else{gA=texture2D(tG3,gu*2.).rgb;gB=texture2D(tG3,g2*2.).rgb;gn*=.5;}
   #else
   gA=texture2D(map,gu).rgb;gB=texture2D(map,g2).rgb;

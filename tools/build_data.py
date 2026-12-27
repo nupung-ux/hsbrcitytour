@@ -6,7 +6,7 @@ import xml.etree.ElementTree as E
 from collections import defaultdict,Counter
 import numpy as np, shapely
 from shapely.geometry import Polygon,LineString,Point,box
-from shapely.ops import polygonize,unary_union
+from shapely.ops import polygonize,unary_union,substring as _subl
 from shapely.strtree import STRtree
 
 LAT0,LON0=37.18215,127.13923
@@ -140,7 +140,7 @@ def ground(t):
     if u in('industrial',): return 'indus'
     if u in('commercial','retail'): return 'comm'
     if u=='residential': return 'resi'
-ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','pave','paveD','rubber','rubberD','rubber2','rubberR','rubberG','turf','courtB','rubberY','rubberO','clay','sand','rubberM','play','deck','asph','cream','tan','stepA','stepB','lawn','pitch','water','marsh','isle']
+ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','pave','paveD','rubber','rubberD','rubber2','rubberR','rubberG','turf','courtB','rubberY','rubberO','clay','chip','sand','rubberM','play','deck','asph','cream','tan','stepA','stepB','lawn','pitch','water','marsh','isle']
 G=defaultdict(list)
 for i,t,p in SH:
     k=None if 'building' in t or t.get('tunnel') in('yes','culvert') or t.get('location')=='underground' else ground(t)
@@ -160,20 +160,29 @@ def smooth(pts,n=3):
             a,b=pts[i],pts[(i+1)%len(pts)];q+=[(a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25),(a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75)]
         pts=q
     return pts
-POOL=Polygon(smooth([PX(u,v) for u,v in [(748,205),(762,168),(805,156),(850,166),(884,186),(918,200),(926,228),(914,256),(886,276),(858,290),(822,288),(792,272),(768,248)]]))
+# 39.5판(선생님 말씀: "다올공원에 있는 놀이터들도 다시 한번 살펴보고 고칠 거 있음 고쳐줘"): 물놀이터의 크기와 모양을 전에 주신 하늘 사진에 맞춰 다시 잡았다.
+# 예전 것은 실제보다 네 배에 다섯 배꼴로 컸고, 북쪽이 오목한 콩 모양·동남쪽 가장자리를 따라 굽은 흰 그늘막 셋·길에 바로 붙은 회색 마당·둥근 바닥분수 자리가 달랐다.
+# 사진의 점(u,v)을 지도로: 공원 길이 만나는 두 곳과 화장실 건물을 맞대어 구한 비율(1~3m 는 틀릴 수 있다)
+WS=lambda u,v:(24.7+(u-548)*.16,396+(v-480)*.163)
+_wsp=lambda pts,n=2: Polygon(smooth([WS(u,v) for u,v in pts],n)).buffer(0)
+POOL=_wsp([(500,215),(515,190),(545,172),(580,169),(610,184),(632,212),(660,233),(700,236),(740,225),(772,227),(792,250),(799,290),(793,322),(770,347),(735,367),(695,377),(655,372),(625,357),(595,340),(560,330),(538,305),(530,270),(512,245)])
+WPLZ=_wsp([(395,248),(430,230),(468,205),(485,170),(520,138),(560,126),(602,144),(628,180),(655,204),(700,204),(740,187),(785,183),(822,198),(846,232),(852,280),(842,332),(812,374),(770,410),(720,430),(680,442),(600,448),(560,466),(545,484),(500,392),(455,310)]).difference(_wsp([(455,254),(480,262),(502,300),(522,345),(518,372),(505,378),(470,310)]))
 def star(u,v,rad):
-    cx,cz=PX(u,v);return Polygon([(cx+math.sin(i*math.pi/5)*(rad if i%2==0 else rad*.42),cz-math.cos(i*math.pi/5)*(rad if i%2==0 else rad*.42)) for i in range(10)])
+    cx,cz=WS(u,v);return Polygon([(cx+math.sin(i*math.pi/5)*(rad if i%2==0 else rad*.42),cz-math.cos(i*math.pi/5)*(rad if i%2==0 else rad*.42)) for i in range(10)])
 # 물놀이터(드론 사진 참고): 회색 둘레 바닥, 두 가지 파란 바닥, 베이지색 동그라미와 별
-G['plaza']+=[PP([(603,243),(742,243),(742,337),(603,337)]),Point(PX(790,292)).buffer(7.5),POOL.buffer(6.5)]
+G['plaza']+=[PP([(603,243),(742,243),(742,337),(603,337)])]+polys(WPLZ);G['grass'].append(_wsp([(455,254),(480,262),(502,300),(522,345),(518,372),(505,378),(470,310)]))
 G['rubber'].append(POOL)
-G['rubberD']+=polys(Polygon(smooth([PX(u,v) for u,v in [(770,232),(800,215),(828,236),(850,222),(880,206),(905,214),(900,240),(872,262),(840,270),(812,258),(790,262),(772,250)]])).intersection(POOL.buffer(-2)))
-G['sand']+=[g.intersection(POOL) for g in [Point(PX(828,221)).buffer(3.6),Point(PX(903,206)).buffer(5.5),Point(PX(858,283)).buffer(5.5),Point(PX(774,238)).buffer(3),Point(PX(769,222)).buffer(2.4),Point(PX(802,204)).buffer(2.6),star(862,200,3),star(885,241,2.6),star(908,229,4)]]
+G['rubberD']+=polys(_wsp([(502,236),(511,200),(545,172),(582,170),(612,186),(634,214),(662,234),(700,237),(742,226),(772,229),(792,252),(799,290),(793,324),(768,349),(742,356),(756,325),(748,300),(720,288),(690,292),(668,306),(640,302),(622,276),(618,240),(600,212),(570,196),(540,200),(520,222),(510,242)]).intersection(POOL))
+_wc=lambda u,v,r: Point(WS(u,v)).buffer(r,12).intersection(POOL)
+G['sand']+=[_wc(768,252,4.4),_wc(695,364,4.8),_wc(515,255,2.4),_wc(562,313,1.5),_wc(650,268,2.7),_wc(602,232,2.1)]+[star_.intersection(POOL) for star_ in (star(720,265,1.5),star(771,308,2.3),star(737,320,1.4))];G['tan'].append(_wc(650,268,1.9))
+_wf=Point(WS(578,398))
+for _r0,_r1,_k in ((4.6,3.95,'asph'),(3.4,2.8,'asph'),(2.3,1.75,'asph'),(1.25,.85,'asph')): G[_k].append(_wf.buffer(_r0,14).difference(_wf.buffer(_r1,14)))
 # 건물 위쪽(북쪽) 놀이터: 붉은 바닥에 나무 놀이대
 # 38판(5차, 선생님 사진 4장과 항공 화면의 빨간 표시): 모래빛 바닥 위에, 놀이대 모양을 따라 짙은 붉은 탄성 바닥이 가지처럼 뻗어 있다.
 # 놀이대는 긴 비탈길로 이어진 나무 조합놀이대(js/playsets.js 의 44), 그 옆에 통나무 시소(45). 놀이대의 크기·자리·방향은 어림.
-PLAY2=PP([(555,135),(650,110),(695,205),(590,245)])
+PLAY2=Polygon([WS(u,v) for u,v in [(117,94),(262,52),(262,95),(305,125),(350,215),(392,248),(180,312),(150,190)]])      # 39.5판: 하늘 사진의 테두리(동쪽은 큰길까지)
 G['plaza'].append(PLAY2)
-_p2c,_p2s=math.cos(math.radians(18)),math.sin(math.radians(18));_P2=lambda u,v:(-17.5+u*_p2c+v*_p2s,341-u*_p2s+v*_p2c)
+_p2c,_p2s=math.cos(math.radians(18)),math.sin(math.radians(18));_P2=lambda u,v:(-25+u*_p2c+v*_p2s,346-u*_p2s+v*_p2c)
 # 붉은 바닥은 볼록한 조각(길쭉한 알약 모양과 동그라미) 여럿으로 나눠 모래빛 바닥 위에 덧칠한다(바닥 칠 순서에서 'rubberM' 이 'sand' 보다 뒤).
 # 한 덩어리로 합치면 오목한 곳이 많아 바닥 그물이 잘못 잘렸다
 _p2in=PLAY2.buffer(-1)
@@ -204,10 +213,10 @@ for k,pts in enumerate([[(622,255),(702,255),(702,298),(622,298)],[(637,301),(71
     SH.append(('hand%d'%k,{'building':'service','hand':'park','building:levels':'1'},PP(pts)))
 SH.append(('hand2',{'building':'service','hand':'park','roof':'blue','building:levels':'1'},box(-304,455,-296,459.5)))
 _NOLAP=[]      # 39.3판: 바닥 그림이 겹치면 안 되는 구역(땅이 굽은 곳). 아래 MOUNDS 대목에서 쓴다
-EXTRA=dict(canopy=[[round(c,1) for c in PX(a,b)+PX(c_,d)] for a,b,c_,d in [(912,196,930,236),(926,246,896,276),(890,282,850,300)]],
-  toys=[[t]+[round(c,1) for c in PX(u,v)]+[yaw] for t,u,v,yaw in [(4,778,210,0),(4,802,204,0),(4,766,226,0),(6,828,221,0),(9,838,211,40),(5,858,247,90),(8,860,186,0),(7,890,210,200),
-    (42,752,236,90),(42,756,222,90),(11,905,188,0)]])
-HANDPOI=[['park','물놀이터']+list(PX(832,226))+[7],['park','숲놀이터']+list(PX(1060,582))+[7]]
+EXTRA=dict(canopy=[[round(c,1) for c in WS(a,b)+WS(c_,d)]+[4.6] for a,b,c_,d in [(826,234,829,316),(826,331,779,389),(765,394,689,411)]],
+  toys=[[t]+[round(c,1) for c in WS(u,v)]+[yaw] for t,u,v,yaw in [(4,543,217,0),(4,602,232,0),(6,650,268,0),(9,692,264,20),(5,705,320,80),(8,728,243,0),(7,749,288,200),
+    (42,490,266,-62),(42,504,288,-62),(42,508,326,-62),(42,640,431,0),(42,665,428,0),(11,508,160,48),(11,548,133,14),(11,634,197,-42),(11,672,208,-6),(11,803,197,-24)]])
+HANDPOI=[['park','물놀이터']+list(WS(650,285))+[7],['park','숲놀이터',128,482,7]]
 
 # 다올공원 서쪽(소용돌이 길, 연못, 모험놀이터): 두 번째 항공사진. 소용돌이 가운데, 찻길, 연못 가장자리를 맞대어 구한 비율
 PX2=lambda u,v:(-586+(u-441)/3.06,461.4+(v-343)/3.06)
@@ -271,11 +280,11 @@ G['sand'].append(Point(-579.5,535.5).buffer(3.6,8))
 _ring=_af.scale(ADV,.9,.9).exterior
 G['sand']+=[Point(q.x,q.y).buffer(.75,4) for q in [_ring.interpolate((k+.5)/22,normalized=True) for k in range(22)] if Point(q.x,q.y).distance(Point(-573.8,519.8))>6 and Point(q.x,q.y).distance(CROSAND)>1.6 and Point(q.x,q.y).distance(Point(-579.5,535.5))>5.2]
 # 물놀이터: 서쪽 가운데의 배 모양 조합놀이대(20)와 남서쪽 포장 위 둥근 바닥분수(21). 자리는 어림
-TOYS2=[[20,38.6,358.6,15],[21,22,374,0]]+TOYS2
+TOYS2=[[20]+[round(v_,1) for v_ in WS(577,264)]+[15]]+TOYS2
 # 38판(5차, 선생님 사진 6장): 배 모양 놀이대를 사진대로 다시 그렸다(playsets.js 의 20). 지붕 달린 흔들 의자(42)를 서쪽 가장자리 둘·북동쪽 가장자리 둘,
 # 하늘색 틀의 나무 통 악기(40), 바위 위 물 뿜는 기둥(43)을 더했다. 북서쪽 놀이터에는 조합놀이대(44)와 통나무 시소(45). 자리는 어림.
 # 통나무 시소 사진은 숲놀이터 묶음에 들어 있었지만, 뒤에 보이는 붉은 바닥·버섯 갓 놀이대·건물로 보아 북서쪽 놀이터의 것으로 판단했다
-TOYS2+=[[42,66,338.6,0],[42,71.5,341.5,-25],[40,68,362,30],[43,75,357,0],[44,-17.5,341,18],[45,-20.6,351.5,40]]
+TOYS2+=[[40]+[round(v_,1) for v_ in WS(652,339)]+[10],[43]+[round(v_,1) for v_ in WS(664,292)]+[0],[44,-25,346,18],[45,-27.6,357.2,40]]
 HANDPOI.append(['park','공중화장실',-2,381.5,7])      # 선생님 사진: '다올근린공원 공중화장실' 건물(물놀이터 서쪽 건물로 봄)
 HANDPOI.append(['park','모험놀이터']+list(PX2(510,550))+[7])
 # 드론 사진으로 알게 된 것
@@ -306,16 +315,34 @@ TOYS2+=[[13,-668,472,0],[13,-655,502,0],[13,-640,438,0],[13,-612,414,0],[13,-556
 # 숲놀이터: 나무 집 놀이대, 그네, 서쪽 데크와 정자(예전 드론 사진을 보고 놓은 것).
 # 38판(스카이뷰로 확인, docs/v38-survey.md 의 C2): 바닥은 모래·흙색이고 둘레에 밝은 회색 띠가 있다. 전에는 청록색 바닥에 모래색 얼룩으로 그렸는데
 # 그것은 모험놀이터의 모습이었던 것으로 보여 고쳤다. 놀이기구 종류는 조사에서도 확실하지 않아 그대로 두었다(더하지도 빼지도 않음)
-FP=Polygon(smooth([(85,457),(118,460),(150,465),(158,477),(150,494),(125,502),(100,498),(84,485),(80,469)]))
-# 38판(5차, 선생님 사진 10장): 바닥은 모래가 아니라 청록·초록 탄성 바닥이고, 노란 둥근 언덕 여럿과 굴이 뚫린 주황 언덕이 있다(3차 조사 때는 스카이뷰가 공사 중 모습이었던 것으로 보인다).
-# 놀이기구(js/playsets.js): 기울어진 나무 집과 갈색 통 미끄럼틀(30), 새싹 모양 초록 기둥(31), 색 기둥 숲(32), 고깔·공 의자(33), 통나무 그물 오르기(34),
-# 통나무 그루터기 둥근 자리(35), 통나무 균형 놀이(36), 통나무 틀 두 짝(37), 두 사람 그네(38), 데크 위 검은 정자(39). 북쪽 가장자리에 회색 돌 축대.
-# 종류와 색은 사진대로, 자리는 어림(사진 한 장의 배치를 따르되 방향은 확실하지 않다). 전에 놓았던 그네 넷과 나무 집은 이것으로 바꿨다
-G['grass'].append(FP.buffer(9));G['plaza'].append(FP.buffer(1.5));G['rubberG'].append(FP)
-SMOUNDS=[[108,465,4.2,1.2,0],[115.5,472.5,3.6,1.0,0],[105.5,476,3.2,.9,0],[141,470,2.6,.8,0],[130,494,2.4,.7,0],[96,472,3.8,1.5,1]]
-G['rubberY']+=[Point(m_[0],m_[1]).buffer(m_[2]+.45,8).intersection(FP) for m_ in SMOUNDS[:6] if m_[4]==0]+[Point(122,488).buffer(4.7,10),Point(104,494.6).buffer(1.7,6)]
-G['rubberO']+=[Point(96,472).buffer(4.4,8),_af.scale(Point(147,484).buffer(4.2,8),1,1.5).intersection(FP.buffer(-1)),Point(108.5,487).buffer(1.5,6)]
-EXTRA['swalls']=[[92,458.2,118,460.7,1.3],[118,460.7,149,465.3,1.3]]
+# 39.5판(선생님 말씀: "숲놀이터는 높이가 너무 높이 있어. 주차장으로 내려오는 경사로 중간에 있는데 그 중간 높이 쯤에 있고 놀이터는 경사져있지 않고 평평해." + 전에 주신 하늘 사진·땅에서 찍은 사진 10장):
+# 땅 높이는 terrain.json 의 lowlands: daol-forest-play-level(한 높이 -1.4)과 road_grades: daol-parking-ramp. 모양과 자리는 하늘 사진 한 장의 원근을 풀어 옮긴 것(어림, 3m 안팎은 틀릴 수 있다).
+# 북서쪽 끝이 비탈길의 노란 횡단보도로 이어진다. 살구·갈색 토막 띠 길, 가장자리 돌 축대(찻길 쪽), 동쪽·남쪽의 나무 울타리와 긴 의자, 서쪽의 흰 판 데크와 검은 정자, 그 뒤 나무 조각 마당
+FP=Polygon(smooth([(91,463.5),(97,461),(114,459.8),(128,460),(140,461),(149,463),(155,467.5),(159,474),(160,481),(158,489),(151,497),(142,502),(131,505),(119.5,505.3),(112.5,501.5),(109.5,495.5),(105,488),(101.5,481.5),(97.5,474),(93.2,468.2)],2))
+_fg=FP.buffer(1.1).difference(FP)
+G['grass'].append(FP.buffer(13));G['plaza']+=polys(_fg);G['rubber2'].append(FP)
+G['plaza'].append(Polygon([(87,450),(95.5,451),(98.5,459.9),(96,461.2),(91.2,463.2),(88.5,461)]))      # 비탈길 횡단보도에서 놀이터로 들어오는 포장
+_fchip=Polygon(smooth([(62,454.5),(80,453.5),(85.5,456),(86.5,462),(89,470),(93.5,479),(88,481.5),(90,488),(96,499),(104,508),(100,513),(90,508),(80,496),(68,486),(58,473),(57,461)],2));G['chip']+=polys(_fchip.difference(FP.buffer(1.4)))
+SMOUNDS=[[116,466.8,4.6,1.5,0],[109,465.6,2.9,.8,0],[113.8,473.2,3.2,.9,0],[122,468.4,2.7,.75,0],[145.4,471.4,2.3,.6,0],[143.6,468.2,2,.5,0],[150.5,479.6,2.9,.7,0],[153.6,484,2.5,.55,0],[123.5,475.2,4.2,1.6,1]]
+_fell=lambda x_,z_,a_,b_,d_=0: _af.rotate(_af.scale(Point(x_,z_).buffer(1,10),a_,b_),d_).intersection(FP.buffer(-.15))
+G['rubberY']+=[_fell(m_[0],m_[1],m_[2]+.5,m_[2]+.5) for m_ in SMOUNDS if m_[4]==0]+[_fell(125,487.1,4.7,4.7)]
+_fo=[_fell(123.5,475.2,4.7,4.7),_fell(102.2,472.6,3,1.6,35),_fell(115.4,482,1.5,1.1),_fell(119.3,494,1.9,1.4),_fell(149.5,488.6,1.4,1.1),_fell(156.6,488.5,3.2,2,60),_fell(145,499,2.2,1.3,-25),_fell(147.3,464.7,1.4,1)]
+G['rubberO']+=_fo;_fs=[_fell(131,467,2.6,1.7),_af.rotate(box(133.6,488.4,143.2,492),-24).intersection(FP)]
+G['sand']+=_fs
+_fb=LineString(smooth([(134.1,504.6),(133.2,498),(131.5,493.5),(130.3,489.3),(132.9,485.8),(136.9,482),(138.5,478.6),(139,474.7),(138,471.5),(138,468),(138.8,463.5),(139.8,460.6)],2)[:-1])
+_d=0;_i=0
+while _d<_fb.length-.5:
+    _e=min(_fb.length,_d+4.6);G['play' if _i%2==0 else 'clay']+=polys(_subl(_fb,_d,_e).buffer(1.15,cap_style=2).intersection(FP).difference(unary_union(_fo+_fs+G['rubberY'][-9:])));_d=_e;_i+=1
+# 비탈길의 놀이터 맞은편(북쪽) 넓은 인도와 노란 횡단보도(하늘 사진·땅에서 찍은 사진). 가로수와 보안등이 인도를 따라 줄지어 선다(칸 사이는 어림)
+_rmp=LineString([(198,386),(194,400),(175,442),(166,453),(154,455),(120,451),(90,447.6),(78,446.2),(59,444),(46,441),(40,434)])
+_rwk=_subl(_rmp,26,_rmp.length-6)
+_rsw=_rwk.buffer(6.6,cap_style=2,single_sided=True).difference(_rwk.buffer(3.3,cap_style=2))
+G['plaza']+=polys(_rsw)
+RAMPX=[[(89.2+k_*.95,444.7+k_*.11),(88.7+k_*.95,450.5+k_*.11)] for k_ in range(6)]
+def _rmpn(q_,o_=7.3):      # 비탈길에서 인도 바깥쪽(북쪽·동쪽)으로 나가는 방향
+    d_=_rwk.project(q_);a_,b_=_rwk.interpolate(max(0,d_-1)),_rwk.interpolate(min(_rwk.length,d_+1));l_=math.hypot(b_.x-a_.x,b_.y-a_.y);return (-(b_.y-a_.y)/l_*o_,(b_.x-a_.x)/l_*o_)
+RAMPT=[_rwk.interpolate(d_) for d_ in range(6,int(_rwk.length)-4,11)]
+EXTRA['swalls']=[[107,456.9,121,457.6,1.1],[121,457.6,135,458,1.3],[135,458,147.5,459.6,1.3],[147.5,459.6,154.5,463.2,1.1]]
 # 39.3판(선생님 말씀: "119 맞은편쪽에는 인라인 연습장(파린색 초록색 모습)" + 하늘에서 찍은 사진 2장, 눈으로만 봄): 신리천 공원의 인라인 연습장.
 # 둑 아래 낮은 땅에 긴 둥근 파란 트랙과 초록 안쪽 바닥, 둘레는 밝은 회색 포장, 길 쪽(북쪽) 가장자리에 흰 천막 줄. 가운데 자리·크기(60 x 28m)·방향은 사진과 둘레 길의 모양으로 맞춘 어림
 _ru=(math.cos(math.radians(8)),math.sin(math.radians(8)));_rc=(-1896,-88)
@@ -334,7 +361,7 @@ def _rot(c,deg):
     u=(math.cos(math.radians(deg)),math.sin(math.radians(deg)));v=(-u[1],u[0])
     return lambda a,d:(c[0]+u[0]*a+v[0]*d,c[1]+u[1]*a+v[1]*d)
 def _rect(P,a0,a1,d0,d1): return Polygon([P(a0,d0),P(a1,d0),P(a1,d1),P(a0,d1)])
-GLN=[];SPORT=[];PARKED=[]
+GLN=[[1,.5,[round(v_,2) for q_ in l_ for v_ in q_]] for l_ in RAMPX];SPORT=[];PARKED=[]
 def _ln(P,pts,w=.12,ci=0): GLN.append([ci,w,[round(v,2) for a,d in pts for v in P(a,d)]])
 def _bx(P,a0,a1,d0,d1,w=.12,ci=0): _ln(P,[(a0,d0),(a1,d0),(a1,d1),(a0,d1),(a0,d0)],w,ci)
 def _arc(P,ca,cd,r,t0,t1,w=.12,ci=0,n=14): _ln(P,[(ca+r*math.cos(math.radians(t0+(t1-t0)*i/n)),cd+r*math.sin(math.radians(t0+(t1-t0)*i/n))) for i in range(n+1)],w,ci)
@@ -350,15 +377,15 @@ def _cars(P,slots,deg,seed):
     for a,d,flip in slots:
         x_,z_=P(a,d);PARKED.append([round(x_,2),round(z_,2),deg+(180 if flip else 0)+90,R_.randrange(5),R_.randrange(7)])
 # --- 테니스장: 초록 바닥 위에 파란 코트 여덟 면(두 줄 x 네 면), 흰 선, 그물, 둘레 울타리(보기만, 지나갈 수 있다)
-_TD=7;_TP=_rot((-1108,367),_TD)
-G['rubberG'].append(_rect(_TP,-38,38,-40,40))
+_TD=7;_TP=_rot((-1108,368.5),_TD)      # 39.5판(선생님 말씀: "테니스장은 평지여야 하는데 경사진 곳이 있어."): 땅은 terrain.json 의 wangbae-tennis-low 에서 테두리 바깥까지 한 높이로 맞췄다. 북쪽 길 비탈 자리를 내려고 남북 폭을 80m 에서 74m 로 줄였다(코트 크기는 그대로)
+G['rubberG'].append(_rect(_TP,-38,38,-37,37))
 for _a in(-28.5,-9.5,9.5,28.5):
     for _d in(-20,20):
-        _C=_rot(_TP(_a,_d),_TD);G['courtB'].append(_rect(_C,-8.2,8.2,-17.2,17.2))
+        _C=_rot(_TP(_a,_d),_TD);G['courtB'].append(_rect(_C,-8.2,8.2,-16.2,16.2))
         _bx(_C,-5.485,5.485,-11.885,11.885);_ln(_C,[(-4.115,-11.885),(-4.115,11.885)]);_ln(_C,[(4.115,-11.885),(4.115,11.885)]);_ln(_C,[(-4.115,-6.4),(4.115,-6.4)]);_ln(_C,[(-4.115,6.4),(4.115,6.4)]);_ln(_C,[(0,-6.4),(0,6.4)])
         _sp(_C,0,0,0,_TD)
-_fence(_TP,-38.3,38.3,-40.3,40.3,3,gaps=(1,))
-HANDPOI.append(['park','왕배산 테니스장']+[round(v,1) for v in _TP(0,0)]+[7]);_NOLAP.append(_rect(_TP,-42,42,-44,44))
+_fence(_TP,-38.3,38.3,-37.3,37.3,3,gaps=(1,))
+HANDPOI.append(['park','왕배산 테니스장']+[round(v,1) for v in _TP(0,0)]+[7]);_NOLAP.append(_rect(_TP,-42,42,-41,41))
 _HP=_rot((-1050,395.5),_TD);G['plaza'].append(_rect(_HP,-15,14,-13,11))
 # --- 주차장(신리천7교 동쪽, 테두리는 지도 자료): 주차 칸 세 줄(가운데는 두 줄이 맞붙음)과 세워 둔 차
 _PP=_rot((-968.15,402.1),7.8)
@@ -428,19 +455,8 @@ SPORT.append([7,-1387.4,-833.0,0,-1359.0,-729.5,5.5])
 # 단지 안마당의 바닥(잔디 운동장, 놀이터 고무 바닥, 주차장과 주차 칸)만 그린다. 놀이기구는 사진으로 모양을 알 수 없어 만들지 않았다. 자리와 크기는 모두 어림(동 번호 글자의 자리로 맞춤, ±10m)
 def _oval(cx,cz,rx,rz,deg=0,n=20):
     P_=_rot((cx,cz),deg);return Polygon([P_(rx*math.cos(2*math.pi*i/n),rz*math.sin(2*math.pi*i/n)) for i in range(n)])
-# --- 파크아너스: 3913·3912·3902동 사이의 작은 잔디 운동장(밝은 테두리), 3902동 동쪽의 긴 잔디밭, 3904·3905·3906동 사이의 놀이터
-_C=_rot((769,602),0);G['plaza'].append(_rect(_C,-10,10,-9,9));G['turf'].append(_rect(_C,-7,7,-6,6));_bx(_C,-7,7,-6,6)
-_C=_rot((856,623),10);G['turf'].append(_rect(_C,-11,11,-18,18))
-G['rubberG'].append(_oval(826,864,15,10));G['rubberY'].append(_oval(831,862,5,4))
-# --- A54 행복주택(3871~3883동): 3883동과 3882동 사이·3883동 서쪽의 주차장, 동쪽(3880동 옆)과 서쪽(3875동 아래)의 놀이터
-_o,_e=(384,-414),(411.5,-429.6);_C=_rot(_o,math.degrees(math.atan2(_e[1]-_o[1],_e[0]-_o[0])));G['parking'].append(_rect(_C,-1,32.6,-8,8))
-_stalls(_o,_e,[(1,31,-7.6,-2.6,0,.45),(1,31,2.6,7.6,1,.45)],21)
-_o,_e=(302,-420),(334,-420);_C=_rot(_o,0);G['parking'].append(_rect(_C,-1,33,-8,8));_stalls(_o,_e,[(1,31,-7.6,-2.6,0,.4),(1,31,2.6,7.6,1,.4)],22)
-G['rubberG'].append(_oval(519,-384,9,11));G['rubberY'].append(_oval(519,-380,4,4));G['rubberG'].append(_oval(311,-334,8,7))
-# --- LH 38단지(3801~3806동): 동쪽 가장자리 길을 따라 주차 칸, 3802·3803동 서쪽과 3805·3806동 동쪽의 놀이터
-G['parking'].append(Polygon([(328,-760),(340.4,-760),(340.4,-664),(335,-652),(328,-664)]));_stalls((331.5,-668),(331.5,-758),[(1,89,3.4,8.4,1,.42)],23)
-G['parking'].append(Polygon([(333,-614),(340,-614),(354,-610),(354.5,-568),(333.5,-568)]));_stalls((343,-612),(345,-568),[(1,43,-8.6,-3.6,0,.5),(1,43,3.4,8.4,1,.45)],24)
-G['rubberG'].append(_oval(272,-692,8,13));G['rubberY'].append(_oval(272,-688,4,4));G['rubberG'].append(_oval(326,-508,8,15));G['rubberY'].append(_oval(326,-514,4,4))
+# 39.5판: 파크아너스의 마당은 data/overrides/yards.json 의 parkhonors 로 옮겼다
+# 39.5판: A54 행복주택(3871~3883동)과 LH 38단지(3801~3806동)의 마당은 data/overrides/yards.json 의 lh38-happy, lh38-a53 으로 옮겼다
 # 39.4판 parklix-yards (선생님이 주신 조감도 4장: A51-1, A51-2, A52, A55 블록. 말씀 "단지내 구성을 조감도 보고 비슷하게 만들어줘."). 조감도는 비스듬히 내려다본 그림이라 자리를 정확히 알 수 없다.
 # 지도 자료의 동 사이 빈 마당에, 조감도에서 본 것(가운데 마당의 물놀이 마당·잔디 계단·운동장·놀이터)을 바닥으로만 그린다. 자리·크기·모양은 모두 어림이고 놀이기구는 만들지 않았다
 def _terr(P,n,w,d,gap=1.3):
@@ -478,8 +494,22 @@ G['clay']+=polys(LineString([(-1555,13),(-1551,19),(-1549,26),(-1548.5,33),(-154
 HANDPOI.append(['park','경사놀이공간',-1556,78,7]);HANDPOI.append(['park','유아숲놀이공간',-1560,30,7])
 _NOLAP.append(box(-1604,6,-1532,100))
 SMOUNDS+=[[-573.8,519.8,4.3,.8,2]]      # 39.3판: 모험놀이터 북서쪽, 작은 성이 선 낮은 모래빛 둔덕(높이는 어림)
-DECKS+=[[82,462,66,458,6]]
-TOYS2+=[[30,126,467,-20],[31,110.5,470,0],[32,141,470,0],[33,137,479,30],[34,95,462.5,15],[35,122,488,0],[36,104,491,-8],[37,91,484,70],[38,139,491,-15],[39,72,459.5,-14],[11,96,497,0],[11,130,500,0],[14,160,470,0]]
+# 39.5판: 숲놀이터 놀이기구 자리(하늘 사진에서 옮김, 어림). 77 데크 한 칸(흰·베이지 널 난간), 78 나무 울타리 한 칸
+TOYS2+=[[30,132,475.6,-105],[31,116,466.8,0],[32,144.6,469.9,0],[33,142,479.8,30],[34,151.8,493.4,-60],[35,125,487.1,0],[36,107.6,484.4,-62],[37,140.2,490.4,24],[38,124.5,499.2,0]]
+def _along5(pts,st,kind,off=0,skip=()):
+    L_=LineString(pts);n_=max(1,round(L_.length/st))
+    for i_ in range(n_):
+        if i_ in skip: continue
+        a_,b_=L_.interpolate(i_/n_,normalized=True),L_.interpolate((i_+1)/n_,normalized=True);TOYS2.append([kind,(a_.x+b_.x)/2,(a_.y+b_.y)/2,round(math.degrees(math.atan2(-(b_.y-a_.y),b_.x-a_.x)),1)])
+_along5([(89.6,482),(95.2,496.4),(104.2,507.6),(113.4,512.6)],5.4,77)
+TOYS2+=[[39,96.6,500.2,-52],[25,86.5,488.5,20],[25,82.2,478.6,60]]
+_fr=FP.buffer(2.6).exterior;_fq=[_fr.interpolate(k_/160,normalized=True) for k_ in range(160)];_fq=[(q_.x,q_.y) for q_ in _fq]
+_i0=min(range(160),key=lambda k_: math.hypot(_fq[k_][0]-158.5,_fq[k_][1]-468));_i1=min(range(160),key=lambda k_: math.hypot(_fq[k_][0]-120,_fq[k_][1]-508))
+_seg=(_fq[_i0:]+_fq[:_i1+1]) if _i0>_i1 else _fq[_i0:_i1+1]
+if LineString(_seg).length>90: _seg=((_fq[_i1:]+_fq[:_i0+1]) if _i1>_i0 else _fq[_i1:_i0+1])
+_along5(_seg,3.2,78)
+TOYS2+=[[11,158.3,476.5,-85],[11,158.8,482,-95],[11,147,501.4,148],[11,137.5,505.2,168],[11,109.4,489.4,-60]]
+FLAMP=[(104,458.6),(119,458.8),(133,459),(146,461),(161.5,478),(156.5,495),(138,507.4),(103,489),(88,473),(76,456)]
 # 보호수 마당(로렌하우스 맞은편): 지도 자료에 없어 드론 사진 두 장으로 자리를 어림했다
 TX,TZ=440,255;_T=Point(TX,TZ)
 G['grass']+=[_T.buffer(46),_af.scale(Point(TX+27,TZ+2).buffer(13),1.25,.8)]
@@ -941,8 +971,8 @@ def _shape(q):
     if 'line' in q: return LineString(_smooth(q['line'])).buffer(q['w']/2,cap_style=2)
     if 'oval' in q: return _oval(*q['oval'],n=28)
     if 'rect' in q: cx,cz,w_,d_,g_=q['rect'];return _rect(_rot((cx,cz),g_),-w_/2,w_/2,-d_/2,d_/2)
-    return Polygon(_smooth(q['poly'],1,True)) if q.get('soft') else Polygon(q['poly'])
-YZONES=[];_YGAPS=[];_YTREE=defaultdict(list);_YLAMP=[];_YBEN=[];EXTRA['yshrubs']=[]
+    return Polygon(_smooth(q['poly'],int(q['soft']),True)) if q.get('soft') else Polygon(q['poly'])
+YZONES=[];_YGAPS=[];_DGAPS=[];_YTREE=defaultdict(list);_YTREE['zelkova']+=[(round(q_.x+_o[0],1),round(q_.y+_o[1],1)) for i_,q_ in enumerate(RAMPT) if i_%3!=2 for _o in [_rmpn(q_)]];_YLAMP=[[round((q_.x+_rmpn(q_)[0])*10),round((q_.y+_rmpn(q_)[1])*10)] for i_,q_ in enumerate(RAMPT) if i_%3==2];_YBEN=[];EXTRA['yshrubs']=[]
 def _yard(q):
     from scipy.spatial import Voronoi
     _rot,_rect,_ln,_bx,_arc=_YDR
@@ -1003,10 +1033,13 @@ def _yard(q):
     for h in q.get('parking',[]):
         o_,e_=h['o'],h['e'];Ln=math.hypot(e_[0]-o_[0],e_[1]-o_[1]);P=_rot(o_,math.degrees(math.atan2(e_[1]-o_[1],e_[0]-o_[0])));put('parking',_rect(P,-1,Ln+1,-h['hw'],h['hw']))
         _stalls(o_,e_,[(5,Ln-1,-h['hw']+.2,-h['hw']+5,0,.4),(0,Ln-1,h['hw']-5,h['hw']-.2,1,.5)],h32(q['id'])%97)
+    for i_,h in enumerate(q.get('stalls',[])): _stalls(h['o'],h['e'],[tuple(r_) for r_ in h['rows']],h32(q['id'])%89+i_)      # 바닥은 areas 의 asph, 여기서는 칸 선과 차만
     for t_ in q.get('toys',[]): EXTRA['toys'].append(t_)
     for k_,x_,z_ in q.get('trees_at',[]): _YTREE[k_].append((x_,z_))
     for h in q.get('areas',[]):
         put(h['k'],_shape(h),h['k']=='asph')
+        if h.get('rim'): put(h['rim'][0],_shape(h).buffer(h['rim'][1]))      # 둘레의 테두리 [바닥 종류, 폭]
+        if h.get('curb_gap'): _DGAPS.append(LineString(h['line']).buffer(h['w']/2+.8,cap_style=3))
         if h['k']=='asph' and 'line' in h: _YGAPS.append(LineString(h['line']).buffer(h['w']/2+.6))      # 들머리가 인도를 만나는 자리는 바깥 난간을 틔운다
     for h in q.get('exits',[]): _YGAPS.append(LineString(h['line']).buffer(h['w']/2+.3))
     strips=[]
@@ -1022,7 +1055,8 @@ def _yard(q):
             for g in polys(p):
                 if g.area>.3: G[k].append(g);sA.append(g)
         claim.append(unary_union(sA).buffer(.05))
-        for h in q.get('stripes',[]): _YGAPS.append(LineString(h['line']).buffer(h['w']/2+3))
+        for h in q.get('stripes',[]):
+            if h.get('gap',True): _YGAPS.append(LineString(h['line']).buffer(h['w']/2+3))
     W_=unary_union(walk) if walk else Polygon();EX_=unary_union([LineString(h['line']).buffer(h['w']/2,cap_style=2) for h in q.get('exits',[])]) if q.get('exits') else Polygon();cut=lambda p: p.difference(BB);put(q.get('path_kind','cream'),W_.buffer(1.2,4).buffer(-1.2,4).intersection(Z.buffer(3)).union(EX_))
     # 물길: 반폭이 바뀌는 선. 길과 마당이 지나는 자리는 도려내므로(그만큼이 건너는 다리 자리) 늘 걸어서 건널 수 있다
     wat=[]
@@ -1121,7 +1155,7 @@ want=(_mw&(rr<.85))|(_mp&(rr<.4))|(_ma&(rr<.28))|(mask(G['grass'])&(rr<.12))|(ma
 _kc=np.full(X.shape,3,np.uint8);_kc[_ma]=2;_kc[_mp]=1;_kc[_mw]=0
 M3=-(-M//3);_ix=np.minimum(M-1,np.arange(M3)*3+1);_k3=_kc[np.ix_(_ix,_ix)].ravel();_k3=np.concatenate([_k3,np.zeros((-len(_k3))%4,np.uint8)])
 TREEK=base64.b64encode((_k3[0::4]|(_k3[1::4]<<2)|(_k3[2::4]<<4)|(_k3[3::4]<<6)).astype(np.uint8).tobytes()).decode()
-bad=mask([g for g,_ in wgeo],2.6)|mask(bg,3.4)|mask(G['water'],2)|mask(WLP,1)|mask(G['pitch'],2)|mask(G['play'],1)|mask(G['plaza'],1)|mask(G['rubber'],2)|mask(G['rubber2'],2)|mask(G['rubberR'],2)|mask(G['rubberG'],2)|mask(G['turf'],2)|mask(G['courtB'],1)|mask(G['rubberD'],1)|mask(G['clay'],1.5)|mask(G['sand'],1)|mask(G['deck'],1)|mask(TREEYARD)|mask([LineString([(d[0],d[1]),(d[2],d[3])]).buffer(d[4]/2+1) for d in DECKS])|mask(G['parking'],1)|mask(G['farm'])|(X**2+Z**2>RD*RD)
+bad=mask([g for g,_ in wgeo],2.6)|mask(bg,3.4)|mask(G['water'],2)|mask(WLP,1)|mask(G['pitch'],2)|mask(G['play'],1)|mask(G['plaza'],1)|mask(G['rubber'],2)|mask(G['rubber2'],2)|mask(G['rubberR'],2)|mask(G['rubberG'],2)|mask(G['turf'],2)|mask(G['courtB'],1)|mask(G['rubberD'],1)|mask(G['clay'],1.5)|mask(G['chip'],1)|mask([FP],5)|mask(G['sand'],1)|mask(G['deck'],1)|mask(TREEYARD)|mask([LineString([(d[0],d[1]),(d[2],d[3])]).buffer(d[4]/2+1) for d in DECKS])|mask(G['parking'],1)|mask(G['farm'])|(X**2+Z**2>RD*RD)
 # 39.3판: 찻길 터널의 통이 놓이는 자리에는 숲 나무를 심지 않는다(data/overrides/terrain.json 의 road_tunnels)
 _TUN=_ov('terrain.json').get('road_tunnels',[])
 bad|=mask([Polygon([(q['face'][0]+q['dir'][0]*s_+q['dir'][1]*v_,q['face'][1]+q['dir'][1]*s_-q['dir'][0]*v_) for s_,v_ in ((-4,-q['half_w_m']-4),(q['shell_len_m']+3,-q['half_w_m']-4),(q['shell_len_m']+3,q['half_w_m']+4),(-4,q['half_w_m']+4))]) for q in _TUN]) if _TUN else False
@@ -1203,6 +1237,8 @@ for L,r in roadg:
             if sw<.5: continue
             if ov.get('fence_sides') in('left','right') and (s_>0)!=(ov['fence_sides']=='right'): continue      # 38판(4차): 한쪽 인도에만 찻길 쪽 울타리
             o=L.offset_curve(s_*(w/2+.35)).intersection(CIRC).difference(_ZFg)
+            _dg=[g_ for g_ in _DGAPS if g_.distance(L)<w/2+6]      # 39.5판: 주차장 들머리(yards.json 의 curb_gap)
+            if _dg: o=o.difference(unary_union(_dg))
             if not r['fence']: o=o.intersection(SZP)
             for q in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])):
                 if q.geom_type=='LineString' and q.length>3: FEN.append(enc(q.simplify(.1).coords))
@@ -1463,7 +1499,7 @@ for L,r in roadg:
             else: LAMP.append([round(x*10),round(z*10)])
         d+=24;n+=1
 
-BEN+=_SBEN+_YBEN;LAMP+=_YLAMP
+BEN+=_SBEN+_YBEN;LAMP+=_YLAMP+[[round(x_*10),round(z_*10)] for x_,z_ in FLAMP]
 # ---------- 이름표 ----------
 PO=[]
 def poi(k,n,x,z,h):
@@ -1511,7 +1547,7 @@ SG=[[round(N[n][0]*10),round(N[n][1]*10)] for n,t in NT.items() if t.get('highwa
 APT_OV=[dict(match=q['match'],**q['style']) for q in _ov('apartments.json').get('complexes',[]) if q.get('style')]
 GRADE=[[q['half_width_m'],q['blend_m'],[v for pt in q['line'] for v in pt]] for q in _ov('terrain.json').get('road_grades',[])]
 BRIDGES=[{k:q[k] for k in ('id','a','b','depth_m','bottom_m','top_m','cap_m','tower') if k in q} for q in _ov('apartments.json').get('bridges',[])]
-LOW=[dict(zone=q['zone'],drop=q.get('drop_m',0),shoulder=q['shoulder_m'],slope=q['slope_m'],**({'level':q['level_m'],'both':1 if q.get('both_ways') else 0} if 'level_m' in q else {})) for q in _ov('terrain.json').get('lowlands',[])]      # 39.3판: level_m 이 있으면 그 높이까지 맞춘다
+LOW=[dict(zone=q['zone'],drop=q.get('drop_m',0),shoulder=q['shoulder_m'],slope=q['slope_m'],**({'level':q['level_m'],'both':1 if q.get('both_ways') else 0,**({'over':1} if q.get('over_sites') else {})} if 'level_m' in q else {})) for q in _ov('terrain.json').get('lowlands',[])]      # 39.3판: level_m 이 있으면 그 높이까지 맞춘다
 # 38판(3차): 골짜기(물길을 따라 바닥 높이를 적은 선)와 다리(위와 밑을 따로 걷는 곳)의 치수
 def _vnode(q,v): return [v[0],v[1],v[2]]+[(v[3+i] if len(v)>3+i else (q['half_m'] if i<2 else q['bank_m'])[i%2]) for i in range(4)]
 VALLEY=[dict(P=[_vnode(q,v) for v in q['line']],sh=q['road_guard_m'][0],sl=q['road_guard_m'][1],eh=q['end_guard_m'][0],el=q['end_guard_m'][1]) for q in _ov('terrain.json').get('valleys',[])]
