@@ -86,7 +86,7 @@ const GRADE=(()=>{const L=D.grade||[],MB=D.mounds||[],VAL=D.valley||[];if(!L.len
       else if(t>1&&q.c===r.p[m-2]&&q.d===r.p[m-1]&&atBE(q.c,q.d))e=(Math.hypot(x-q.c,z-q.d)-V.eh)/V.el;
       else e=(segD(x,z,q.a,q.b,q.c,q.d)[0]-r.w/2-V.sh)/V.sl;
       e=sst(e);if(e<g)g=e;if(!g)break;}return g;};
-  const LS=L.map(([half,blend,f])=>{const P=[],bb=[1e9,1e9,-1e9,-1e9],hb=half+blend;for(let i=0;i<f.length;i+=3){const d=f[i+2]==null?0:f[i+2]-rawHill0(f[i],f[i+1]);P.push([f[i],f[i+1],d]);bb[0]=Math.min(bb[0],f[i]-hb);bb[1]=Math.min(bb[1],f[i+1]-hb);bb[2]=Math.max(bb[2],f[i]+hb);bb[3]=Math.max(bb[3],f[i+1]+hb);x0=Math.min(x0,f[i]-half-blend);x1=Math.max(x1,f[i]+half+blend);z0=Math.min(z0,f[i+1]-half-blend);z1=Math.max(z1,f[i+1]+half+blend);}return{half,blend,P,bb};});
+  const LATE=L.filter(q=>q[3]).map(([half,blend,f])=>{const m=half+blend;let a0=1e9,b0=1e9,a1=-1e9,b1=-1e9;for(let i=0;i<f.length;i+=3){a0=Math.min(a0,f[i]-m);a1=Math.max(a1,f[i]+m);b0=Math.min(b0,f[i+1]-m);b1=Math.max(b1,f[i+1]+m);}return[half,blend,f,a0,b0,a1,b1];});const LS=L.filter(q=>!q[3]).map(([half,blend,f])=>{const P=[],bb=[1e9,1e9,-1e9,-1e9],hb=half+blend;for(let i=0;i<f.length;i+=3){const d=f[i+2]==null?0:f[i+2]-rawHill0(f[i],f[i+1]);P.push([f[i],f[i+1],d]);bb[0]=Math.min(bb[0],f[i]-hb);bb[1]=Math.min(bb[1],f[i+1]-hb);bb[2]=Math.max(bb[2],f[i]+hb);bb[3]=Math.max(bb[3],f[i+1]+hb);x0=Math.min(x0,f[i]-half-blend);x1=Math.max(x1,f[i]+half+blend);z0=Math.min(z0,f[i+1]-half-blend);z1=Math.max(z1,f[i+1]+half+blend);}return{half,blend,P,bb};});
   /* 39.3판: 격자가 넓어져(터널 언덕, 인라인 연습장) 처음 여는 시간이 늘었다. 길 높이 보정·언덕·골짜기마다 '닿을 수 있는 상자'를 먼저 보고, 그 밖의 칸은 셈하지 않는다.
      상자 밖에서는 어차피 무게가 0 이라 결과는 전과 같다 */
   const VB=VAL.map(V=>{let a0=1e9,b0=1e9,a1=-1e9,b1=-1e9,m=0;for(const a of V.P){m=Math.max(m,a[3]+a[5],a[4]+a[6]);a0=Math.min(a0,a[0]);b0=Math.min(b0,a[1]);a1=Math.max(a1,a[0]);b1=Math.max(b1,a[1]);}return[a0-m,b0-m,a1+m,b1+m];});
@@ -96,6 +96,9 @@ const GRADE=(()=>{const L=D.grade||[],MB=D.mounds||[],VAL=D.valley||[];if(!L.len
     if(LOW.length){let f=0,drop=0;for(const Z of LOW){if(Z.lv!==null)continue;const q=zoneF(Z,x,z);if(!q)continue;if(!drop||q[0]*q[1]*Z.drop>f*drop){f=q[0]*q[1];drop=Z.drop;}}if(f>0)best-=f*drop;
       /* 39.3판: 정해 둔 높이로 맞추는 구역. 적힌 차례대로, 그때까지의 높이에서 그 높이 쪽으로 옮긴다(both 가 아니면 높은 곳만 내린다) */
       for(const Z of LOW){if(Z.lv===null)continue;const q=zoneF(Z,x,z);if(!q)continue;const d=rawHill0(x,z)+best-Z.lv;if(Z.both||d>0)best-=q[0]*q[1]*d;}}
+    /* 40판: 낮은 땅(LOW) 안의 비탈길(road_grades 의 over_low). 낮춘 다음에 적은 높이로 맞춘다. 차례대로, 그때까지의 높이에서 그 높이 쪽으로 옮긴다 */
+    for(const[half,blend,f,a0,b0,a1,b1]of LATE){if(x<a0||x>a1||z<b0||z>b1)continue;let bd=1e9,lv=0;for(let k=0;k+5<f.length;k+=3){const u=f[k+3]-f[k],v=f[k+4]-f[k+1],t=Math.max(0,Math.min(1,((x-f[k])*u+(z-f[k+1])*v)/(u*u+v*v||1))),d=Math.hypot(x-f[k]-u*t,z-f[k+1]-v*t);if(d<bd){bd=d;lv=f[k+2]+(f[k+5]-f[k+2])*t;}}
+      const w=bd<=half?1:sst(1-(bd-half)/blend);if(w>0)best+=w*(lv-rawHill0(x,z)-best);}
     {let mb=0;for(const[mx,mz,mr,mh]of MB){const ux=x-mx,uz=z-mz;if(ux>=mr||ux<=-mr||uz>=mr||uz<=-mr)continue;const d=Math.hypot(ux,uz)/mr;if(d<1){const f=1-d*d;mb=Math.max(mb,mh*f*f);}}best+=mb;}
     if(VAL.length){let cut=0;for(let vi=0;vi<VAL.length;vi++){const vb=VB[vi];if(x<vb[0]||x>vb[2]||z<vb[1]||z>vb[3])continue;const V=VAL[vi];let bd=1e9,bk=0,bt=0;for(let k=0;k+1<V.P.length;k++){const a=V.P[k],b=V.P[k+1],u=b[0]-a[0],v=b[1]-a[1],l2=u*u+v*v||1,t=Math.max(0,Math.min(1,((x-a[0])*u+(z-a[1])*v)/l2)),d=Math.hypot(x-a[0]-u*t,z-a[1]-v*t);if(d<bd){bd=d;bk=k;bt=t;}}
         const a=V.P[bk],b=V.P[bk+1],rt=(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])>0?1:0,Lp=i=>a[i]+(b[i]-a[i])*bt,half=Lp(3+rt),bank=Lp(5+rt);let f=bd<=half?1:1-(bd-half)/bank;if(f<=0)continue;
@@ -701,6 +704,18 @@ function build(scene,ani,onStep){
       if(S&&S.g>-.4){const e=S.g+.12;if((S.x-x)*o[0]+(S.z-z)*o[1]>0)b+=e;else a-=e;}E.push([x+o[0]*b,z+o[1]*b,x+o[0]*a,z+o[1]*a]);}
     for(let i=0;i<m-1;i++){const A=E[i],B=E[i+1],g=G(n,P[i][0],P[i][1]),k=g.p.length/3;
       for(const q of[[A[0],A[1]],[A[2],A[3]],[B[2],B[3]],[B[0],B[1]]])g.v(q[0],0,q[1],0,1,0,q[0]*us,q[1]*us,col);g.i.push(k,k+2,k+1,k,k+3,k+2);}};
+  /* 40판(선생님 말씀 "신리천 공원에는 양방향 자전거도로(일반 도로처럼 보이는 곳)과 그 옆에 주황색의 산책로길이 기본 구조야"): 길의 모습(roads.json ways 의 look)을 따로 정한 산책길.
+     fl 4096 ochre = 황토색 산책로, 8192 bike2 = 회색 두 줄과 그 사이 풀 띠의 양방향 자전거길, 둘 다 켜지면 bike1 = 가운데 노란 점선이 있는 한 줄 자전거길.
+     포장 조각(D.pave 의 세 번째 값이 1)이 덮는 자리에서는 끊어서, 길과 길이 만나는 밝은 돌 포장이 위에 보이게 한다 */
+  const PCUT=(D.pave||[]).filter(q=>q[2]).map(q=>q[1].map(v=>v/10)),inCut=(x,z)=>{for(const P of PCUT)if(inRing(P,x,z))return true;return false;};
+  const lookPath=r=>{const gy=C('#7b7e83'),oc=C('#dba06c'),wl=C('#eceae2'),yl=C('#e8c04a'),h=r.w/2,k=r.fl&12288,run=[],out=[];let q=[];
+    const p=r.p;for(let i=0;i+3<p.length;i+=2){const a=p[i],b=p[i+1],l=Math.hypot(p[i+2]-a,p[i+3]-b),n=PCUT.length&&Math.hypot(a,b)<4000?Math.max(1,Math.ceil(l/.5)):1;for(let j=0;j<=n;j++){if(j===0&&i>0)continue;const x=a+(p[i+2]-a)*j/n,z=b+(p[i+3]-b)*j/n,c=inCut(x,z);if(c){if(q.length>2)run.push(q);q=[];}else q.push(x,z);}}
+    if(q.length>2)run.push(q);
+    for(const u of run){const v=[u[0],u[1]];for(let i=2;i+3<u.length;i+=2){const ax=u[i]-v[v.length-2],az=u[i+1]-v[v.length-1],bx=u[i+2]-u[i],bz=u[i+3]-u[i+1];if(Math.abs(ax*bz-az*bx)>1e-4*(Math.hypot(ax,az)*Math.hypot(bx,bz)+1e-9)||Math.hypot(ax,az)>24)v.push(u[i],u[i+1]);}v.push(u[u.length-2],u[u.length-1]);out.push(v);}
+    for(const v of out){if(k===4096){ribbon('road',v,r.w,oc,.4,false);continue;}
+      if(k===8192){for(const s of[-1,1]){band('road',v,s<0?-h:.55,s<0?-.55:h,gy,.4);band('mark',v,s*(h-.1)-.07,s*(h-.1)+.07,wl,1);band('mark',v,s*.66-.07,s*.66+.07,wl,1);}continue;}
+      band('road',v,-h,h,gy,.4);for(const s of[-1,1])band('mark',v,s*(h-.12)-.06,s*(h-.12)+.06,wl,1);
+      let on=0;for(let i=0;i+3<v.length;i+=2){const a=v[i],b=v[i+1],l=Math.hypot(v[i+2]-a,v[i+3]-b),ux=(v[i+2]-a)/l,uz=(v[i+3]-b)/l;for(let s=0;s+2<l;s+=5)ribbon('mark',[a+ux*s,b+uz*s,a+ux*(s+2.4),b+uz*(s+2.4)],.12,yl,1,false);}}};
   for(const r of roads){SPN=r.span?1:0;
     if(r.side){const ml=r.fl&8,mr=r.fl&16,h=r.w/2,cs=r.br&&r.k<=3&&Math.hypot(r.p[0],r.p[1])<900?cbg:r.fl&32?cbk:cs0;      /* 38판: 가까운 찻길 다리 위의 인도는 회색(로드뷰) */
       const cdk=C('#8b8e93');      /* 38판(3차): 한쪽 인도만 짙은 회색 포장인 길(roads.json 의 sidewalk_left_color, sidewalk_right_color). 아스팔트 재질로 그린다 */
@@ -713,7 +728,7 @@ function build(scene,ani,onStep){
         for(const e of[0,m-1]){disc('curb',r.p[e*2],r.p[e*2+1],h+c+.3,cu,.5);disc('sidec',r.p[e*2],r.p[e*2+1],h+c,cs,.5);}}
       /* 자전거길: 가로수 띠 바깥에 붉은 갈색 띠 */
       if(r.fl&1){const h2=r.w/2;if(!ml&&r.sl>=4)band('foot',r.p,-h2-3.4,-h2-1.8,cy,.5);if(!mr&&r.sr>=4)band('foot',r.p,h2+1.8,h2+3.4,cy,.5);}}
-    if(r.k<=4)ribbon('road',r.p,r.w,r.k===4?cb:ca,.4,true);else if(!r.deck){const col=r.k===6?cy:r.k===7?cp:cf,PD=D.pathDark;
+    if(r.k<=4)ribbon('road',r.p,r.w,r.k===4?cb:ca,.4,true);else if(!r.deck&&r.fl&12288){lookPath(r);}else if(!r.deck){const col=r.k===6?cy:r.k===7?cp:cf,PD=D.pathDark;
       /* 38판(4차, 선생님 말씀 '길들이 중간중간 다른 질감이 나옴'): 인도 바로 옆에 붙어 가는 보행길·자전거길은 그 인도와 같은 포장으로 그린다.
          전에는 인도(블록)와 그 옆의 길(다른 색·다른 무늬)이 겹쳤다 떨어졌다 하면서 한 길 안에서 질감이 바뀌어 보였다.
          길을 5m 토막으로 나누어 토막마다 정하고, 짧게(15m 안쪽) 끊긴 곳은 앞뒤와 같게 메운다. 구역(roads.json 의 path_looks) 안은 전처럼 짙은 회색 */
@@ -1240,6 +1255,8 @@ function playground(scene,mat){const E=D.extra;if(!E)return;const g=new Geo(),wh
       else if(t===13){const L=q[4];for(const sd of[-1,1]){const p=at(sd*.45,0);g.box(p[0],0,p[1],.34,1.05,.4,C('#e2b21f'),yb);const a=at(sd*(.45+L/2),0);g.box(a[0],.86,a[1],L,.1,.07,wh,yb);for(let i=1;i<5;i+=2){const r=at(sd*(.45+L*i/5),0);g.box(r[0],.855,r[1],L/6,.11,.08,C('#d23b34'),yb);}}const b=at(0,1.5);g.box(b[0],0,b[1],.6,1.55,.7,C('#2a62b8'),yb);const d=at(0,1.86);g.box(d[0],1,d[1],.42,.36,.03,wh,yb);}
       else if(t===14){for(let i=0;i<4;i++)g.shape(CY,x,.1+i*.2,z,.075,.2,.075,C(i%2?'#e0b92e':'#2f6b45'));g.shape(CY,x,.84,z,.08,.06,.08,C('#2f6b45'));}
       else if(t===15){g.shape(CY,x,.025,z,.13,.05,.13,C('#b8452c'));g.shape(CY,x,.4,z,.045,.75,.045,C('#e2562a'));g.shape(CY,x,.6,z,.05,.09,.05,wh);}
+      else if(t===18){for(const u of[-1.6,1.6])for(const v of[-1.6,1.6]){const p=at(u,v);g.box(p[0],0,p[1],.14,2.7,.14,C('#e9e9e6'),yb);}for(let i=0;i<4;i++)g.box(x,2.7+i*.2,z,3.9-i*.95,.2,3.9-i*.95,C('#f4f4f1'),yb);}      /* 40판: 풀밭의 흰 네모 그늘막 */
+      else if(t===17){g.box(x,0,z,.2,3.1,.2,C('#33363a'),yb);g.box(x,2.2,z,.21,.5,.21,C('#e6dfc6'),yb);g.box(x,3.1,z,.24,.06,.24,C('#24272a'),yb);}      /* 40판: 신리천 공원 길가의 검은 말뚝등 */
       else if(t===16){const p=at(.9,0);g.box(x,0,z,.16,7.2,.16,C('#4d5258'),yb);g.box(p[0],7.05,p[1],2,.1,.14,C('#4d5258'),yb);const r=at(1.7,0);g.box(r[0],6.98,r[1],.7,.08,.26,C('#e9e7dd'),yb);}
       else if(t===6){const w=q[4];for(let i=0;i<4;i++){const p=at(0,i*.8);g.box(p[0],0,p[1],w,.42*(i+1),.8,st,yb);}for(const u of[-w/2+.2,0,w/2-.2]){const p=at(u,3.4);g.box(p[0],0,p[1],.14,4.2,.14,po2,yb);}const p=at(0,1.5);g.box(p[0],4.2,p[1],w+.8,.14,4.6,rf,yb);}}
     if(NETS.length)ballNet(scene,NETS);

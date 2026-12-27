@@ -45,6 +45,13 @@ for _a in OVR.get('add_ways',[]):
     if _a.get('lanes'): _t['lanes']=str(_a['lanes'])
     if _a.get('bridge'): _t['bridge']='yes'      # 39.3판: 손으로 더한 길도 다리로 적을 수 있다(개울을 건너는 걷는 다리)
     W[_a['id']]=(_ids,_t)
+# 40판: 지도 자료의 길 하나의 자리를 바꾼다(roads.json 의 way_lines). after 가 있으면 그 자리의 꼭짓점까지는 그대로 두고 그 뒤만 line 으로 바꾼다
+for _a in OVR.get('way_lines',[]):
+    _ids=[]
+    if _a.get('after'):
+        _o=W[_a['osm_way']][0];_j=min(range(len(_o)),key=lambda j:math.hypot(N[_o[j]][0]-_a['after'][0],N[_o[j]][1]-_a['after'][1]) if _o[j] in N else 1e9);_ids=list(_o[:_j+1])
+    for _j,(_x,_z) in enumerate(_a['line']): _n='%s#%d'%(_a['id'],_j);N[_n]=(float(_x),float(_z));_ids.append(_n)
+    W[_a['osm_way']]=(_ids,W[_a['osm_way']][1])
 ROV={}   # 길 id -> 보정 항목
 # 39.4판: 손으로 더한 길에 붙이는 표시. deck:'ends' = 물가의 낮은 단에서 단으로 건너는 걷는 다리(양 끝 땅 높이를 곧게 잇는다),
 # stepping_stones = 돌 징검다리(걷는 길로 넣어 물을 건널 수 있게 하고, 게임에서는 둑의 돌 디딤판과 물 위의 넓적한 돌로 그린다)
@@ -643,6 +650,7 @@ for i,(ids,t) in W.items():
     if ov is None:
         for o in OVR.get('ways',[]):
             if (o.get('name_match') and t.get('name')==o['name_match'] and k in o.get('kinds',[k])) or i in o.get('osm_ways',[]): ov=o;break
+    if ov and ov.get('look') and ov.get('set_width_m'): w=ov['set_width_m']      # 40판: 모습을 따로 정한 산책길(ochre, bike2, bike1)
     if ov and ov.get('lanes'):
         ln=int(ov['lanes']);w=ov.get('width_m') or ln*OVR['defaults'].get('lane_m',3.2);lf=ov.get('lanes_forward')
     if k in CAR and k!='service':
@@ -793,7 +801,7 @@ for r in roads:
         if r['n']:
             if r['n'] not in nidx: nidx[r['n']]=len(names);names.append(r['n'])
             ni=nidx[r['n']]
-        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(2048 if (r['ov'] or {}).get('cross_only') else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0)|(32 if (r['ov'] or {}).get('sidewalk_color')=='brick' else 0)|(64 if (r['ov'] or {}).get('sidewalk_left_color')=='dark' else 0)|(128 if (r['ov'] or {}).get('sidewalk_right_color')=='dark' else 0)|(256 if (r['ov'] or {}).get('follow_ground') else 0)|(512 if (r['ov'] or {}).get('stones') else 0)|(1024 if (r['ov'] or {}).get('deck_ends') else 0),round(r['gap']*10)])      # 39.4판: 256 = 낮은 땅 바닥을 따라가는 길(roads.json 의 follow_ground)
+        RO.append([kind(r['k']),round(r['w']*10),1 if r['k'] in SIDE else 0,ni,enc(g.coords),1 if r['br'] else 0,1 if r['one'] else 0,r['nl'],round(r['sl']*10),round(r['sr']*10),(1 if r['bike'] else 0)|(2 if r['sz'] else 0)|(2048 if (r['ov'] or {}).get('cross_only') else 0)|(4 if r['fence'] else 0)|(8 if r['med']==-1 else 0)|(16 if r['med']==1 else 0)|(32 if (r['ov'] or {}).get('sidewalk_color')=='brick' else 0)|(64 if (r['ov'] or {}).get('sidewalk_left_color')=='dark' else 0)|(128 if (r['ov'] or {}).get('sidewalk_right_color')=='dark' else 0)|(256 if (r['ov'] or {}).get('follow_ground') else 0)|(512 if (r['ov'] or {}).get('stones') else 0)|(1024 if (r['ov'] or {}).get('deck_ends') else 0)|{'ochre':4096,'bike2':8192,'bike1':12288}.get((r['ov'] or {}).get('look'),0),round(r['gap']*10)])      # 39.4판: 256 = 낮은 땅 바닥을 따라가는 길(roads.json 의 follow_ground)
 cgeo=[(L.buffer(r['w']/2,cap_style=2),r) for L,r in roadg if r['k'] in CAR]
 wgeo=[(L.buffer(r['w']/2+.3,cap_style=2),r) for L,r in roadg]
 WT=STRtree([g for g,_ in wgeo])
@@ -1111,7 +1119,7 @@ def _yard(q):
         if NL is None: break
         a=Point(x+nx*1.2,z+nz*1.2);b=_np(a,NL)[1];L_=LineString([(x+nx*.2,z+nz*.2),(x+nx*2.6,z+nz*2.6),(b.x,b.y)])
         if a.distance(b)<30 and L_.intersection(BU).length<.6: walk.append(L_.buffer(1.5))
-    claim=[];BB=BU.buffer(.5);cut=lambda p: p.intersection(Z.buffer(6)).difference(BB)
+    claim=[unary_union(_pv)] if (_pv:=[p_ for p_ in (Polygon(h['poly']) for h in OVR.get('paved_patches',[]) if h.get('cut_paths')) if p_.intersects(Z)]) else [];BB=BU.buffer(.5);cut=lambda p: p.intersection(Z.buffer(6)).difference(BB)
     def put(k,p,keep_road=False):
         p=cut(p.simplify(.2) if p.area>60 else p.simplify(.05))      # 점을 줄인다(그리는 양과 자료 크기)
         if not keep_road: p=p.difference(RDS)
@@ -1224,6 +1232,23 @@ def _yard(q):
                 if C_.distance(p)>.2: _YBEN.append([round(px*10),round(pz*10),round(math.degrees(math.atan2(-dz*s_,dx*s_)))])
             else: _YLAMP.append([round(px*10),round(pz*10)])
     for x,z,y in q.get('shelters',[]): EXTRA['toys'].append([3,x,z,y])
+    # 40판: 공원 길가의 물건. poles 말뚝등, lamps_at 가로등, canopies 흰 그늘막, walls 낮은 돌 담, hedges 길가의 낮은 생울타리(선을 따라 한 줄), ivy 담쟁이와 관목으로 덮인 비탈(여러모꼴 안을 촘촘히)
+    for x,z in q.get('poles',[]): SPORT.append([17,x,z,0])
+    for x,z in q.get('lamps_at',[]): _YLAMP.append([round(x*10),round(z*10)])
+    for x,z,y in q.get('shades',[]): SPORT.append([18,x,z,y])
+    EXTRA['canopy']+=q.get('canopies',[]);EXTRA['swalls']+=q.get('walls',[])
+    for l in q.get('hedges',[]):
+        for x,z,dx,dz in _along(LineString(l),.95,.4):
+            if C_.distance(Point(x,z))>.35: sh.append((x+R_.uniform(-.12,.12),z+R_.uniform(-.12,.12),R_.uniform(.7,.95)))
+    for h in q.get('ivy',[]):
+        P_=Polygon(h['poly']).difference(BU.buffer(1.2)).difference(C_.buffer(.7));s_=h.get('step',1.6);PP=shapely.prepared.prep(P_);a0,b0,a1,b1=P_.bounds;b_=b0
+        while b_<b1:
+            a_=a0
+            while a_<a1:
+                x,z=a_+R_.uniform(0,s_),b_+R_.uniform(0,s_)
+                if PP.contains(Point(x,z)): sh.append((x,z,R_.uniform(1.1,1.7)))
+                a_+=s_
+            b_+=s_
     if sh:      # 자료 크기를 줄이려고 [기준 x, 기준 z, base64(관목마다 x 2바이트, z 2바이트, 크기 1바이트. 단위 0.1m)] 로 적는다
         import base64,struct
         bx_=math.floor(min(q_[0] for q_ in sh));bz_=math.floor(min(q_[1] for q_ in sh))
@@ -1671,7 +1696,7 @@ for n,t in NT.items():
             road=(near[1]['n'] if near else None),shelter_tag=t.get('shelter'),bench_tag=t.get('bench'),source='OpenStreetMap',confidence='mid',needs_check=True))
 SG=[[round(N[n][0]*10),round(N[n][1]*10)] for n,t in NT.items() if t.get('highway')=='traffic_signals' and math.hypot(*N[n])<=RD]
 APT_OV=[dict(match=q['match'],**q['style']) for q in _ov('apartments.json').get('complexes',[]) if q.get('style')]
-GRADE=[[q['half_width_m'],q['blend_m'],[v for pt in q['line'] for v in pt]] for q in _ov('terrain.json').get('road_grades',[])]
+GRADE=[[q['half_width_m'],q['blend_m'],[v for pt in q['line'] for v in pt]]+([1] if q.get('over_low') else []) for q in _ov('terrain.json').get('road_grades',[])]
 BRIDGES=[{k:q[k] for k in ('id','a','b','depth_m','bottom_m','top_m','cap_m','tower') if k in q} for q in _ov('apartments.json').get('bridges',[])]
 LOW=[dict(zone=q['zone'],drop=q.get('drop_m',0),shoulder=q['shoulder_m'],slope=q['slope_m'],**({'level':q['level_m'],'both':1 if q.get('both_ways') else 0,**({'over':1} if q.get('over_sites') else {})} if 'level_m' in q else {})) for q in _ov('terrain.json').get('lowlands',[])]      # 39.3판: level_m 이 있으면 그 높이까지 맞춘다
 # 38판(3차): 골짜기(물길을 따라 바닥 높이를 적은 선)와 다리(위와 밑을 따로 걷는 곳)의 치수
@@ -1727,7 +1752,7 @@ D['brLook']=[{k:v for k,v in q.items() if k not in ('source','observed','estimat
 D['brGap']=[dict(id=q['id'],near=q['near'],radius_m=q['radius_m']) for q in _ov('roads.json').get('bridge_gaps',[])]      # 39.4판: 땅과 같은 높이인 구간에서 산책길이 가로지르는 자리를 틈으로 남길 긴 다리
 D['medFill']=MFILL
 D['fly']=FLY
-D['pave']=[[q.get('color','brick'),[round(v*10) for p in q['poly'] for v in p]] for q in _ov('roads.json').get('paved_patches',[])]      # 39.1판: 인도 사이에 남은 풀 조각을 메우는 포장 조각(볼록한 여러모꼴)
+D['pave']=[[q.get('color','brick'),[round(v*10) for p in q['poly'] for v in p]]+([1] if q.get('cut_paths') else []) for q in _ov('roads.json').get('paved_patches',[])]      # 39.1판: 인도 사이에 남은 풀 조각을 메우는 포장 조각(볼록한 여러모꼴)
 D['fence']=enc(list(yard.exterior.coords));D['gate']=[round(q.x,1),round(q.y,1)];D['sideGate']=SIDEGATE;D['schProps']=SCHPROPS;D['pathDark']=[q['box'] for q in _ov('roads.json').get('path_looks',[]) if q.get('color')=='dark']
 print('담장',[(round(a),round(b)) for a,b in yard.exterior.coords],'문',D['gate'],'담장과 건물 사이',[round(yard.exterior.distance(b['p']),1) for b in B if b['k']=='mine'])
 # 35판: 따로 정한 건물 터(data/overrides/building-sites.json)

@@ -499,19 +499,37 @@ function terrace(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[.15,1]);if(
     for(const y of[f1+.95,f2+.9])F.glass('N',a+uw*.25,a+uw*.75,Dp,y,y+1.25,1.2,1.25,[120,140,160]);}
   return true;}
 
-/* ---------- 39.3판: 신리천 공원 윗단 동쪽 끝의 카페 건물(아직 열지 않음) ----------
-   선생님이 주신 사진 3장(건물 2장, 화장실 뒤로 보이는 옆모습 1장)과 지도 화면(빨간 동그라미). 본 것: 모서리가 둥근 네모 건물, 위쪽 두 층 높이는 짙은 세로 살이 촘촘히 두른 유리 띠,
-   그 아래층은 짙은 유리와 흰 둥근 기둥, 맨 아래는 밝은 벽. 멀리서 찍은 사진에서 지붕은 초록색. 이름을 몰라 이름표·간판은 없다.
-   층 높이, 살의 간격(0.95m), 기둥 간격은 어림. 건물 발치의 무늬 콘크리트 옹벽과 비탈 길은 만들지 못했다(땅 비탈로만 됨) */
-function roundfin(b,G,A){const p=b.g[0],n=p.length/2;if(n<8)return false;const C=A.C,H=b.h,F=frame(b,G,A,p[0],p[1],1,0),P=F.P,wh=C('#ece9e2'),fin=C('#2e3136'),rf=C('#4aa56e'),cap=C('#3a3d42'),pts=[];
-  let cx=0,cz=0,ar=0;for(let i=0;i<n;i++){pts.push([p[i*2],p[i*2+1]]);cx+=p[i*2];cz+=p[i*2+1];}cx/=n;cz/=n;for(let i=0;i<n;i++){const a=pts[i],c=pts[(i+1)%n];ar+=a[0]*c[1]-c[0]*a[1];}const s=ar>0?1:-1;
-  const inset=t=>pts.map(q=>{const d=Math.hypot(q[0]-cx,q[1]-cz)||1;return[q[0]-(q[0]-cx)/d*t,q[1]-(q[1]-cz)/d*t];}),y1=4.2,y2=8.2,y3=H-.6;
-  prism(P,inset(.7),0,y1,wh,{noTop:1});prism(P,pts,y1-.25,y1,wh);gring(F,inset(.6),y1,y2,1.6,y2-y1,[78,96,116]);prism(P,pts,y2,y2+.35,cap);gring(F,inset(.5),y2+.35,y3,1.9,2.6,[64,86,122]);prism(P,pts,y3,H,cap);
-  {const f=[],q=inset(1.2);for(const v of(ar>0?q:q.slice().reverse()))f.push(v[0],v[1]);P.flat([f],H+.03,rf);}
-  /* 흰 기둥(가운데층)과 세로 살(위층 띠) */
-  let acc=0,acf=0;for(let i=0;i<n;i++){const a=pts[i],c=pts[(i+1)%n],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.01)continue;const ex=(c[0]-a[0])/l,ez=(c[1]-a[1])/l,ox=ez*s,oz=-ex*s,yaw=-Math.atan2(ez,ex);
-    for(let t=(6.4-acc%6.4)%6.4;t<l;t+=6.4)P.shape(new A.T.CylinderGeometry(1,1,1,8),a[0]+ex*t-ox*.35,y1+(y2-y1)/2,a[1]+ez*t-oz*.35,.3,y2-y1,.3,wh);acc+=l;
-    for(let t=(.95-acf%.95)%.95;t<l;t+=.95)P.box(a[0]+ex*t+ox*.1,y2+.35,a[1]+ez*t+oz*.1,.12,y3-y2-.35,.5,fin,yaw);acf+=l;}
+/* ---------- 40판: 신리천 공원 동쪽 끝의 카페 건물(아직 열지 않음) ----------
+   선생님 말씀 "카페 건물 모습"과 새 사진 1장, 공원 드론 사진(눈으로만 봄). 본 것: 비탈 밑 넓은 길 높이에서 바로 올라가는 건물. 모서리가 크게 둥글고, 아래쪽(세 층 높이쯤)은
+   하늘이 비치는 짙은 파란 유리벽(네모 줄눈)과 그 앞의 굵고 둥근 흰 기둥, 그 위를 두른 흰 처마 띠, 위쪽은 파란 유리에 촘촘한 흰 세로 살, 앞면 오른쪽에 지붕 위까지 솟은 흰 날개벽 둘,
+   유리문 넷, 왼쪽 둥근 모서리의 낮은 흰 돌벽, 초록 옥상과 옥탑. 어림: 크기(34m x 30m), 층 높이, 살·기둥 간격, 뒷면(보지 못함). 이름·간판은 만들지 않았다.
+   opts.front = [앞면 왼쪽 끝 x, z, 앞면 방향 x, z, 앞면 길이] */
+function roundfin(b,G,A){const p=b.g[0],n=p.length/2,o=b.o||{};if(n<8||!o.front)return false;const C=A.C,F=frame(b,G,A,o.front[0],o.front[1],o.front[2],o.front[3]),P=F.P,Lf=o.front[4],wh=C('#e9e9e6'),wh2=C('#d3d4d3'),dk=C('#23272d'),rf=C('#3fae76'),cap=C('#dfe1e2'),pts=[];
+  let cx=0,cz=0,ar=0;for(let i=0;i<n;i++){pts.push([p[i*2],p[i*2+1]]);cx+=p[i*2];cz+=p[i*2+1];}cx/=n;cz/=n;for(let i=0;i<n;i++){const a=pts[i],c=pts[(i+1)%n];ar+=a[0]*c[1]-c[0]*a[1];}const sg=ar>0?1:-1;
+  /* 앞면 틀의 a(오른쪽), d(안쪽). frame 은 d 가 바깥이거나 안쪽일 수 있어 건물 가운데 쪽으로 맞춘다 */
+  const ux=o.front[2],uz=o.front[3],k0=(cx-o.front[0])*uz-(cz-o.front[1])*ux>0?1:-1,B=(a0,a1,d0,d1,y0,y1,col)=>F.box(a0,a1,d0*k0,d1*k0,y0,y1,col),loc=q=>[(q[0]-o.front[0])*ux+(q[1]-o.front[1])*uz,((q[0]-o.front[0])*uz-(q[1]-o.front[1])*ux)*k0];
+  const nor=pts.map((q,i)=>{const a=pts[(i+n-1)%n],c=pts[(i+1)%n],x=c[0]-a[0],z=c[1]-a[1],l=Math.hypot(x,z)||1;return[z/l*sg,-x/l*sg];}),inset=t=>pts.map((q,i)=>[q[0]-nor[i][0]*t,q[1]-nor[i][1]*t]);
+  const Y=A.hillAt(o.front[0]+ux*Lf/2-(cx-o.front[0]-ux*Lf/2)*.12,o.front[1]+uz*Lf/2-(cz-o.front[1]-uz*Lf/2)*.12)-F.base,ys=Y+11.8,yb=ys+.55,yt=Y+19.7,H=yt+.55;
+  prism(P,inset(1.35),Y-1,ys,dk,{noTop:1});gring(F,inset(1.25),Y+.15,ys-.7,1.5,1.4,[92,128,186]);prism(P,inset(1.1),ys-.7,ys,dk,{noTop:1});prism(P,inset(1.1),Y-1,Y+.2,wh2,{noTop:1});
+  /* 처마 띠(밑면까지)와 위층 */
+  prism(P,pts,ys,yb,wh,{top:wh});{const q=inset(1.1);for(let i=0;i<n;i++){const j=(i+1)%n,k=P.p.length/3;for(const v of[pts[i],pts[j],q[j],q[i]])P.v(v[0],ys,v[1],0,-1,0,0,0,wh2);P.i.push(k,k+1,k+2,k,k+2,k+3,k,k+2,k+1,k,k+3,k+2);}}
+  gring(F,inset(.42),yb,yt,1.25,1.9,[104,142,200]);prism(P,pts,yt,H,cap);
+  {const f=[],q=inset(.9);for(const v of(ar>0?q:q.slice().reverse()))f.push(v[0],v[1]);P.flat([f],H+.03,rf);}
+  /* 기둥, 세로 살, 왼쪽 모서리의 낮은 돌벽 */
+  let acf=0,acc=0;const colAt=[];
+  for(let i=0;i<n;i++){const a=pts[i],c=pts[(i+1)%n],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.01)continue;const ex=(c[0]-a[0])/l,ez=(c[1]-a[1])/l,ox=ez*sg,oz=-ex*sg,yaw=-Math.atan2(ez,ex);
+    for(let t=(1.25-acf%1.25)%1.25;t<l;t+=1.25)P.box(a[0]+ex*t-ox*.16,yb,a[1]+ez*t-oz*.16,.13,yt-yb,.52,wh,yaw);acf+=l;
+    const m=loc([(a[0]+c[0])/2,(a[1]+c[1])/2]);if(m[1]<.6&&m[0]>0&&m[0]<Lf){acc+=l;continue;}
+    for(let t=(8.2-acc%8.2)%8.2;t<l;t+=8.2)colAt.push([a[0]+ex*t-ox*.62,a[1]+ez*t-oz*.62]);acc+=l;
+    if(m[0]<-.5&&m[1]<16){const q=[[a[0]-ox*.5,a[1]-oz*.5],[c[0]-ox*.5,c[1]-oz*.5]],w=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]);P.box((q[0][0]+q[1][0])/2,Y-1,(q[0][1]+q[1][1])/2,w+.1,6.4,.7,wh,yaw);}}
+  const W=(a,d)=>F.W(a,d*k0);for(const a of[.4,8.2,Lf*.8])colAt.push(W(a,.62));
+  for(const q of colAt)P.shape(new A.T.CylinderGeometry(1,1,1,12),q[0],(Y-1+ys)/2,q[1],.56,ys-Y+1,.56,wh);
+  /* 앞면 오른쪽의 흰 날개벽 둘과 그 사이의 어두운 유리 칸 */
+  const w0=Lf-1.6;B(w0,w0+.5,-1.5,1.3,Y-1,H+2.2,wh);B(w0+2.1,w0+2.6,-1.5,1.3,Y-1,H+1.2,wh);B(w0+.5,w0+2.1,.2,.4,Y-1,H-.2,dk);for(let y=Y+3.6;y<H-1;y+=3.8)B(w0+.5,w0+2.1,.05,.25,y,y+.5,wh);
+  /* 유리문 넷 */
+  for(let i=0;i<4;i++){const a=9.6+i*1.3;B(a,a+1.16,1.02,1.2,Y+.1,Y+3,C('#14181d'));B(a-.07,a+.07,.98,1.2,Y+.1,Y+3.1,wh);}B(9.5,14.9,.98,1.2,Y+3,Y+3.16,wh);
+  /* 옥탑 */
+  {const c=W(Lf*.45,15),q=C('#d9dbdb');P.box(c[0],H,c[1],9.5,2.6,5.2,q,F.yaw);P.box(c[0],H+2.6,c[1],9.9,.2,5.6,rf,F.yaw);const e=W(Lf*.45-7.5,17);P.box(e[0],H,e[1],3.4,3.6,4.2,q,F.yaw);}
   return true;}
 
 /* ---------- 39.3판: 신리천 공원 참여형 어린이놀이터의 화장실 ----------
