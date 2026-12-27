@@ -852,13 +852,13 @@ function build(scene,ani,onStep){
   /* 산 */
   {const g=new Geo(),a=C('#6f9a54'),c=C('#5d8848');for(const h of D.hills){const R=12,S=30,k=g.p.length/3;for(let i=0;i<=R;i++)for(let j=0;j<=S;j++){const r=h[2]*i/R,t=j/S*6.2832,x=h[0]+Math.cos(t)*r,z=h[1]+Math.sin(t)*r,e=4,y=hillAt(x,z),nx=hillAt(x-e,z)-hillAt(x+e,z),nz=hillAt(x,z-e)-hillAt(x,z+e),l=Math.hypot(nx,2*e,nz);g.v(x,i===R?-.5:y,z,nx/l,2*e/l,nz/l,x*.1,z*.1,rand(i,j)>.5?a:c);}
     for(let i=0;i<R;i++)for(let j=0;j<S;j++){const q=k+i*(S+1)+j;g.i.push(q,q+1,q+S+2,q,q+S+2,q+S+1);}}add(g.mesh(lam(X.noise)),0);}
-  yardShrubs(scene,chunks);schoolGate(scene,mats.plain);playground(scene,mats.plain);underpasses(scene,mats.plain);roadTunnels(scene,mats.plain);retain(scene,lam,pt('grass')?GX.ground(fl(pt('grass'),{depthWrite:true,polygonOffset:false}),[pt('forest'),pt('sand'),pt('pavers')]):null,K(C(GC.school),'school'));skyBridges(scene,lam,mats.plain);aptGates(scene,mats.plain);deckBuild(scene,mats.plain);pourOut(scene);
+  yardShrubs(scene);schoolGate(scene,mats.plain);playground(scene,mats.plain);underpasses(scene,mats.plain);roadTunnels(scene,mats.plain);retain(scene,lam,pt('grass')?GX.ground(fl(pt('grass'),{depthWrite:true,polygonOffset:false}),[pt('forest'),pt('sand'),pt('pavers')]):null,K(C(GC.school),'school'));skyBridges(scene,lam,mats.plain);aptGates(scene,mats.plain);deckBuild(scene,mats.plain);pourOut(scene);
   if(window.Street)Street.init(scene,window.World);
   /* 40판: 칸마다 성긴 모양(20m)과 실제 땅의 높이 차가 가장 큰 값. 차이가 화면에서 한 화소쯤 되는 거리까지만 자세히 그린다: 평평한 칸은 가까이에서만, 둑이나 계단 비탈이 있는 칸은 멀리까지 */
   const cellErr=(x0,z0)=>{let m=0;const g=[];for(let i=0;i<=SUB/20;i++){g[i]=[];for(let j=0;j<=SUB/20;j++)g[i][j]=hillG(x0+i*20,z0+j*20);}
     for(let i=0;i<SUB/20;i++)for(let j=0;j<SUB/20;j++){const a=g[i][j],b=g[i+1][j],c=g[i][j+1],d=g[i+1][j+1];for(const[u,v]of CEP){const l=u+v<=1?a+u*(b-a)+v*(c-a):d+(1-u)*(c-d)+(1-v)*(b-d),e=Math.abs(hillG(x0+(i+u)*20,z0+(j+v)*20)-l);if(e>m)m=e;}}return m;},CEP=[[.25,.25],[.5,.25],[.25,.5],[.5,.5],[.75,.5],[.5,.75],[.75,.75],[.5,0],[0,.5]];
   let lodX=1e9,lodZ=1e9;
-  return{update:scenery(scene,X),cull(x,z,h=0){if(window.Street)Street.cull(x,z);{const w=h<40;if(w!==wallHi){wallHi=w;for(const m of walls)m.renderOrder=w?SO.wall:0;}}fineCull(x,z,Math.max(0,h-30));for(const c of chunks){const d=Math.hypot(c.c.center.x-x,c.c.center.z-z)-c.c.radius;c.m.visible=d<c.far&&!(c.min>0&&d<c.min)&&!(scene.userData.realShadow&&c.m.material===fShade);}
+  return{update:scenery(scene,X),cull(x,z,h=0){if(window.Street)Street.cull(x,z);{const w=h<40;if(w!==wallHi){wallHi=w;for(const m of walls)m.renderOrder=w?SO.wall:0;}}fineCull(x,z,Math.max(0,h-30));if(SHR)SHR(x,z,h);for(const c of chunks){const d=Math.hypot(c.c.center.x-x,c.c.center.z-z)-c.c.radius;c.m.visible=d<c.far&&!(c.min>0&&d<c.min)&&!(scene.userData.realShadow&&c.m.material===fShade);}
       /* 35판: 가까운 바닥만 잘게 자른 모양으로(멀어지면 성긴 모양). 40판: 200m 칸마다 따로 바꾼다. 풀밭·지형·길·차선이 한 칸에서는 꼭 같이 바뀌어야 한다(한쪽만 성기면 길이 풀밭에 묻힌다).
          하늘에서 볼 때는 앞쪽 먼 땅까지 내려다보므로 높이를 거리에 넣는 대신 자세히 그리는 거리를 늘린다. 돌려주는 값: 아직 만들 것이 남았으면 참(main.js 가 곧 다시 부른다) */
       const jump=Math.hypot(x-lodX,z-lodZ)>60,up=Math.max(0,h-30),MX=up>10?640:440,t0=performance.now();lodX=x;lodZ=z;let left=false;const redo=new Set();
@@ -1578,18 +1578,45 @@ function schoolGate(scene,mat){const g=new Geo(),wl=C('#d9d7d0'),rail=C('#86cc66
 
 /* 39.5판: 잎 그림을 연분홍 꽃빛으로 바꾸는 셰이더 조각(벚나무) */
 function PINK(h){h.fragmentShader=h.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float pl=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(.52,.27,.32),vec3(1.,.8,.85),smoothstep(.01,.2,pl));}');}
-/* 39.5판: 단지 화단의 낮은 관목(자리는 build_data.py 의 yards 대목이 정한다). 마당마다 한 덩어리로 그리고 멀면 숨긴다 */
-function yardShrubs(scene,chunks){const L=((D.extra&&D.extra.yshrubs)||[]).map(([x0,z0,b])=>{const c=atob(b),f=[];for(let i=0;i+4<c.length;i+=5)f.push(x0*10+c.charCodeAt(i)+c.charCodeAt(i+1)*256,z0*10+c.charCodeAt(i+2)+c.charCodeAt(i+3)*256,c.charCodeAt(i+4));return f;});if(!L.length)return;const GX=window.Gfx,lt=GX&&GX.tex('leaf_broad');
-  const g0=new T.IcosahedronGeometry(.62,1),p=g0.attributes.position,P=[],U=[],N=[],CL=[];for(let i=0;i<p.count;i+=3){if(p.getY(i)<-.2&&p.getY(i+1)<-.2&&p.getY(i+2)<-.2)continue;for(let k=i;k<i+3;k++){const x=p.getX(k),y=Math.max(-.12,p.getY(k)),z=p.getZ(k),l=Math.hypot(x,y+.25,z)||1,s=.62+.5*Math.max(0,Math.min(1,y/.5));P.push(x,y*.92+.08,z);U.push((x+z*.6)*2.7,(y+z*.5)*2.7);N.push(x/l,(y+.25)/l,z/l);CL.push(s,s,s);}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(CL,3));
-  const m0=new T.MeshLambertMaterial({map:lt||null,vertexColors:true,color:lt?new T.Color(1.25,1.4,.95):new T.Color(.2,.36,.12)}),mt=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),ps=new T.Vector3(),sc=new T.Vector3(),col=new T.Color(),TN=[[.8,.92,.72],[1,1.05,.8],[1.2,1.2,.72],[.7,.86,.7],[1.05,1.12,.9]];
-  /* 먼 관목은 면 18개짜리 둥근 덩어리로 갈음한다(가까운 것은 60개쯤). 55m 칸마다 묶어 칸 가장자리에서 30m 안이면 자세한 것, 330m 밖이면 그리지 않는다 */
-  const lo=(()=>{const P=[],N=[],U=[],K=[],I=[],R=[[.62,-.06,.62],[.5,.34,.9],[0,.62,1.12]],S=6;for(const[r,y,c]of R)for(let k=0;k<S;k++){const t=k/S*6.283,x=Math.cos(t)*r,z=Math.sin(t)*r,l=Math.hypot(x,y+.25,z);P.push(x,y,z);N.push(x/l,(y+.25)/l,z/l);U.push((x+z*.6)*2.7,(y+z*.5)*2.7);K.push(c,c,c);}
-    for(let k=0;k<S;k++){const j=(k+1)%S;I.push(k,k+S,j,j,k+S,j+S,k+S,k+S*2,j+S);}const h=new T.BufferGeometry();h.setAttribute('position',new T.Float32BufferAttribute(P,3));h.setAttribute('normal',new T.Float32BufferAttribute(N,3));h.setAttribute('uv',new T.Float32BufferAttribute(U,2));h.setAttribute('color',new T.Float32BufferAttribute(K,3));h.setIndex(I);return h;})();
-  const cell=new Map();for(const f of L)for(let i=0;i<f.length;i+=3){const k=Math.floor(f[i]/550)+','+Math.floor(f[i+1]/550);(cell.get(k)||cell.set(k,[]).get(k)).push(f[i],f[i+1],f[i+2]);}
-  for(const f of cell.values()){const n=f.length/3,m=new T.InstancedMesh(g,m0,n);for(let i=0;i<n;i++){const x=f[i*3]/10,z=f[i*3+1]/10,s=f[i*3+2]/10,r=rand(x,z),r2=rand(z,x);ps.set(x,hillAt(x,z)-.04,z);sc.set(s*(1+.5*r2),s*(.8+.5*r),s*(1+.35*r));q.setFromAxisAngle(up,r*6.28);mt.compose(ps,q,sc);m.setMatrixAt(i,mt);const t=TN[Math.floor(r2*4.99)];col.setRGB(t[0],t[1],t[2]);m.setColorAt(i,col);}
-    const m2=new T.InstancedMesh(lo,m0,n);m2.instanceMatrix=m.instanceMatrix;m2.instanceColor=m.instanceColor;m.computeBoundingSphere();m2.boundingSphere=m.boundingSphere;
-    for(const[w,far,min]of[[m,30,null],[m2,330,30]]){w.receiveShadow=true;w.renderOrder=0;w.visible=false;scene.add(w);chunks.push({m:w,far,min,c:m.boundingSphere});}}}
+/* 39.5판: 단지 화단의 낮은 관목(자리는 build_data.py 의 yards 대목이 정한다) */
+let SHR=null;
+/* 40판: 관목은 거리에 따라 네 단계로 그린다(자리·크기·색은 그대로, data/town.js 의 yshrubs).
+     0 자세한 것(면 130개쯤, 잎 끝이 삐져나옴)  1 간단한 입체(면 18개)  2 4m 안의 여러 그루를 한 덩어리로(면 15개)  3 8m 안의 화단을 한 덩어리로(면 12개)
+   전에는 55m 칸마다 따로 그려서 가까운 칸은 85m 밖까지 자세히, 330m 안의 모든 그루를 18면으로 그렸다. 이제 단계마다 묶음 하나에 지금 필요한 것만 담는다(그리는 횟수 4번).
+   하늘에서 볼 때는 화면에 보이는 크기에 맞춰 거리를 늘려 화단이 사라지지 않는다 */
+const SHD=[30,72,140,480];
+function yardShrubs(scene){const S=[];for(const[x0,z0,b]of(D.extra&&D.extra.yshrubs)||[]){const c=atob(b);for(let i=0;i+4<c.length;i+=5)S.push([(x0*10+c.charCodeAt(i)+c.charCodeAt(i+1)*256)/10,(z0*10+c.charCodeAt(i+2)+c.charCodeAt(i+3)*256)/10,c.charCodeAt(i+4)/10]);}if(!S.length)return;
+  /* 잎 그림: 작은 잎이 빈틈없이 겹친 무늬를 코드로 그린다(전에는 나무 잎 사진을 써서 잎 사이가 민무늬 초록으로 비어 보였다) */
+  const lt=tex(128,128,(g,w)=>{g.fillStyle='#2f5216';g.fillRect(0,0,w,w);for(let i=0;i<520;i++){const x=rand(i,1)*w,y=rand(i,2)*w,a=rand(i,3)*6.28,l=4+rand(i,4)*4,k=.35+.65*i/520*(.6+.4*rand(i,5)),c='rgb('+[60+70*k,100+75*k,24+30*k].map(v=>Math.round(v))+')';for(const ox of[-w,0,w])for(const oy of[-w,0,w]){if(x+ox<-9||x+ox>w+9||y+oy<-9||y+oy>w+9)continue;g.save();g.translate(x+ox,y+oy);g.rotate(a);g.fillStyle=c;g.beginPath();g.ellipse(0,0,l,l*.48,0,0,7);g.fill();g.strokeStyle='rgba(30,55,12,.35)';g.lineWidth=.7;g.beginPath();g.moveTo(-l,0);g.lineTo(l,0);g.stroke();g.restore();}}}),TN=[[.8,.92,.72],[1,1.05,.8],[1.2,1.2,.72],[.7,.86,.7],[1.05,1.12,.9]];
+  const mat=new T.MeshLambertMaterial({map:lt,vertexColors:true,color:new T.Color(.88,.92,.82)});
+  /* 면마다 가장 바로 보는 쪽에서 그림을 붙인다: 전에는 한쪽에서만 비춰 붙여 옆면의 잎이 길게 늘어졌다 */
+  const geo=(F,lump,tuft=0)=>{const P=[],U=[],N=[],K=[],h=(x,y,z)=>{const q=Math.sin(Math.round(x*50)*12.9898+Math.round(y*50)*78.233+Math.round(z*50)*37.719)*43758.5453;return q-Math.floor(q);};
+    for(const t of F){const v=t.map(([x,y,z])=>{const k=1+(y>0?(h(x,y,z)-.5)*lump:0);return[x*k,y*(y>0?k:1),z*k];}),a=v[0],b=v[1],c=v[2],ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+      const m=Math.abs(ny)>.62?1:Math.abs(nx)>Math.abs(nz)?0:2;v.forEach((q,i)=>{const o=t[i],r=Math.hypot(q[0],q[1]+.25,q[2])||1,e=lump>.1?.18:0;P.push(q[0],q[1],q[2]);U.push((m===0?q[2]:q[0])*1.5,(m===1?q[2]:q[1])*1.5);
+        const vx=q[0]/r*(1-e)+nx*e,vy=(q[1]+.25)/r*(1-e)+ny*e,vz=q[2]/r*(1-e)+nz*e,vl=Math.hypot(vx,vy,vz)||1;N.push(vx/vl,vy/vl,vz/vl);const s=.6+.5*Math.max(0,Math.min(1,q[1]/.5))+(lump?(h(o[0]+1,o[1],o[2])-.5)*.24:0);K.push(s,s,s);});}
+    /* 가까운 것에는 겉으로 삐져나온 잎 끝(작은 세모, 양면)을 붙여 바위처럼 매끈해 보이지 않게 한다 */
+    for(let i=0;i<tuft;i++){const y=.08+.9*(i+.5)/tuft,t=i*2.4,r=Math.sqrt(1-y*y),d=[Math.cos(t)*r,y,Math.sin(t)*r],c=[d[0]*.575,d[1]*.535+.06,d[2]*.575],w=.06+.03*h(i,1,2),L=.05+.05*h(i,3,4),sx=-Math.sin(t),sz=Math.cos(t),k=.78+.5*h(i,5,6)+.2*y,e=[d[0],d[1]+.5,d[2]],A=[[c[0]-sx*w,c[1],c[2]-sz*w],[c[0]+sx*w,c[1],c[2]+sz*w],[c[0]+e[0]*L,c[1]+e[1]*L,c[2]+e[2]*L]];
+      for(const o of[[0,1,2],[0,2,1]])for(const j of o){P.push(...A[j]);U.push(i*.37+(j===1?.14:j===2?.07:0),i*.21+(j===2?.2:0));N.push(d[0]*.9,d[1]*.9+.1,d[2]*.9);K.push(k,k*1.02,k*.92);}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));return g;};
+  const ico=()=>{const p=new T.IcosahedronGeometry(.62,1).attributes.position,F=[];for(let i=0;i<p.count;i+=3){if(p.getY(i)<-.2&&p.getY(i+1)<-.2&&p.getY(i+2)<-.2)continue;const t=[];for(let k=i;k<i+3;k++)t.push([p.getX(k),Math.max(-.12,p.getY(k))*.92+.08,p.getZ(k)]);F.push(t);}return F;};
+  const dome=(R,S,rise)=>{const F=[],V=R.map(([r,y],j)=>{const a=[];for(let k=0;k<S;k++){const t=(k+(j%2)*.5)/S*6.2832;a.push([Math.cos(t)*r,y,Math.sin(t)*r]);}return a;});for(let j=0;j+1<R.length;j++)for(let k=0;k<S;k++){const n=(k+1)%S,A=V[j],B=V[j+1];if(j%2){F.push([A[k],B[n],A[n]],[A[k],B[k],B[n]]);}else F.push([A[k],B[k],A[n]],[A[n],B[k],B[n]]);}
+    const T0=V[V.length-1],top=[0,R[R.length-1][1]+rise,0];for(let k=0;k<S;k++)F.push([T0[k],top,T0[(k+1)%S]]);return F;};
+  const G4=[geo(ico(),.22,34),geo(dome([[.62,-.06],[.5,.36]],6,.25),.08),geo(dome([[.62,-.06],[.52,.36]],5,.17),0),geo(dome([[.62,-.08],[.46,.4]],4,.12),0)];
+  /* 자리마다 행렬과 색 */
+  const mt=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),ps=new T.Vector3(),sc=new T.Vector3(),put=(x,y,z,yaw,a,h,b)=>{ps.set(x,y,z);sc.set(a,h,b);q.setFromAxisAngle(up,yaw);mt.compose(ps,q,sc);return Array.from(mt.elements);};
+  const L0=S.map(([x,z,k])=>{const r=rand(x,z),r2=rand(z,x);return{x,z,a:k*(1+.5*r2),h:k*(.8+.5*r),b:k*(1+.35*r),c:TN[Math.floor(r2*4.99)],y:hillAt(x,z)-.04,m:null,yaw:r*6.28};});for(const o of L0)o.m=put(o.x,o.y,o.z,o.yaw,o.a,o.h,o.b);
+  /* 여러 그루를 한 덩어리로: 무리의 긴 방향에 맞춘 둥근 덩어리. 넓이는 그루들이 덮던 넓이를 넘지 않게 한다 */
+  const clump=(A,over)=>{let x=0,z=0,y=0,h=0,area=0;const c=[0,0,0],n=A.length;for(const o of A){x+=o.x;z+=o.z;y+=o.y;h=Math.max(h,o.h);area+=o.a*o.b;for(let i=0;i<3;i++)c[i]+=o.c[i]/n;}x/=n;z/=n;y/=n;let xx=0,zz=0,xz=0;for(const o of A){const a=o.x-x,b=o.z-z;xx+=a*a;zz+=b*b;xz+=a*b;}
+    const t=.5*Math.atan2(2*xz,xx-zz),ux=Math.cos(t),uz=Math.sin(t);let a=0,b=0;for(const o of A){const r=(o.a+o.b)/2,p1=Math.abs((o.x-x)*ux+(o.z-z)*uz)/.62+r,p2=Math.abs((o.z-z)*ux-(o.x-x)*uz)/.62+r;if(p1>a)a=p1;if(p2>b)b=p2;}
+    const k=Math.min(1,area*over/(a*b));b=Math.max(b*k,Math.min(b,.9));a=Math.min(a,area*over/b);let ym=1e9;for(const o of A)ym=Math.min(ym,o.y);return{x,z,y,c,kids:A,n,m:put(x,(y+ym)/2,z,-t,a,h*(n>1?1.02:1),b)};};
+  const group=(A,k,over)=>{const M=new Map();for(const o of A){const key=Math.floor(o.x/k)+','+Math.floor(o.z/k);(M.get(key)||M.set(key,[]).get(key)).push(o);}return[...M.values()].map(a=>clump(a,over));};
+  const L2=group(L0,4,1.25),big=new Map();for(const o of L2){const key=Math.floor(o.x/8)+','+Math.floor(o.z/8);(big.get(key)||big.set(key,[]).get(key)).push(o);}
+  const L3=[...big.values()].map(a=>{const A=[].concat(...a.map(o=>o.kids)),o=clump(A,1.35);o.kids=a;return o;});
+  const cap=[520,1700,2400,L3.length],IM=G4.map((g,i)=>{const m=new T.InstancedMesh(g,mat,cap[i]);m.setColorAt(0,new T.Color());m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor.setUsage(T.DynamicDrawUsage);scene.add(m);return m;});
+  let X=1e9,Z=1e9,K=0,H=0;
+  SHR=(x,z,h)=>{const up=Math.max(0,h-30),k=1+Math.min(1.3,up/70);if(Math.hypot(x-X,z-Z)<Math.max(3,up*.05)&&Math.abs(k-K)<.08&&Math.abs(up-H)<Math.max(4,H*.08))return;X=x;Z=z;K=k;H=up;const n=[0,0,0,0],d=o=>Math.hypot(o.x-x,o.z-z,up),D3=up>10?1500:SHD[3],put2=(i,o)=>{if(n[i]>=cap[i])return false;IM[i].instanceMatrix.array.set(o.m,n[i]*16);IM[i].instanceColor.array.set(o.c,n[i]*3);n[i]++;return true;};
+    for(const o of L3){const e=d(o);if(e>D3)continue;if(e>SHD[2]*k){put2(3,o);continue;}for(const c of o.kids){const f=d(c);if(f>SHD[1]*k){put2(2,c);continue;}for(const t of c.kids)if(!(d(t)<SHD[0]*k&&put2(0,t)))put2(1,t);}}
+    IM.forEach((m,i)=>{m.count=n[i];m.visible=n[i]>0;for(const a of[m.instanceMatrix,m.instanceColor]){a.clearUpdateRanges();a.addUpdateRange(0,n[i]*a.itemSize);a.needsUpdate=true;}});};}
 /* ---------- 가까이에만 놓는 것: 나무, 정류장, 신호등 ---------- */
 function scenery(scene,X){
   const bits=Uint8Array.from(atob(D.trees),c=>c.charCodeAt(0)),M=D.treeN,CS=D.treeCell,R=D.rd;
