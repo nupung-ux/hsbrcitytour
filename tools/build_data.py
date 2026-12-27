@@ -140,7 +140,7 @@ def ground(t):
     if u in('industrial',): return 'indus'
     if u in('commercial','retail'): return 'comm'
     if u=='residential': return 'resi'
-ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','pave','paveD','rubber','rubberD','rubber2','rubberR','rubberG','turf','courtB','rubberY','rubberO','clay','sand','rubberM','play','deck','pitch','water','marsh','isle']
+ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','pave','paveD','rubber','rubberD','rubber2','rubberR','rubberG','turf','courtB','rubberY','rubberO','clay','sand','rubberM','play','deck','asph','cream','stepA','stepB','lawn','pitch','water','marsh','isle']
 G=defaultdict(list)
 for i,t,p in SH:
     k=None if 'building' in t or t.get('tunnel') in('yes','culvert') or t.get('location')=='underground' else ground(t)
@@ -339,6 +339,7 @@ def _ln(P,pts,w=.12,ci=0): GLN.append([ci,w,[round(v,2) for a,d in pts for v in 
 def _bx(P,a0,a1,d0,d1,w=.12,ci=0): _ln(P,[(a0,d0),(a1,d0),(a1,d1),(a0,d1),(a0,d0)],w,ci)
 def _arc(P,ca,cd,r,t0,t1,w=.12,ci=0,n=14): _ln(P,[(ca+r*math.cos(math.radians(t0+(t1-t0)*i/n)),cd+r*math.sin(math.radians(t0+(t1-t0)*i/n))) for i in range(n+1)],w,ci)
 def _sp(P,k,a,d,deg,*more): x_,z_=P(a,d);SPORT.append([k,round(x_,2),round(z_,2),deg]+list(more))
+_YDR=(_rot,_rect,_ln,_bx,_arc)      # 39.5판: 아래에서 같은 이름을 다른 뜻으로 다시 쓰는 곳이 있어, yards 대목이 쓸 것을 따로 잡아 둔다
 def _fence(P,a0,a1,d0,d1,h=3,gaps=()):
     c=[(a0,d0),(a1,d0),(a1,d1),(a0,d1),(a0,d0)]
     for i in range(4):
@@ -447,14 +448,7 @@ def _pool(cx,cz,rx,rz,deg=0):
     G['plaza'].append(_oval(cx,cz,rx+2.2,rz+2.2,deg));G['courtB'].append(_oval(cx,cz,rx,rz,deg));G['plaza'].append(_oval(cx+rx*.25,cz-rz*.1,rx*.28,rz*.3,deg))
 def _court(cx,cz,deg,hw=7.5,hl=12):
     P=_rot((cx,cz),deg);G['plaza'].append(_rect(P,-hw-1.5,hw+1.5,-hl-1.5,hl+1.5));G['rubberG'].append(_rect(P,-hw,hw,-hl,hl));_bx(P,-hw+.6,hw-.6,-hl+.6,hl-.6);_ln(P,[(-hw+.6,0),(hw-.6,0)]);_arc(P,0,0,1.8,0,360,n=18)
-# --- A52 블록(북쪽 묶음: 서쪽에 높은 동, 큰길 쪽에 낮은 동): 가운데 마당에 물놀이 마당, 잔디 계단, 놀이터
-_pool(99,-684,9,6,-15);_terr(_rot((88,-642),-8),4,22,3.2);G['rubberG'].append(_oval(74,-584,11,8));G['rubberY'].append(_oval(70,-583,4,3.5))
-# --- A55 블록(남쪽 묶음): 동 사이 마당의 잔디 계단
-_terr(_rot((86,-311),0),4,26,3.4)
-# --- A51-1 블록: 가운데 마당의 운동장(서쪽)과 물놀이 마당(동쪽)
-_court(274,-1112,0,5,8);_pool(293,-1098,7,5,10)
-# --- A51-2 블록: 가운데 마당의 잔디밭과 놀이터
-G['turf'].append(_rect(_rot((147,-872),-12),-13,13,-7,7));G['rubberG'].append(_oval(192,-908,7,9));G['rubberY'].append(_oval(192,-905,3.5,3.5))
+# 39.5판: 네 블록의 바닥은 data/overrides/yards.json 과 아래 'yards' 대목으로 옮겼다(선생님 말씀: "수정된게 거의 없어. 단지내 시설 및 길 같은 걸 비슷하게 해달라는거였는데")
 EXTRA['glines']=GLN;EXTRA['sport']=SPORT;EXTRA['parked']=PARKED
 # 39.3판(선생님 말씀: "경사놀이공간의 모습이야. 신리천 공원이 아래쪽에 있으니 그 경사를 이용해 놀이터가 있어", "하늘색의 물놀이터처럼 되어 있는 곳이 평소엔 물이 없고 이런 식이야"
 # + 하늘 사진 화면, 안내판 그림, 사진 4장, 눈으로만 봄): 신리천 공원 동쪽 끝(동탄순환대로 옆 비탈 아래)의 참여형 어린이놀이터.
@@ -921,6 +915,152 @@ _n0=len(LINKS);LINKS=[l for l in LINKS if not any(math.hypot((l[0]+l[2])/2-n[0],
 print('  뺀 통로',_n0-len(LINKS),'/ 적어 둔 것',len(_lrm))
 EXTRA['links']=LINKS;print('파크릭스 동',len(_pk),'통로',len(LINKS),sorted(round(a_['p'].distance(b_['p'])) for i_,a_ in enumerate(_pk) for b_ in _pk[i_+1:] if a_['p'].distance(b_['p'])<25))
 
+# ---------- 39.5판 yards: 단지와 공원 안의 길 그물, 화단, 시설(data/overrides/yards.json) ----------
+# 길 그물은 '건물과 건물 사이의 가운데'(보로노이 선)를 따라 저절로 놓고, 손으로 적은 길·마당·시설을 더한다. 남은 풀밭 가장자리(길가)에는 낮은 관목을, 안쪽에는 나무를 심는다.
+# 바닥 조각끼리는 겹치지 않게 도려낸다(굽은 땅에서 겹친 그림이 뒤바뀌어 보이는 일을 막는다)
+def _smooth(P_,n=2,close=False):
+    for _ in range(n):
+        Q_=[] if close else [P_[0]]
+        for i in range(len(P_) if close else len(P_)-1):
+            a,b=P_[i],P_[(i+1)%len(P_)];Q_+=[(a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25),(a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75)]
+        P_=Q_ if close else Q_+[P_[-1]]
+    return P_
+def _along(L_,step,d0=0):
+    d=d0
+    while d<L_.length:
+        p,q=L_.interpolate(d),L_.interpolate(min(L_.length,d+.4))
+        if p.distance(q)<1e-6: p2=L_.interpolate(d-.4);l=p.distance(p2) or 1;yield p.x,p.y,(p.x-p2.x)/l,(p.y-p2.y)/l
+        else: l=p.distance(q);yield p.x,p.y,(q.x-p.x)/l,(q.y-p.y)/l
+        d+=step
+def _shape(q):
+    _rot,_rect=_YDR[:2]
+    if 'line' in q: return LineString(_smooth(q['line'])).buffer(q['w']/2,cap_style=2)
+    if 'oval' in q: return _oval(*q['oval'],n=28)
+    if 'rect' in q: cx,cz,w_,d_,g_=q['rect'];return _rect(_rot((cx,cz),g_),-w_/2,w_/2,-d_/2,d_/2)
+    return Polygon(_smooth(q['poly'],1,True)) if q.get('soft') else Polygon(q['poly'])
+YZONES=[];_YGAPS=[];_YTREE=defaultdict(list);_YLAMP=[];_YBEN=[];EXTRA['yshrubs']=[]
+def _yard(q):
+    from scipy.spatial import Voronoi
+    _rot,_rect,_ln,_bx,_arc=_YDR
+    import random as _r;R_=_r.Random(q['id']);Z=Polygon(q['zone']).buffer(0);YZONES.append(Z);_NOLAP.append(Z)
+    bs=[b['p'] for b in B if b['p'].intersects(Z)]+[Polygon(o_) for o_ in q.get('obst',[])];BU=unary_union(bs) if bs else Polygon();RDS=unary_union([g for g,_ in wgeo if g.intersects(Z)]+[Point(-9e5,0).buffer(1)])
+    # 산책길 그물
+    net=[];ap=q.get('auto_path')
+    if ap and bs:
+        pts=[];own=[]
+        for i,p in enumerate(bs+[Z]):
+            for ring in ([p.exterior] if p.geom_type=='Polygon' else [g.exterior for g in p.geoms]):
+                n=max(4,int(ring.length/1.6))
+                for k in range(n): c=ring.interpolate(k/n,normalized=True);pts.append((c.x,c.y));own.append(i)
+        V=Voronoi(np.array(pts));ZP=shapely.prepared.prep(Z.buffer(-1.2));se=[]
+        for (i,j),(u,v) in zip(V.ridge_points,V.ridge_vertices):
+            if u<0 or v<0 or own[i]==own[j]: continue
+            a,b=V.vertices[u],V.vertices[v]
+            if not(ZP.contains(Point(a)) and ZP.contains(Point(b))): continue
+            if math.hypot(a[0]-pts[i][0],a[1]-pts[i][1])<ap['min_gap']/2: continue
+            # 바깥 테두리와 건물 사이가 아주 넓으면 테두리에서 9m 안쪽을 도는 길로 갈음한다
+            se.append(LineString([a,b]))
+        if se:
+            m=shapely.line_merge(unary_union(se))
+            for g in (m.geoms if hasattr(m,'geoms') else [m]):
+                if g.length>5: net.append((LineString(_smooth(list(g.simplify(1.1).coords))),ap['w']))
+    for h in q.get('paths',[]): net.append((LineString(_smooth(h['line'])),h['w']))
+    NL=unary_union([l for l,_ in net]) if net else None;walk=[l.buffer(w/2) for l,w in net]
+    for x,z,nx,nz in q.get('doors',[]):
+        if NL is None: break
+        a=Point(x+nx*1.2,z+nz*1.2);b=_np(a,NL)[1];L_=LineString([(x+nx*.2,z+nz*.2),(x+nx*2.6,z+nz*2.6),(b.x,b.y)])
+        if a.distance(b)<30 and L_.intersection(BU).length<.6: walk.append(L_.buffer(1.5))
+    claim=[];BB=BU.buffer(.5);cut=lambda p: p.intersection(Z.buffer(6)).difference(BB)
+    def put(k,p,keep_road=False):
+        p=cut(p)
+        if not keep_road: p=p.difference(RDS)
+        if claim: p=p.difference(unary_union(claim))
+        for g in polys(p):
+            if g.area>.4: G[k].append(g)
+        if not p.is_empty: claim.append(p.buffer(0))
+    for cx,cz,deg,hw,hl in q.get('courts',[]):
+        P=_rot((cx,cz),deg);put('rubberG',_rect(P,-hw,hw,-hl,hl));put('cream',_rect(P,-hw-1.6,hw+1.6,-hl-1.6,hl+1.6))
+        _bx(P,-hw+.5,hw-.5,-hl+.5,hl-.5);_ln(P,[(-hw+.5,0),(hw-.5,0)]);_arc(P,0,0,1.7,0,360,n=18)
+        for s_ in(-1,1): _ln(P,[(-hw*.5,s_*(hl-.5)),(-hw*.5,s_*(hl-3.6)),(hw*.5,s_*(hl-3.6)),(hw*.5,s_*(hl-.5))])
+    for cx,cz,deg,n,w_,d_ in q.get('terraces',[]):
+        P=_rot((cx,cz),deg)
+        for i in range(n): a0=i*(d_+1.0);put('lawn',_rect(P,-w_/2,w_/2,a0,a0+d_));put('stepB',_rect(P,-w_/2-.4,w_/2+.4,a0+d_,a0+d_+.5));
+        put('cream',_rect(P,-w_/2-1.8,w_/2+1.8,-1.8,n*(d_+1)+1.6))
+    for h in q.get('areas',[]):
+        put(h['k'],_shape(h),h['k']=='asph')
+        if h['k']=='asph' and 'line' in h: _YGAPS.append(LineString(h['line']).buffer(h['w']/2+.6))      # 들머리가 인도를 만나는 자리는 바깥 난간을 틔운다
+    for h in q.get('exits',[]): _YGAPS.append(LineString(h['line']).buffer(h['w']/2+.3))
+    strips=[]
+    for h in q.get('stripes',[]):
+        L_=LineString(_smooth(h['line']));d=0;i=0;w_=h['w']/2
+        while d<L_.length-.4:
+            e=min(L_.length,d+(1.5 if i%2==0 else .9));a,b=L_.interpolate(d),L_.interpolate(e);l=a.distance(b) or 1;nx,nz=-(b.y-a.y)/l,(b.x-a.x)/l
+            strips.append(('stepA' if i%2==0 else 'stepB',Polygon([(a.x+nx*w_,a.y+nz*w_),(b.x+nx*w_,b.y+nz*w_),(b.x-nx*w_,b.y-nz*w_),(a.x-nx*w_,a.y-nz*w_)])));d=e;i+=1
+    if strips:
+        base=unary_union(claim) if claim else Polygon();sA=[]
+        for k,p in strips:
+            p=cut(p.buffer(0)).difference(RDS).difference(base)
+            for g in polys(p):
+                if g.area>.3: G[k].append(g);sA.append(g)
+        claim.append(unary_union(sA).buffer(.05))
+        for h in q.get('stripes',[]): _YGAPS.append(LineString(h['line']).buffer(h['w']/2+3))
+    W_=unary_union(walk) if walk else Polygon();EX_=unary_union([LineString(h['line']).buffer(h['w']/2,cap_style=2) for h in q.get('exits',[])]) if q.get('exits') else Polygon();cut=lambda p: p.difference(BB);put('cream',W_.buffer(1.2).buffer(-1.2).intersection(Z.buffer(3)).union(EX_))
+    C_=unary_union(claim).buffer(0);green=Z.difference(C_).difference(BU.buffer(.8)).difference(RDS.buffer(1)).buffer(-.2).buffer(.2)
+    # 길가의 낮은 관목: 풀밭의 테두리를 따라, 길이나 마당에 닿은 쪽만
+    sh=[];chv=[LineString(_smooth(l)) for l in q.get('cherry',[])];CH=unary_union(chv) if chv else Point(9e5,9e5);CP=shapely.prepared.prep(C_.buffer(.25));dn=q.get('shrub',.8)
+    for g in polys(green.buffer(-.75)):
+        if g.area<3: continue
+        for ring in [g.exterior]+list(g.interiors):
+            for x,z,dx,dz in _along(ring,1.45,R_.random()):
+                p=Point(x,z);near=C_.distance(p)<1.3
+                if (R_.random()<dn if near and math.sin(x*.21+z*.13)+math.sin(z*.27-x*.09)>-1.05 else R_.random()<.12): sh.append((x+R_.uniform(-.25,.25),z+R_.uniform(-.25,.25),R_.uniform(.75,1.25)))
+    # 화단 안쪽의 나무와 관목 무더기
+    GI=green.buffer(-1.7);GP=shapely.prepared.prep(GI);x0,z0,x1,z1=Z.bounds;st=q.get('tree_step',5.6);mix=q.get('tree_mix',[['garden_tree',.62],['garden_cone',.2],['apt',.18]]);nt=0
+    z=z0
+    while z<z1:
+        x=x0
+        while x<x1:
+            u,v=x+R_.uniform(.8,st-.8),z+R_.uniform(.8,st-.8);p=Point(u,v)
+            if GP.contains(p) and BU.distance(p)>3.4 and CH.distance(p)>3.2:
+                if R_.random()<q.get('tree',.72):
+                    t=R_.random();k=mix[-1][0]
+                    for n_,w_ in mix:
+                        t-=w_
+                        if t<0: k=n_;break
+                    if k=='apt' and BU.distance(p)<5: k='garden_tree'
+                    _YTREE[k].append((u,v));nt+=1
+                if R_.random()<q.get('clump',.5):
+                    for _ in range(4): sh.append((u+R_.uniform(-1.6,1.6),v+R_.uniform(-1.6,1.6),R_.uniform(.8,1.35)))
+            x+=st
+        z+=st
+    GS=shapely.prepared.prep(green.buffer(-.45));sh=[s for s in sh if GS.contains(Point(s[0],s[1]))]
+    # 벚나무 줄(길 위나 건물에 너무 가까운 자리는 뺀다)
+    BR=BU.buffer(2.6);nc=0;asp=unary_union([p for p in G['asph'] if p.intersects(Z)]+[Point(9e5,0).buffer(1)])
+    for l in chv:
+        for x,z,dx,dz in _along(l,6.2,1.5):
+            p=Point(x,z)
+            if BR.contains(p) or RDS.distance(p)<1.6 or asp.distance(p)<1.4: continue
+            if not green.is_empty and not green.contains(p):      # 길 위에 걸친 자리는 가까운 화단으로 옮긴다
+                p2=_np(p,green.buffer(-.7))[1]
+                if p2.distance(p)>3.2: continue
+                x,z=p2.x,p2.y
+            _YTREE['cherry'].append((x,z));nc+=1
+    # 보안등과 걸상: 길 그물을 따라 띄엄띄엄
+    for l,w in net:
+        for i,(x,z,dx,dz) in enumerate(_along(l,17,8)):
+            s_=1 if i%2 else -1;o=w/2+.7;px,pz=x-dz*o*s_,z+dx*o*s_;p=Point(px,pz)
+            if BB.contains(p) or RDS.distance(p)<1 or not Z.contains(p): continue
+            if i%3==1:
+                if C_.distance(p)>.2: _YBEN.append([round(px*10),round(pz*10),round(math.degrees(math.atan2(-dz*s_,dx*s_)))])
+            else: _YLAMP.append([round(px*10),round(pz*10)])
+    for x,z,y in q.get('shelters',[]): EXTRA['toys'].append([3,x,z,y])
+    fl=[]
+    for x,z,s in sh: fl+=[round(x*10),round(z*10),round(s*10)]
+    EXTRA['yshrubs'].append(fl)
+    print('  단지 마당',q['id'],'길',round(NL.length) if NL is not None else 0,'m, 포장',round(C_.area),'풀밭',round(green.area),'나무',nt,'벚나무',nc,'관목',len(sh))
+_YCFG=_ov('yards.json').get('sites',[])
+for q in _YCFG: _yard(q)
+
 # ---------- 산: 길, 건물, 물을 피할 수 있는 만큼만 솟게 ----------
 hard=[L for L,r in roadg if r['k'] not in('path','track','steps','footway')]+bg+G['water']+G['farm']
 HT=STRtree(hard);HL=[]
@@ -955,6 +1095,7 @@ bad=mask([g for g,_ in wgeo],2.6)|mask(bg,3.4)|mask(G['water'],2)|mask(WLP,1)|ma
 # 39.3판: 찻길 터널의 통이 놓이는 자리에는 숲 나무를 심지 않는다(data/overrides/terrain.json 의 road_tunnels)
 _TUN=_ov('terrain.json').get('road_tunnels',[])
 bad|=mask([Polygon([(q['face'][0]+q['dir'][0]*s_+q['dir'][1]*v_,q['face'][1]+q['dir'][1]*s_-q['dir'][0]*v_) for s_,v_ in ((-4,-q['half_w_m']-4),(q['shell_len_m']+3,-q['half_w_m']-4),(q['shell_len_m']+3,q['half_w_m']+4),(-4,q['half_w_m']+4))]) for q in _TUN]) if _TUN else False
+if YZONES: bad|=mask(YZONES,.5)      # 39.5판: 꾸민 마당 안의 나무는 yards 대목이 심는다
 tm=want&~bad
 # 차선: 교차로와 건널목 근처는 비운다
 for L,r in MK:
@@ -1055,6 +1196,7 @@ for L,r in roadg:
             edge=unary_union([g.exterior for g in polys(A)]).difference(L.buffer(h_+sw-.1))
             gaps=[q.buffer(1.9) for q in cross]+[q.buffer(1.9) for q in outp]
             gaps+=[L2.buffer(r2['w']/2+max(r2['sl'],r2['sr'])+1.5) for L2,r2 in roadg if r2['k'] in CAR and r2 is not r and r2['n']!=r['n'] and L2.distance(L)<h_+sw+4]
+            gaps+=[g_ for g_ in _YGAPS if g_.distance(L)<h_+sw+6]      # 39.5판: 단지 들머리와 돌계단 마당 앞
             o=edge.difference(unary_union(gaps)).intersection(CIRC)      # 횡단보도 앞이라고 틔우지 않는다(공원 쪽 난간은 횡단보도 뒤에서도 이어진다). 다른 찻길과 만나는 곳은 위의 gaps 가 틔운다
             n_=0
             for q in ([o] if o.geom_type=='LineString' else getattr(o,'geoms',[])):
@@ -1220,6 +1362,9 @@ for q in _OVB.get('trees',[]):
         for x_,z_ in q['at']: EXTRA['toys'].append([51,x_,z_,0])
         continue
     for x_,z_ in q['at']: STT[TTN.index(q['type']) if q['type'] in TTN else 0].add((round(x_),round(z_)))
+for k_ in sorted(_YTREE):
+    if k_ in TTN:
+        for x_,z_ in _YTREE[k_]: STT[TTN.index(k_)].add((round(x_),round(z_)))
 ST_=sorted(set().union(*STT.values())) if STT else []
 STREET=[]
 for ti in sorted(STT):
@@ -1288,7 +1433,7 @@ for L,r in roadg:
             else: LAMP.append([round(x*10),round(z*10)])
         d+=24;n+=1
 
-BEN+=_SBEN
+BEN+=_SBEN+_YBEN;LAMP+=_YLAMP
 # ---------- 이름표 ----------
 PO=[]
 def poi(k,n,x,z,h):

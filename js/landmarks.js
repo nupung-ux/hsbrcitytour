@@ -431,6 +431,15 @@ function whitebox(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!
 
 /* ---------- 39.4판: 아파트 지하 주차장 들머리(파크아너스 정문 뒤) ----------
    선생님이 주신 로드뷰 화면에서 본 것: 문주 뒤에 낮고 넓은 콘크리트 들머리, 안쪽 천장에 밝은 등. 크기와 자리는 어림. 안으로 들어갈 수는 없다(겉모습만) */
+/* ---------- 39.5판: 파크릭스 큰길 쪽의 낮은 건물(지붕이 연두 잔디밭) ----------
+   선생님이 주신 조감도 네 장을 눈으로 보고 지었다. 본 것: 1층 높이의 길고 낮은 건물, 짙은 유리 앞면, 지붕 위 연두 잔디(밝고 짙은 띠가 번갈아)와 뒤쪽 관목 줄. 어림: 자리·크기·기둥 간격 */
+function greenroof(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h,w=C('#8d8b86'),dk=C('#4a4d52'),ed=C('#dcd9d1'),g1=C('#93b93f'),g2=C('#7fa636'),hd=C('#4f7a3a');
+  F.box(0,L,0,Dp,0,H-.35,w);F.box(-.45,L+.45,-.9,Dp+.3,H-.35,H,ed);
+  const n=Math.max(2,Math.round(L/4.2)),u=L/n;for(let i=0;i<n;i++)F.glass('S',i*u+.3,(i+1)*u-.02,0,.25,H-.75,1.5,1.7,[170,190,205]);
+  F.slab('S',0,L,0,0,.25,.08,dk);F.slab('S',0,L,0,H-.75,H-.36,.1,dk);for(let i=0;i<=n;i++){const a=Math.min(L-.16,Math.max(.16,i*u));F.box(a-.16,a+.16,-.75,-.45,0,H-.36,ed);}
+  const m=Math.max(2,Math.round(L/6.5)),v=(L-.6)/m;for(let i=0;i<m;i++)F.box(.3+i*v,.3+(i+1)*v,-.5,Dp-.5,H,H+.16+(i%2)*.03,i%2?g1:g2);
+  for(let a=.9;a<L-.9;a+=1.5)F.box(a,a+1.25,Dp-1.3,Dp-.55,H+.14,H+.75+.2*((a*7)%1),hd);
+  return true;}
 function ugpark(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h,cn=C('#a9aaa6'),dk=C('#4a4d51');
   F.box(-.2,L+.2,-.3,Dp,H-.55,H,cn);F.box(0,.55,0,Dp,0,H-.55,cn);F.box(L-.55,L,0,Dp,0,H-.55,cn);F.box(.55,L-.55,Dp-.4,Dp,0,H-.55,dk);F.box(.55,L-.55,.4,Dp-.4,0,.06,C('#5b5e62'));
   F.box(1.2,L-1.2,1.2,Dp-1,H-.62,H-.55,C('#f6f5ee'));F.box(.55,L-.55,-.06,.06,H-1.0,H-.78,C('#e2b21f'));F.box(L/2-.12,L/2+.12,.6,Dp-.4,0,.5,C('#d8d6cf'));
@@ -597,5 +606,5 @@ function lettersign(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if
       for(let i=0;i<n;i++){const m=pt(i,0),e=pt(i+1,0),f=pt(i+1,t),g=pt(i,t),h=(i+.5)/n*Math.PI*2,nx=Math.cos(h),ny=Math.sin(h);quad([[...m,d0],[...e,d0],[...f,d0],[...g,d0]],[-dx[0],0,-dx[1]],wh);quad([[...m,d1],[...e,d1],[...f,d1],[...g,d1]],[dx[0],0,dx[1]],wh);quad([[...m,d0],[...e,d0],[...e,d1],[...m,d1]],[ax[0]*nx,ny,ax[1]*nx],wh);quad([[...g,d0],[...f,d0],[...f,d1],[...g,d1]],[-ax[0]*nx,-ny,-ax[1]*nx],sd);}}
     a+=(w+gap)*u;}
   return true;}
-return{mall,lettersign,terrace,ugpark,civic,fire,post,police,podium,emart,slatbox,brick3,lowgrey,signtower,whitebox,roundfin,toilet,hall,hut,ground,fronts};
+return{mall,greenroof,lettersign,terrace,ugpark,civic,fire,post,police,podium,emart,slatbox,brick3,lowgrey,signtower,whitebox,roundfin,toilet,hall,hut,ground,fronts};
 })();
