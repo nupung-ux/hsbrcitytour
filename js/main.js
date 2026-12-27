@@ -251,7 +251,7 @@ function step(dt){
   hero.position.set(P.x,P.y,P.z);hero.rotation.y=P.face;hero.visible=view!==1;hero.scale.setScalar(view===2?Math.max(.82,sky.h/28):.82);if(avatar&&hero.visible)avatar.update(dt*(speed>8?1.6:1),moving);
   camera(dt);
   town.update(P.x,P.z,quality);      /* 35판: 나무 목록은 프레임마다 살핀다(다시 짜는 것은 5m 움직였을 때만) */
-  if(--tick<0){tick=14;labels();town.cull(cam.position.x,cam.position.z,cam.position.y-W.hillAt(cam.position.x,cam.position.z));drawMini();}
+  if(--tick<0){tick=14;labels();if(town.cull(cam.position.x,cam.position.z,cam.position.y-W.hillAt(cam.position.x,cam.position.z)))tick=1;drawMini();}
   sizeLabels();scene.userData.sky.position.copy(cam.position);}
 function camera(dt){const s=Math.sin(C.yaw),c=Math.cos(C.yaw);
   if(view===1){cam.position.set(P.x,P.y+1.35,P.z);look.set(P.x-s*Math.cos(C.pitch),P.y+1.35-Math.sin(C.pitch),P.z-c*Math.cos(C.pitch));cam.lookAt(look);snap=false;return;}

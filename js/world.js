@@ -406,12 +406,14 @@ function refPoly(poly,s,stop,out,known){if(!known&&flatOver(poly)){poly.fl=1;out
         if(A.length>2)nx.push(A);rest=B;}
       if(rest.length>2)nx.push(rest);}ps=nx;}
   for(const q of ps)refPoly(q,h,stop,out);}
-function drapeLazy(G,size){const P=G.p,U=G.u,Cc=G.c,I=G.i,lim=-DX,B=new Map();
+/* 40판: 큰 칸(1km) 하나가 통째로 '가까운 칸'이 되어, 170m 안의 땅 때문에 1km 밖까지 잘게 그렸다. 이제 큰 칸 안을 작은 칸(sub m, 땅 격자 40m의 배수)으로 다시 나눈다.
+   성긴 모양은 전처럼 큰 칸 한 덩어리로 그리고(그리는 횟수를 아낀다), 가까워진 작은 칸만 거기서 빼고 잘게 자른 모양을 따로 그린다 */
+function drapeLazy(G,size,sub){const P=G.p,U=G.u,Cc=G.c,I=G.i,lim=-DX,B=new Map();
   const put=(o,poly)=>{const k=o.p.length/3;for(const v of poly){o.p.push(v[0],v[1]+(poly.w?platY(poly.w,v[0],v[2]):hillG(v[0],v[2])),v[2]);o.u.push(v[3],v[4]);o.c.push(v[5],v[6],v[7],Math.round(v[8]));}for(let i=1;i+1<poly.length;i++)o.i.push(k,k+i,k+i+1);};
   /* 39.4판: 조각을 넣은 차례(seq = [0 평평한 것 | 1 꺾이는 것, 세모꼴 번호가 시작하는 자리, 개수]...)를 적어 둔다. 전에는 칸마다 평평한 조각을 모두 앞에, 꺾이는 조각을 모두 뒤에 그려서,
      아래층(공원 풀)의 꺾이는 조각이 위층(주차장 포장)의 평평한 조각보다 나중에 그려져 포장 위에 풀색 세모가 비쳤다. 이제 원래 차례(아래층 먼저, 위층 나중)대로 그린다 */
-  const note=(b,kind,o,i0)=>{const S=b.seq,n=o.i.length-i0;if(!n)return;const L=S.length;if(kind===0&&L&&S[L-3]===0&&S[L-2]+S[L-1]===i0)S[L-1]+=n;else S.push(kind,i0,n);};
-  const cell=q=>{let cx=0,cz=0;for(const v of q){cx+=v[0];cz+=v[2];}cx/=q.length;cz/=q.length;const key=size?Math.floor(cx/size)*4096+Math.floor(cz/size):0;let b=B.get(key);if(!b)B.set(key,b={F:{p:[],u:[],c:[],i:[]},N:{p:[],u:[],c:[],i:[]},pend:[],seq:[]});return b;};
+  const note=(b,kind,o,i0)=>{const S=b.seq,n=o.i.length-i0;if(!n)return;b.b.ord.push(b.k,kind,i0,n);const L=S.length;if(kind===0&&L&&S[L-3]===0&&S[L-2]+S[L-1]===i0)S[L-1]+=n;else S.push(kind,i0,n);};
+  const cell=q=>{let cx=0,cz=0;for(const v of q){cx+=v[0];cz+=v[2];}cx/=q.length;cz/=q.length;const key=size?Math.floor(cx/size)*4096+Math.floor(cz/size):0;let b=B.get(key);if(!b)B.set(key,b={ch:new Map(),list:[],ord:[]});const sk=sub?Math.floor(cx/sub)*4096+Math.floor(cz/sub):0;let c=b.ch.get(sk);if(!c){b.ch.set(sk,c={b,sk,k:b.list.length,F:{p:[],u:[],c:[],i:[]},N:{p:[],u:[],c:[],i:[]},pend:[],seq:[]});b.list.push(c);}return c;};
   for(let t=0;t<I.length;t+=3){let polys=[[0,1,2].map(o=>{const k=I[t+o];return[P[k*3],P[k*3+1],P[k*3+2],U[k*2],U[k*2+1],Cc[k*4],Cc[k*4+1],Cc[k*4+2],Cc[k*4+3]];})];
     if(WALLS.length){const ws=wallSplit(polys[0]);if(ws){for(const q of ws[1]){const b=cell(q),i0=b.F.i.length;put(b.F,q);note(b,0,b.F,i0);}polys=ws[0];if(!polys.length)continue;}}      /* 38판(2차): 축대가 선 터 안쪽의 조각은 터 높이로 바로 적는다 */
     for(let f=0;f<3;f++){const fn=FAM[f],L=f===2?lim*2:lim,out=[];for(const poly of polys){let lo=1e9,hi=-1e9;for(const v of poly){const q=fn(v);if(q<lo)lo=q;if(q>hi)hi=q;}
@@ -424,15 +426,15 @@ function drapeLazy(G,size){const P=G.p,U=G.u,Cc=G.c,I=G.i,lim=-DX,B=new Map();
     for(const q of lo){const b=cell(q);
       if(q.fl){const i0=b.F.i.length;put(b.F,q);note(b,0,b.F,i0);}else{const i0=b.N.i.length;put(b.N,q);note(b,1,b.N,i0);b.pend.push(q.length,q.s);for(const v of q)for(let e=0;e<9;e++)b.pend.push(v[e]);}}}
   return B;}
-/* 칸의 잘게 자른 모양을 만든다: 평평한 조각은 성긴 모양의 것을 그대로 쓰고, 꺾이는 조각만 5m까지 자른다 */
-function buildHi(m){const u=m.userData,lo=u.lo,nF=u.nf[0],Pn=u.pend,S=u.seq,fi=u.fi,np=[],nu=[],nc=[],ni=[];
+/* 작은 칸 c 의 잘게 자른 모양을 만든다: 평평한 조각은 큰 칸(m)의 것을 그대로 쓰고, 꺾이는 조각만 5m까지 자른다 */
+function buildHi(m,c0){const at=m.geometry.attributes,nF=c0.nF,v0=c0.vF,Pn=c0.pend,S=c0.seq,fi=c0.fi,np=[],nu=[],nc=[],ni=[];
   /* 39.4판: 평평한 조각과 잘게 자른 조각을 원래 차례대로 섞어 그린다(위의 drapeLazy 참고) */
   for(let s=0,k=0;s<S.length;s+=3){if(S[s]===0){for(let j=S[s+1],e=j+S[s+2];j<e;j++)ni.push(fi[j]);continue;}
     const n=Pn[k],sz=Pn[k+1];k+=2;const poly=[];for(let i=0;i<n;i++,k+=9)poly.push([Pn[k],Pn[k+1],Pn[k+2],Pn[k+3],Pn[k+4],Pn[k+5],Pn[k+6],Pn[k+7],Pn[k+8]]);
     const out=[];refPoly(poly,sz,FS,out,true);for(const q of out){const b=nF+np.length/3;for(const v of q){np.push(v[0],v[1]+hillG(v[0],v[2]),v[2]);nu.push(v[3],v[4]);nc.push(v[5],v[6],v[7],Math.round(v[8]));}for(let i=1;i+1<q.length;i++)ni.push(b,b+i,b+i+1);}}
   const nv=nF+np.length/3,p=new Float32Array(nv*3),uv=new Float32Array(nv*2),c=new Uint8Array(nv*4),nr=new Int8Array(nv*3),ix=nv>65535?new Uint32Array(ni):new Uint16Array(ni);
-  p.set(lo.attributes.position.array.subarray(0,nF*3));p.set(np,nF*3);uv.set(lo.attributes.uv.array.subarray(0,nF*2));uv.set(nu,nF*2);c.set(lo.attributes.color.array.subarray(0,nF*4));c.set(nc,nF*4);for(let i=1;i<nr.length;i+=3)nr[i]=127;
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(nr,3,true));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('color',new T.BufferAttribute(c,4,true));g.setIndex(new T.BufferAttribute(ix,1));g.boundingSphere=lo.boundingSphere;g.boundingBox=lo.boundingBox;return g;}
+  p.set(at.position.array.subarray(v0*3,(v0+nF)*3));p.set(np,nF*3);uv.set(at.uv.array.subarray(v0*2,(v0+nF)*2));uv.set(nu,nF*2);c.set(at.color.array.subarray(v0*4,(v0+nF)*4));c.set(nc,nF*4);for(let i=1;i<nr.length;i+=3)nr[i]=127;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(nr,3,true));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('color',new T.BufferAttribute(c,4,true));g.setIndex(new T.BufferAttribute(ix,1));g.computeBoundingSphere();return g;}
 
 /* ---------- 모양 모으개: 같은 재료끼리 한 덩어리로 ---------- */
 class Geo{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];this.f=[];this.base=null;}
@@ -452,10 +454,18 @@ class Geo{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];this.f
   static bg(p,n,u,c,i){const g=new T.BufferGeometry();if(!n){n=new Int8Array(p.length);for(let k=1;k<n.length;k+=3)n[k]=127;}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n instanceof Int8Array?n:new Int8Array(n),3,true));
     g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(c),4,true));g.setIndex(p.length/3>65535?new T.Uint32BufferAttribute(i,1):new T.Uint16BufferAttribute(i,1));g.computeBoundingSphere();return g;}
   /* 넓은 바닥 한 장을 칸(size m)으로 나눠 여러 덩어리로 만든다: 안 보이는 칸은 그리지 않고, 먼 칸은 성긴 모양을 쓴다 */
-  tiles(mat,size){if(!this.i.length)return[];this.done=true;const out=[];
-    for(const b of drapeLazy(this,size).values()){const F=b.F,N=b.N,nF=F.p.length/3,p=F.p.concat(N.p),u=F.u.concat(N.u),c=F.c.concat(N.c),i=[],S=b.seq;
-      for(let s=0;s<S.length;s+=3){const A=S[s]?N.i:F.i,d=S[s]?nF:0;for(let j=S[s+1],e=j+S[s+2];j<e;j++)i.push(A[j]+d);}if(!i.length)continue;      /* 39.4판: 원래 차례대로 */
-      const lo=Geo.bg(p,null,u,c,i),m=new T.Mesh(lo,mat);m.matrixAutoUpdate=false;if(b.pend.length){m.userData.lo=lo;m.userData.hi=null;m.userData.nf=[nF,F.i.length];m.userData.pend=new Float32Array(b.pend);m.userData.seq=new Int32Array(S);m.userData.fi=new Uint32Array(F.i);}out.push(m);}
+  tiles(mat,size,sub=0){if(!this.i.length)return[];this.done=true;const out=[];
+    for(const b of drapeLazy(this,size,sub).values()){const L=b.list,O=b.ord;let nv=0,ni=0;for(const c of L){c.vF=nv;nv+=c.F.p.length/3;c.vN=nv;nv+=c.N.p.length/3;ni+=c.F.i.length+c.N.i.length;}if(!ni)continue;
+      const p=new Float32Array(nv*3),u=new Float32Array(nv*2),c4=new Uint8Array(nv*4),nr=new Int8Array(nv*3);for(let i=1;i<nr.length;i+=3)nr[i]=127;
+      for(const c of L)for(const[o,v]of[[c.F,c.vF],[c.N,c.vN]]){p.set(o.p,v*3);u.set(o.u,v*2);c4.set(o.c,v*4);}
+      /* 39.4판: 원래 차례대로. runs = [작은 칸 번호, 꼭짓점 번호 개수]... */
+      const full=new(nv>65535?Uint32Array:Uint16Array)(ni),runs=[];let n=0;
+      for(let k=0;k<O.length;k+=4){const c=L[O[k]],A=O[k+1]?c.N.i:c.F.i,d=O[k+1]?c.vN:c.vF;for(let j=O[k+2],e=j+O[k+3];j<e;j++)full[n++]=A[j]+d;const r=runs.length;if(r&&runs[r-2]===O[k])runs[r-1]+=O[k+3];else runs.push(O[k],O[k+3]);}
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(nr,3,true));g.setAttribute('uv',new T.BufferAttribute(u,2));g.setAttribute('color',new T.BufferAttribute(c4,4,true));
+      const ch=[];for(const c of L){if(!c.pend.length)continue;
+        ch.push({k:c.k,sk:c.sk,vF:c.vF,nF:c.F.p.length/3,pend:new Float32Array(c.pend),seq:new Int32Array(c.seq),fi:new Uint32Array(c.F.i),hi:null,m:null,near:false});}
+      g.setIndex(new T.BufferAttribute(ch.length?full.slice():full,1));g.computeBoundingSphere();
+      const m=new T.Mesh(g,mat);m.matrixAutoUpdate=false;if(ch.length)m.userData.lod={full,runs:new Int32Array(runs),ch};out.push(m);}
     return out;}}
 const v2=p=>{const a=[];for(let i=0;i<p.length;i+=2)a.push(new T.Vector2(p[i],p[i+1]));return a;};
 /* 화면 방향을 맞추려고 위에서 볼 때 앞면이 되도록 순서를 고른다 */
@@ -547,7 +557,7 @@ function build(scene,ani,onStep){
   /* 40판: 보이지 않을 바닥은 칠하지 않는다(그림은 그대로). 전에는 맨 아래 풀밭 → 지형 → 물가 → 길 → 차선을 모두 칠하고 그 위에 건물을 덮어서, 교문 앞에서는 한 장 그리는 시간의 절반 넘게가 바닥 칠하기였다.
      이제 1) 땅의 깊이만 먼저 적고(-50) 2) 길·물 같은 위층을 칠하며 칠한 자리를 표시하고(스텐실 2) 3) 지형은 표시가 없는 자리만 칠하며 표시하고(4) 4) 맨 아래 풀밭은 아무 표시도 없는 자리만 칠한다.
      건물 그늘(fShade)은 1번 표시를 따로 쓴다 */
-  const SO={depth:-50,area:-36.7,base:-36.6,wall:-60};
+  const SUB=200,SO={depth:-50,area:-36.7,base:-36.6,wall:-60};
   const FL={depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,stencilWrite:true,stencilRef:2,stencilWriteMask:2,stencilZPass:T.ReplaceStencilOp};
   const fl=(m,o={})=>{const q=new T.MeshLambertMaterial(Object.assign({map:m,vertexColors:true},FL,o));q.userData.floor=true;return q;};
   const fNoise=fl(X.noise),fBlock=fl(X.block),fPlain=fl(null),GX=window.Gfx,pt=(n,rep)=>GX&&GX.tex(n,rep);
@@ -557,11 +567,17 @@ function build(scene,ani,onStep){
   const fArea=pt('grass')?GX.ground(fl(pt('grass'),{stencilRef:4,stencilWriteMask:4,stencilFuncMask:2,stencilFunc:T.EqualStencilFunc}),[pt('forest'),pt('sand'),pt('pavers')]):fl(X.noise,{stencilRef:4,stencilWriteMask:4,stencilFuncMask:2,stencilFunc:T.EqualStencilFunc});
   const fShade=new T.MeshBasicMaterial({color:0xaab4c0,blending:T.MultiplyBlending,fog:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,side:T.DoubleSide,stencilWrite:true,stencilRef:1,stencilWriteMask:1,stencilFuncMask:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp});fShade.userData.floor=true;
   for(const k in mats){const m=mats[k];if(m.map&&!m.transparent&&!m.polygonOffset&&k!=='signN')m.userData.wall=true;}      /* 40판: 그림 붙은 큰 벽은 바닥보다 먼저 그린다(벽에 가려질 바닥을 칠하지 않는다). 땅에서 볼 때만: 바닥은 깊이를 조금 앞으로 당겨 칠하므로, 하늘에서 1km 넘게 먼 건물의 맨 아래를 두세 화소 덮었다 */
-  const lods=[],walls=[];let wallHi=null;
-  const add=(m,o,far)=>{if(!m)return;m.renderOrder=o;m.receiveShadow=true;if(o>=0)m.castShadow=true;if(m.material.userData.wall)walls.push(m);scene.add(m);if(far)chunks.push({m,far,c:m.geometry.boundingSphere});if(m.userData.lo){m.geometry.computeBoundingBox();lods.push({m,b:m.geometry.boundingBox,near:false});}return m;};
+  const cells=new Map(),walls=[];let wallHi=null;
+  const add=(m,o,far)=>{if(!m)return;m.renderOrder=o;m.receiveShadow=true;if(o>=0)m.castShadow=true;if(m.material.userData.wall)walls.push(m);scene.add(m);if(far)chunks.push({m,far,c:m.geometry.boundingSphere});if(m.userData.lod){for(const c of m.userData.lod.ch){let q=cells.get(c.sk);if(!q){const i=Math.round(c.sk/4096),j=c.sk-i*4096;cells.set(c.sk,q={x:i*SUB,z:j*SUB,parts:[],near:false,done:0});}q.parts.push({m,c});}}if(m.userData.depthMat)depthTwin(m);return m;};
+  /* 깊이만 적는 짝(맨 아래 풀밭): 같은 모양을 함께 쓴다 */
+  const depthTwin=m=>{const z=new T.Mesh(m.geometry,m.userData.depthMat);z.matrixAutoUpdate=false;z.renderOrder=SO.depth;m.userData.tw=z;scene.add(z);return z;};
+  /* 작은 칸의 자세한 모양을 켜고 끈다. 켠 칸은 큰 칸의 성긴 모양에서 뺀다 */
+  const lodIndex=m=>{const l=m.userData.lod,on=new Set();for(const c of l.ch)if(c.near)on.add(c.k);const a=m.geometry.index,A=a.array,F=l.full,R=l.runs;let n=0;for(let k=0,i=0;k<R.length;k+=2){const e=i+R[k+1];if(!on.has(R[k])){A.set(F.subarray(i,e),n);n+=e-i;}i=e;}a.needsUpdate=true;m.geometry.setDrawRange(0,n);};
+  const lodShow=(m,c,v)=>{c.near=v;if(c.m){c.m.visible=v;if(c.m.userData.tw)c.m.userData.tw.visible=v;}if(v&&!c.m){const q=c.m=new T.Mesh(c.hi,m.material);q.matrixAutoUpdate=false;q.renderOrder=m.renderOrder+.001;q.receiveShadow=m.receiveShadow;q.userData.part=m;scene.add(q);if(m.userData.depthMat){q.userData.depthMat=m.userData.depthMat;depthTwin(q);}}};
+  const lodDrop=c=>{if(c.m){scene.remove(c.m);if(c.m.userData.tw)scene.remove(c.m.userData.tw);c.m=null;}if(c.hi){c.hi.dispose();c.hi=null;}};
   {const g=new Geo(),r=7500;g.flat([[-r,-r,r,-r,r,r,-r,r]],0,C('#6b8a52'),.25);const o={polygonOffsetFactor:-.5,polygonOffsetUnits:-1,stencilRef:0,stencilFuncMask:6,stencilFunc:T.EqualStencilFunc,stencilZPass:T.KeepStencilOp},mz=new T.MeshBasicMaterial({colorWrite:false});
-    for(const m of g.tiles(pt('grass')?GX.ground(fl(pt('grass'),o)):fl(X.noise,o),TILE)){add(m,SO.base);const z=m.userData.tw=new T.Mesh(m.geometry,mz);z.matrixAutoUpdate=false;z.renderOrder=SO.depth;scene.add(z);}}
-  {const g=new Geo();for(const a of areas)g.flat(a.g,0,K(C(GC[a.k]),a.k),.25);for(const m of g.tiles(fArea,TILE))add(m,SO.area);}
+    for(const m of g.tiles(pt('grass')?GX.ground(fl(pt('grass'),o)):fl(X.noise,o),TILE,SUB)){m.userData.depthMat=mz;add(m,SO.base);}}
+  {const g=new Geo();for(const a of areas)g.flat(a.g,0,K(C(GC[a.k]),a.k),.25);for(const m of g.tiles(fArea,TILE,SUB))add(m,SO.area);}
   /* 물: 잔물결이 움직이고 햇빛이 반짝인다 */
   const wU={value:0},wMat=new T.MeshBasicMaterial(Object.assign({vertexColors:true},FL));wMat.userData.floor=true;scene.userData.waterMat=wMat;scene.userData.waterU=wU;
   /* 물: 크기가 다른 잔물결 세 겹이 물길을 따라 흐른다. 가장자리는 얕아 바닥 자갈색이 비치고 가운데로 갈수록 짙은 청록이 된다.
@@ -580,8 +596,8 @@ function build(scene,ani,onStep){
       if(uRefOn>.5){vec4 pc=uRefM*vec4(vWp.x,uPlaneY,vWp.z,1.);vec2 ru=pc.xy/pc.w+sl*.22;float rw=(1.-smoothstep(.5,1.3,abs(vWp.y-uPlaneY)))*step(0.,pc.w)*smoothstep(0.,.04,min(min(ru.x,1.-ru.x),min(ru.y,1.-ru.y)));sky=mix(sky,texture2D(tRef,clamp(ru,.001,.999)).rgb,rw);}
       float sd=max(dot(Rf,normalize(uSun)),0.);
       diffuseColor.rgb=mix(base,sky*.9,fr*(.55+.45*e))+uSunC*(pow(sd,420.)*1.6+pow(sd,48.)*.09)*e;`);};
-  {const g=new Geo();for(const a of areas)if(a.k==='water')g.flat(a.g,0,[255,255,255],.25);add(g.mesh(wMat),-48.96);}
-  {const g=new Geo();for(const a of areas)if(a.k==='marsh'||a.k==='isle')g.flat(a.g,0,K(C(GC[a.k]),a.k),.25);add(g.mesh(fGround),-48.93);}
+  {const g=new Geo();for(const a of areas)if(a.k==='water')g.flat(a.g,0,[255,255,255],.25);for(const m of g.tiles(wMat,TILE,SUB))add(m,-48.96);}
+  {const g=new Geo();for(const a of areas)if(a.k==='marsh'||a.k==='isle')g.flat(a.g,0,K(C(GC[a.k]),a.k),.25);for(const m of g.tiles(fGround,TILE,SUB))add(m,-48.93);}
   const ck=(x,z)=>Math.floor((x+6000)/CH)*100+Math.floor((z+6000)/CH),sets={};
   /* 38판(3차): 다리(SPANS) 위의 길 바닥은 이름 뒤에 '@b' 를 붙인 묶음에 따로 모아, 땅이 아니라 다리 바닥 높이에 깐다(SPN 이 켜져 있는 동안) */
   let SPN=0;const SPL={curb:1,side:1,sidec:1,foot:1,road:1,redp:1,medc:1,medg:1,medl:1,mark:1};
@@ -763,7 +779,7 @@ function build(scene,ani,onStep){
   /* 39.4판: 운동장·주차장의 바닥 선(D.extra.glines: [색 번호, 폭, [x, z, ...]]). 차선과 같은 층에 그린다 */
   {const LC=[C('#f4f4ef'),C('#f0cf3a')];SPN=0;for(const q of(D.extra&&D.extra.glines)||[])ribbon('mark',q[2],q[1],LC[q[0]]||LC[0],1,false);}
   /* 덩어리로 묶기 */
-  const put=(n,m,o,far)=>{const s=sets[n];if(s)for(const g of s.values()){if(m.userData&&m.userData.floor&&!g.done&&g.i.length){for(const q of g.tiles(m,g.i.length>3000?TILE:0))add(q,o,far);continue;}add(g.mesh(m),o,far);}
+  const put=(n,m,o,far)=>{const s=sets[n];if(s)for(const g of s.values()){if(m.userData&&m.userData.floor&&!g.done&&g.i.length){for(const q of g.tiles(m,g.i.length>3000?TILE:0,SUB))add(q,o,far);continue;}add(g.mesh(m),o,far);}
     const sb=sets[n+'@b'];if(sb)for(const g of sb.values()){if(!g.i.length)continue;spanDrape(g,0);add(g.mesh(m),o,far);}};
   /* 38판(3차): 다리 몸통. 바닥판(길 그림 밑에 깔리는 판, 깊이를 적는다), 밑면, 옆면(밝은 회색 콘크리트 판), 다릿발(어림) */
   if(SPANS.length){const T0=SPC.T,gb=new Geo(),gu=new Geo(),cA=C('#70747a'),cU=C('#8d9092'),cF=C('#c9c8c2'),cP=C('#b3b3ad');
@@ -790,11 +806,18 @@ function build(scene,ani,onStep){
   yardShrubs(scene,chunks);schoolGate(scene,mats.plain);playground(scene,mats.plain);underpasses(scene,mats.plain);roadTunnels(scene,mats.plain);retain(scene,lam,pt('grass')?GX.ground(fl(pt('grass'),{depthWrite:true,polygonOffset:false}),[pt('forest'),pt('sand'),pt('pavers')]):null,K(C(GC.school),'school'));skyBridges(scene,lam);aptGates(scene,mats.plain);deckBuild(scene,lam);
   if(window.Street)Street.init(scene,window.World);
   let lodX=1e9,lodZ=1e9;
-  return{update:scenery(scene,X),cull(x,z,h=0){if(window.Street)Street.cull(x,z);{const w=h<40;if(w!==wallHi){wallHi=w;for(const m of walls)m.renderOrder=w?SO.wall:0;}}/* 35판: 가까운 바닥만 잘게 자른 모양으로(멀어지면 성긴 모양) */{const jump=Math.hypot(x-lodX,z-lodZ)>60;lodX=x;lodZ=z;let built=0;for(const c of lods){const b=c.b,u=c.m.userData,d=Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z));
-      /* 잘게 자른 모양은 가까워질 때 미리 만든다(한 번에 한 칸씩. 멀리 뛰어 옮겼을 때는 한꺼번에). 아주 멀어지면 버린다 */
-      if(!u.hi&&d<LODF+80&&(jump||built<1)){u.hi=buildHi(c.m);built++;}
-      const near=!!u.hi&&d<(c.near?LODF+40:LODF);if(near!==c.near){c.near=near;c.m.geometry=near?u.hi:u.lo;if(u.tw)u.tw.geometry=c.m.geometry;}
-      if(u.hi&&u.nf&&!c.near&&d>LODF+450){u.hi.dispose();u.hi=null;}      /* 39.5판: 다시 만들 자료(nf)가 있는 칸만 버린다. 한 덩어리로 만든 바닥(연못 가장자리)까지 버려서, 멀리 갔다 돌아오면 멈추던 것을 고침 */}}for(const c of chunks){const d=Math.hypot(c.c.center.x-x,c.c.center.z-z)-c.c.radius;c.m.visible=d<c.far&&!(c.min>0&&d<c.min)&&!(scene.userData.realShadow&&c.m.material===fShade);}}};
+  return{update:scenery(scene,X),cull(x,z,h=0){if(window.Street)Street.cull(x,z);{const w=h<40;if(w!==wallHi){wallHi=w;for(const m of walls)m.renderOrder=w?SO.wall:0;}}for(const c of chunks){const d=Math.hypot(c.c.center.x-x,c.c.center.z-z)-c.c.radius;c.m.visible=d<c.far&&!(c.min>0&&d<c.min)&&!(scene.userData.realShadow&&c.m.material===fShade);}
+      /* 35판: 가까운 바닥만 잘게 자른 모양으로(멀어지면 성긴 모양). 40판: 200m 칸마다 따로 바꾼다. 풀밭·지형·길·차선이 한 칸에서는 꼭 같이 바뀌어야 한다(한쪽만 성기면 길이 풀밭에 묻힌다).
+         하늘에서 볼 때는 앞쪽 먼 땅까지 내려다보므로 높이를 거리에 넣는 대신 자세히 그리는 거리를 늘린다. 돌려주는 값: 아직 만들 것이 남았으면 참(main.js 가 곧 다시 부른다) */
+      const jump=Math.hypot(x-lodX,z-lodZ)>60,up=Math.max(0,h-30),F=LODF+Math.min(430,up*3),t0=performance.now();lodX=x;lodZ=z;let left=false;const redo=new Set();
+      for(const q of cells.values()){const d=Math.hypot(Math.max(q.x-x,0,x-q.x-SUB),Math.max(q.z-z,0,z-q.z-SUB),up);
+        /* 잘게 자른 모양은 가까워질 때 미리 만든다(한 번에 5ms 안에서. 멀리 뛰어 옮겼을 때는 한꺼번에). 아주 멀어지면 버린다 */
+        if(d<F+80)while(q.done<q.parts.length){if(!jump&&performance.now()-t0>5){left=true;break;}const o=q.parts[q.done++];o.c.hi=buildHi(o.m,o.c);}
+        const near=q.done===q.parts.length&&d<(q.near?F+40:F);
+        if(near!==q.near){q.near=near;for(const{m,c}of q.parts){lodShow(m,c,near);redo.add(m);}}
+        if(near)for(const{m,c}of q.parts){c.m.visible=m.visible;if(c.m.userData.tw)c.m.userData.tw.visible=m.visible;}
+        else if(q.done&&d>F+450){for(const{c}of q.parts)lodDrop(c);q.done=0;}}
+      for(const m of redo)lodIndex(m);return left;}};
 }
 
 /* ---------- 우리 학교: 학교 탐방(hsbrmap)의 층별 평면과 바깥벽 무늬를 그대로 옮겼다 ---------- */
