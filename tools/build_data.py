@@ -1212,6 +1212,13 @@ if _GD:
 print('학교 둘레: 돌담 발치 길',round(_BAND.area),'모퉁이',round(_CORN.area),'들머리 앞',round(_FORE.area),'풀 띠',round(_STRIP.area),'나무',len(_SCHTREE),'들머리',SIDEGATE)
 # 39.2판: 손으로 심는 나무(data/overrides/buildings.json 의 trees: 나무 유형과 자리). 우체국 옆 인도의 소나무 줄처럼 사진으로 본 것만 적는다
 for q in _OVB.get('trees',[]):
+    if q['type']=='clear':      # 39.5판: 가로수를 빼는 자리(at 에서 radius_m 안)
+        for S_ in STT.values():
+            for t_ in [t for t in S_ if any(math.hypot(t[0]-x_,t[1]-z_)<q.get('radius_m',3) for x_,z_ in q['at'])]: S_.discard(t_)
+        continue
+    if q['type']=='shrub':      # 39.5판: 낮은 둥근 나무(js/playsets.js 의 51번)
+        for x_,z_ in q['at']: EXTRA['toys'].append([51,x_,z_,0])
+        continue
     for x_,z_ in q['at']: STT[TTN.index(q['type']) if q['type'] in TTN else 0].add((round(x_),round(z_)))
 ST_=sorted(set().union(*STT.values())) if STT else []
 STREET=[]

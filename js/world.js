@@ -1018,16 +1018,18 @@ function building0(b,G){
        위층은 타일·벽돌 벽에 짙은 틀 창(shh), 맨 위 1m 는 갈래에 따라 짙은 다락 띠(1·2·5)나 같은 색 난간(3·6), 네모 건물의 4번은 맞배지붕. 층마다 붙는 간판과 세로 간판은 없다.
        벽 색: 1 흰 타일, 2 베이지, 3 분홍빛 돌판, 4 붉은 벽돌, 5 짙은 회색 벽돌, 6 갈색 타일 */
     const SH=b.o&&b.o.sh||0,SHW=['#e9e7e1','#dccfb4','#dcc8c1','#9a5542','#5d5f63','#8f7462'],hw=SH?Math.max(4.6,h-1):h,nfS=Math.max(1,Math.round((hw-3.6)/3)),shD=C('#3a3d42');
-    const tealG=b.o&&b.o.glass==='teal',col=C(SH?SHW[(SH-1)%6]:tealG?'#9fd6d0':COM[c]),s=SH?Math.min(h,3.6):h>7?4.2:h;for(const e of edges){if(e[4]>4){const u=Math.max(1,Math.round(e[4]/4.5));g('shop').wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],c/8,c/8+u/8,0,1,[255,255,255]);}else P.wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],0,1,0,1,col);
+    /* 39.5판: opts.mall = 위층 벽면을 js/landmarks.js 의 mall 이 붙이는 큰 상가 빌딩(1층 가게와 옥상은 그대로) */
+    const ML=b.o&&b.o.mall&&window.Landmarks&&Landmarks.mall,tealG=b.o&&b.o.glass==='teal',col=C(SH?SHW[(SH-1)%6]:ML?b.o.wall||'#b9b1a6':tealG?'#9fd6d0':COM[c]),s=SH?Math.min(h,3.6):h>7?4.2:h;for(const e of edges){if(e[4]>4){const u=Math.max(1,Math.round(e[4]/4.5));g('shop').wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],c/8,c/8+u/8,0,1,[255,255,255]);}else P.wall(e[0],e[1],e[2],e[3],0,s,e[5],e[6],0,1,0,1,col);
       if(SH&&s<h){if(e[4]>2.4){const u=Math.max(1,Math.round(e[4]/3.3)),u0=((SH+c)%4)/4,v0=(c%4)/4;g('shh').wall(e[0],e[1],e[2],e[3],s,hw,e[5],e[6],u0,u0+u/4,v0,v0+nfS/4,col);}else P.wall(e[0],e[1],e[2],e[3],s,hw,e[5],e[6],0,1,0,1,col);
         const band=SH===1||SH===2||SH===5;if(!(SH===4&&n===4&&b.g.length===1)){if(band)OUT(e,0,1,hw,h+.12,.14,shD);else{P.wall(e[0],e[1],e[2],e[3],hw,h,e[5],e[6],0,1,0,1,col);OUT(e,0,1,h-.1,h+.08,.12,shD);}}
         if(e[4]<=4)par=true;}
-      else if(s<h){if(e[4]>3)g(tealG||(c>5&&h>18)?'office':'comm').wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,Math.max(1,Math.round(e[4]/3.6))/4,0,Math.max(1,Math.round((h-s)/3.9))/4,col);else P.wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,1,0,1,col);}}
+      else if(s<h&&!ML){if(e[4]>3)g(tealG||(c>5&&h>18)?'office':'comm').wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,Math.max(1,Math.round(e[4]/3.6))/4,0,Math.max(1,Math.round((h-s)/3.9))/4,col);else P.wall(e[0],e[1],e[2],e[3],s,h,e[5],e[6],0,1,0,1,col);}}
     /* 입체(35판에서 다듬음): 1층은 칸마다 기둥과 턱이 앞으로 나오고 유리는 그만큼 들어가 보인다. 간판은 두께가 있는 판, 문에는 틀과 발판과 작은 지붕.
        간판 색은 꾸민 것(실제 가게 간판이 아니다. 38판 7차부터 가게 이름은 쓰지 않는다). 차양과 세로 간판은 건물마다 한 가지로 정해 어지럽지 않게 했다 */
     const dk=col.map(v=>v*.8),AW=['#b5483c','#2f5f96','#2f7d55','#c98f2c','#5d5f66','#a8562c'],SG=['#c9473d','#2b62b3','#e0a81a','#23875a','#f2f1ec','#d9701f'],bh=rand(cx*1.7,cz*.9),awn=bh<.42?C(AW[Math.floor(bh*97)%6]):null,stone=C('#b9b6ae'),fr=C('#2b3138'),gl2=C('#6f8796');
     for(const e of edges){if(e[4]<=4)continue;const u=Math.max(1,Math.round(e[4]/4.5)),L=e[4],s1=Math.min(s,4.2),PF=P;
       if(SH&&s<h)OUT(e,0,1,s-.1,s+.18,.32,shD);
+      else if(ML)OUT(e,0,1,s-.12,s+.2,.5,dk);
       else if(s<h){OUT(e,0,1,s-.12,s+.2,.5,C('#d9d7d1'));for(let k=0;k<=u;k++){const t=Math.min(1-.2/e[4],Math.max(0,k/u-.2/e[4]));OUT(e,t,t+.4/e[4],s+.2,h,.22,dk);}
         /* 세로로 내민 간판과 층마다 붙는 간판(38판, 로드뷰 2026년 9월): 뒷골목의 3~4층 상가는 1층 위 한 줄뿐이고 위층에는 간판이 없다.
            큰길가의 5층 넘는 상가는 층마다 간판이 빽빽하다. 그래서 둘 다 5층 넘는 건물(높이 17m 넘음)에만 단다. 어느 칸에 붙는지는 꾸밈 */
@@ -1051,13 +1053,14 @@ function building0(b,G){
           P.wall(ax+e[5]*dA,az+e[6]*dA,bx+e[5]*dA,bz+e[6]*dA,yA-.2,yA,e[5],e[6],0,1,0,1,awn.map(v=>v*.85));}}
       P=PF;
       par=true;if(!SH){P.wall(e[0],e[1],e[2],e[3],h,h+.9,e[5],e[6],0,1,0,1,dk);P.wall(e[2]-e[5]*.25,e[3]-e[6]*.25,e[0]-e[5]*.25,e[1]-e[6]*.25,h,h+.9,-e[5],-e[6],0,1,0,1,dk.map(v=>v*.85));}}
+    if(ML)for(const q of Landmarks.mall(b,edges,s,h,G,LMAPI))ROOFSIGNS.push({...q,s:b.n,bg:'#dde0e1',fg:'#2b3140'});
     if(SH){roof=C('#8d8f92');if(SH===4&&n===4&&b.g.length===1&&s<h){hip(P,p,hw,C(ROF[c%4]));return;}}
     /* 39.2판(선생님 말씀: 다이소 건물의 다이소도 표시): 옥상 가장자리 벽에 붙는 네모 글자 판(buildings.json 의 opts.tag). near 에 가장 가까운 벽의 그 자리 위쪽에 단다. 글자는 우리 글씨 */
     if(b.o&&b.o.tag){const t=b.o.tag,sz=t.size_m||4;let be=null,bd=1e9,bt=.5;for(const e of edges){const q=segD(t.near[0],t.near[1],e[0],e[1],e[2],e[3]);if(q[0]<bd){bd=q[0];be=e;bt=((t.near[0]-e[0])*(e[2]-e[0])+(t.near[1]-e[1])*(e[3]-e[1]))/(e[4]*e[4]);}}
       if(be){const tm=Math.min(1-sz/2/be[4],Math.max(sz/2/be[4],bt));ROOFSIGNS.push({x:be[0]+(be[2]-be[0])*tm+be[5]*.2,z:be[1]+(be[3]-be[1])*tm+be[6]*.2,y:(P.base||0)+h+.9-sz/2,w:sz,th:sz,nx:be[5],nz:be[6],s:t.text,bg:t.bg,fg:t.fg});OUT(be,tm-sz/2/be[4],tm+sz/2/be[4],h+.9-sz,h+.9,.18,C(t.bg||'#5f6771'));}}
     if(h>9&&!SH){const q=inner(b);if(q){P.box(q[0],h,q[1],5,2.8,4,col,q[2]);for(let k=0;k<3;k++)P.box(q[0]+Math.cos(q[2])*(3.6+k*1.3),h,q[1]-Math.sin(q[2])*(3.6+k*1.3),.9,.8,.9,C('#c9cdd0'),q[2]);}}
     /* 39.1판(선생님 말씀: 상가 빌딩 이름은 건물에 표시): 이름이 있는 상가는 옥상 테두리의 긴 벽 두 곳에 이름 글자를 단다. 글자는 우리 글씨이고 간판 그림은 베끼지 않았다 */
-    if(typeof b.n==='string'&&b.n&&!/^\d/.test(b.n)&&h>4){const rd=e=>{const qx=(e[0]+e[2])/2+e[5]*10,qz=(e[1]+e[3])/2+e[6]*10;let m=1e9;for(const r of roads){if(r.k>3||qx<r.b[0]-40||qx>r.b[2]+40||qz<r.b[1]-40||qz>r.b[3]+40)continue;for(let k=0;k+3<r.p.length;k+=2)m=Math.min(m,segD(qx,qz,r.p[k],r.p[k+1],r.p[k+2],r.p[k+3])[0]);}return m;},
+    if(!ML&&typeof b.n==='string'&&b.n&&!/^\d/.test(b.n)&&h>4){const rd=e=>{const qx=(e[0]+e[2])/2+e[5]*10,qz=(e[1]+e[3])/2+e[6]*10;let m=1e9;for(const r of roads){if(r.k>3||qx<r.b[0]-40||qx>r.b[2]+40||qz<r.b[1]-40||qz>r.b[3]+40)continue;for(let k=0;k+3<r.p.length;k+=2)m=Math.min(m,segD(qx,qz,r.p[k],r.p[k+1],r.p[k+2],r.p[k+3])[0]);}return m;},
         es=edges.filter(e=>e[4]>9&&e[7]>=0).map(e=>[rd(e),e]).sort((a,b)=>a[0]-b[0]).slice(0,2).map(q=>q[1]);      /* 찻길을 바라보는 벽 둘 */for(const e of es)ROOFSIGNS.push({x:(e[0]+e[2])/2+e[5]*.09,z:(e[1]+e[3])/2+e[6]*.09,y:(P.base||0)+h+.36,w:Math.min(e[4]*.86,b.n.length*1.55+1.6),nx:e[5],nz:e[6],s:b.n});}
   }else if(b.t==='green'){for(const e of edges)P.wall(e[0],e[1],e[2],e[3],0,h,e[5],e[6],0,1,0,1,C('#e6ecec'));roof=C('#eef3f3');}
   else{const m={office:'office',school:'school',mine:'mine',indus:'indus'}[b.t],col=b.t==='mine'?[255,255,255]:b.t==='school'?C(sty&&sty.wall||b.o&&b.o.wall||['#f0dfc2','#ecd2ae','#f2e9d8','#dcc6a8'][c%4]):b.t==='indus'?C(b.o&&b.o.wall||IND[c%4]):C(COM[c]);if(b.t==='mine'){
