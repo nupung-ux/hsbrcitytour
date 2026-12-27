@@ -512,7 +512,7 @@ function ieumteo(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front);if(!F)return
   /* 아래층: 짙은 받침 벽과 낮은 창 */
   F.slab('S',2.2,L,0,0,5.6,.12,ft);for(let a=4;a<L-4;a+=5.2)F.glass('S',a,a+3.6,-.12,1.1,4.3,1.2,3.2,[170,195,205]);F.box(2.2,L,-.24,0,5.4,5.75,pn);
   /* 북쪽 면: 왼쪽(동쪽)의 짙은 판과 모퉁이 유리, 오른쪽의 액자 */
-  const Dn=D-1,fe=Dn-7.4;F.box(-.12,0,fe,Dn,4.4,H+.5,dk);F.glass('W',Dn-3,Dn-.1,-.12,6,T-1,1,1.25,tint);F.glass('N',.2,3,Dn,6,T-1,1,1.25,tint);
+  const Dn=D-1,fe=Dn-7.4;F.box(-.12,0,fe,Dn,4.4,H+.5,dk);F.glass('W',Dn-3,Dn-.1,-.22,6,T-1,1,1.25,tint);F.glass('N',.2,3,Dn+.1,6,T-1,1,1.25,tint);
   F.box(-.9,0,-.35,fe,T-.3,H+.7,pn);F.box(-.9,0,-.35,8.2,4.6,T,pn);F.box(-.9,0,fe-1.6,fe,4.6,T,pn);F.box(-.9,0,8.2,fe-1.6,4.6,5.8,pn);
   F.glass('W',8.2,fe-1.6,-.1,5.8,T-.3,1.25,1.3,tint);for(let d=8.2;d<=fe-1.5;d+=(fe-9.8)/4)F.box(-.2,-.05,d-.05,d+.05,5.8,T-.3,mid);
   /* 북쪽 아래: 움푹 들어간 들머리와 기둥 */
