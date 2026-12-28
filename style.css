@@ -52,6 +52,40 @@ button[aria-pressed=true]{background:var(--key);border-color:#c99a12}
 body.photo #sigHud{display:none}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);border-radius:14px;padding:10px 18px;font-weight:700;font-size:15px;pointer-events:none;max-width:88vw;text-align:center;background:var(--navy2)}
 
+/* 41판: 버스 타기 */
+#busBtn{position:fixed;left:50%;bottom:calc(46px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:9px;min-height:54px;padding:0 24px 0 19px;border-radius:27px;background:var(--key);color:#1a2436;border:2px solid #fff;font-size:17px;font-weight:800;white-space:nowrap;z-index:2}
+#busBtn .ic{width:25px;height:25px}
+#busPanel{position:fixed;inset:0;background:rgba(6,12,24,.45);display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));z-index:5}
+.busRt{border-radius:16px;background:rgba(255,255,255,.09);border:1px solid var(--rim);padding:15px 16px 16px;margin-top:8px}
+.busRt b{display:block;font-size:14px;color:var(--key)}
+.busRt span{display:block;font-size:19px;font-weight:800;margin-top:2px;letter-spacing:-.02em}
+.busRt p{font-size:14px;line-height:1.5;color:rgba(255,255,255,.82);margin-top:7px}
+.busRt button{width:100%;margin-top:13px;min-height:50px;border:0;border-radius:14px;background:var(--key);color:#1a2436;font-size:17px;font-weight:800}
+#rideHud{position:fixed;inset:0;pointer-events:none;z-index:1}
+#rideMap{position:absolute;left:calc(var(--m) + var(--sl));top:calc(var(--m) + var(--st) + 50px);bottom:calc(30px + var(--sb));width:min(176px,34vw);max-height:430px;border-radius:18px;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--navy2)}
+#rideMap header{padding:9px 13px 8px;line-height:1.3}
+#rideMap header b{display:block;font-size:13px;color:var(--key)}#rideMap header span{font-size:13px;font-weight:700;letter-spacing:-.02em}
+#rideCv{flex:1;min-height:0;width:100%;display:block;background:#d5dcb9}
+#rideBar{position:absolute;left:50%;bottom:calc(30px + var(--sb));transform:translateX(-50%);width:min(330px,calc(100vw - 24px));border-radius:18px;padding:10px 17px 13px;background:var(--navy2)}
+#rideBar div{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#rideBar b{font-size:16px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}#rideBar span{font-size:14px;font-weight:600;color:rgba(255,255,255,.88);white-space:nowrap}
+#rideBar i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:9px;overflow:hidden}
+#rideFill{display:block;height:100%;background:var(--key);border-radius:3px;transform-origin:0 50%;transform:scaleX(0)}
+#rideBtns{position:absolute;right:calc(var(--m) + var(--sr));bottom:calc(30px + var(--sb));display:flex;flex-direction:column;gap:9px;align-items:stretch;pointer-events:auto}
+#rideBtns button{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px 0 13px;border-radius:24px;font-size:15px;color:#fff;background:var(--navy2);border:1px solid var(--rim)}
+#rideBtns .ic{width:20px;height:20px;color:var(--key)}
+#rideSay{position:fixed;left:50%;top:calc(var(--m) + var(--st) + 54px);transform:translateX(-50%);border-radius:20px;padding:11px 20px;font-size:17px;font-weight:700;line-height:1.4;text-align:center;max-width:min(460px,calc(100vw - 420px));background:var(--navy2);pointer-events:none;z-index:2}
+#fade{position:fixed;inset:0;background:#0b1424;opacity:0;pointer-events:none;transition:opacity .28s;z-index:4}#fade.on{opacity:1}
+body.ride #joy,body.ride #pad,body.ride #miniBtn,body.ride #btnHome,body.ride #sigHud{display:none}
+body.photo #rideHud,body.photo #rideSay,body.photo #busBtn{display:none}
+@media (max-width:760px) and (orientation:portrait){
+  #rideMap{width:min(140px,34vw);bottom:auto;height:min(36vh,300px)}
+  #busBtn{bottom:calc(182px + var(--sb))}
+  #rideBar{bottom:calc(92px + var(--sb))}
+  #rideBtns{left:12px;right:12px;flex-direction:row;justify-content:center;bottom:calc(32px + var(--sb))}
+  #rideSay{top:auto;bottom:calc(178px + var(--sb));max-width:calc(100vw - 24px);width:max-content;font-size:16px}}
+@media (max-height:470px){#rideMap{width:148px;top:calc(var(--m) + var(--st) + 44px);bottom:calc(26px + var(--sb))}#rideMap header{padding:6px 11px 5px}#rideBar{width:min(270px,calc(100vw - 340px));padding:7px 14px 10px}#rideSay{top:calc(var(--m) + var(--st));font-size:15px;padding:8px 16px;max-width:calc(100vw - 390px)}#rideBtns button{min-height:44px;font-size:14px}}
+
 /* 설정 */
 #setPanel{position:fixed;inset:0;background:rgba(6,12,24,.45);display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));z-index:5}
 .sheet{width:min(430px,100%);max-height:100%;display:flex;flex-direction:column;border-radius:22px;background:var(--navy2);overflow:hidden}

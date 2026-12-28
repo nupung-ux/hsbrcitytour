@@ -8,7 +8,7 @@
    - 38판: 차 모양을 js/vehicles.js 로 옮겼다(세단, SUV, 승합차, 작은 화물차, 작은 전기차, 순찰차). 멈춤·간격·양보의 셈은 37판 그대로다(차 앞머리까지 2.4m로 본다. 새 모형은 가장 긴 화물차도 길이의 반이 2.4m라 이 범위 안에 든다).
    길을 따라가는 틀(road, s, dir, lane)과 멈춤 판단(plan)은 나중에 버스에도 그대로 쓸 수 있게 따로 두었다. */
 (function(){
-const T=THREE,N=14,cars=[];let W,list=[],ends=new Map();
+const T=THREE,N=14,cars=[];let W,list=[],ends=new Map(),seen=cars;      /* seen: 달리는 차와 버스(41판, Cars.guests). 앞차를 살필 때 함께 본다 */
 const ek=(x,z)=>Math.round(x/2)+','+Math.round(z/2);
 function prep(r){if(r.cum)return;r.cum=[0];for(let i=0;i+3<r.p.length;i+=2)r.cum.push(r.cum[r.cum.length-1]+Math.hypot(r.p[i+2]-r.p[i],r.p[i+3]-r.p[i+1]));r.len=r.cum[r.cum.length-1];r.xw=[];}
 function at(r,s,out){const c=r.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=(i-1)*2,l=c[i]-c[i-1]||1,t=(s-c[i-1])/l,p=r.p;out.x=p[a]+(p[a+2]-p[a])*t;out.z=p[a+1]+(p[a+3]-p[a+1])*t;out.dx=(p[a+2]-p[a])/l;out.dz=(p[a+3]-p[a+1])/l;return out;}
@@ -33,7 +33,7 @@ function pick(r,dir){/* 이 길 끝에서 이어 갈 다음 길을 미리 고른
 function spawn(c,P,first){const near=list.filter(r=>P.x>r.b[0]-380&&P.x<r.b[2]+380&&P.z>r.b[1]-380&&P.z<r.b[3]+380);if(!near.length){c.g.visible=false;c.r=null;return;}
   for(let k=0;k<12;k++){const r=near[Math.floor(Math.random()*near.length)],dir=r.one||Math.random()<.5?1:-1,s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(first?25:110)||d>420)continue;
     /* 다른 차 바로 곁이나 건널목 위에는 나타나지 않는다 */
-    if(cars.some(o=>o.r&&Math.hypot(o.x-q.x,o.z-q.z)<14)||r.xw.some(w=>Math.abs(w.s-s)<36))continue;
+    if(seen.some(o=>o.r&&Math.hypot(o.x-q.x,o.z-q.z)<14)||r.xw.some(w=>Math.abs(w.s-s)<36))continue;
     /* 37판: 길이 끝나는 길목이나 다른 길을 가로지르는 자리 바로 앞에도 나타나지 않는다(다음 길의 빨간불 앞에서 설 거리가 모자라지 않게) */
     if((dir>0?r.len-s:s)<34||(r.ix||[]).some(k=>Math.abs(k.s-s)<30))continue;
     c.r=r;c.dir=dir;c.s=s;c.lane=laneOf(r,0);c.vmax=9+Math.random()*4;c.v=Math.min(c.vmax*.8,(r.fl&2)||Math.hypot(q.x,q.z)<260?6.5:99);c.nx=pick(r,dir);c.stuck=0;c.yaw=null;c.x=q.x;c.z=q.z;c.g.visible=true;return;}c.g.visible=false;c.r=null;}
@@ -52,7 +52,7 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
       else if(!cw.sig&&d<22&&d>0)v=Math.min(v,5.5);});
   for(const b of c.r.bp||[]){const d=(b-c.s)*c.dir;if(d>-3&&d<14)v=Math.min(v,3.6);}      /* 과속방지턱 앞에서는 천천히 */
   /* 앞차: 같은 쪽으로 가는 차와는 간격을 두고, 바로 앞을 가로지르는 차는 기다린다 */
-  for(const q of cars){if(q===c||!q.r)continue;const dx=q.x-c.x,dz=q.z-c.z,al=dx*hx+dz*hz;
+  for(const q of seen){if(q===c||!q.r)continue;const dx=q.x-c.x,dz=q.z-c.z,al=dx*hx+dz*hz;
     if(al>-2&&al<=4.4&&Math.hypot(dx,dz)<3.4&&q.i<c.i&&!(c.push>0)){v=0;why='cross';continue;}      /* 두 길에서 한 자리로 나란히 끼어들 때: 번호가 늦은 차가 양보 */
     if(al<=0||al>26)continue;const lat=Math.abs(dz*hx-dx*hz),same=q.hx*hx+q.hz*hz;
     /* 37판: 가로로 선 차는 길이(4.2m)만큼 내 길을 막는다. 옆 여유 = 내 차 반 폭 + 그 차가 내 길을 가로지르는 반 길이 */
@@ -61,10 +61,12 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
       if(why==='car')why='carx';}      /* 바로 앞을 가로막고 서 있는 차 */
     else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');
     else if(c.push>0&&al<7&&lat<Math.max(2.2,L)&&!(q.push>0&&q.i>c.i))stopAt(al-5,'car');}      /* 오래 기다리다 밀고 나갈 때도 바로 앞의 차와는 겹치지 않는다 */
+  /* 41판: 버스가 끼어드는 자리(claim)에서는 설 수 있는 차가 미리 서서 비켜 준다 */
+  for(const q of window.Cars.guests)if(q.claim&&!(c.push>0)){const dx=q.claim.x-c.x,dz=q.claim.z-c.z,al=dx*hx+dz*hz-8.5;if(al>-1&&al<36&&Math.abs(dz*hx-dx*hz)<6&&al>c.v*c.v/6.5-1)stopAt(al,'bus');}
   /* 같은 길목으로 모여드는 다른 길의 차: 길목에 더 가까운 차가 먼저 가고, 나는 길목 6m 앞에서 기다린다(같이 들어가 겹치지 않게) */
   if(c.rest<30&&!(c.push>0))for(const q of cars){if(q===c||!q.r||(q.r===c.r&&q.dir===c.dir)||q.rest>30||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)continue;if(q.rest<c.rest-1||(Math.abs(q.rest-c.rest)<=1&&q.i<c.i)){stopAt(c.rest-7,'cross');break;}}
   /* 내 길이 끝나는 길목(큰길에 붙는 곳)으로 다른 길의 차가 지나가는 중이면 길목 앞에서 기다린다 */
-  if(c.rest<26&&c.rest>5&&!(c.push>0))for(const q of cars){if(q===c||!q.r||q.r===c.r||q.v<.5)continue;const dx=c.ex-q.x,dz=c.ez-q.z,dd=Math.hypot(dx,dz);if(dd<9+q.v*2.4&&Math.hypot(q.ex-c.ex,q.ez-c.ez)>3&&dx*q.hx+dz*q.hz>-4&&Math.abs(dz*q.hx-dx*q.hz)<7){stopAt(c.rest-7,'cross');break;}}
+  if(c.rest<26&&c.rest>5&&!(c.push>0))for(const q of seen){const bus=!!q.bus;if(q===c||!q.r||q.r===c.r||(q.v<.5&&!bus))continue;const dx=c.ex-q.x,dz=c.ez-q.z,dd=Math.hypot(dx,dz);if(dd<(bus?11:9)+q.v*(bus?3.4:2.4)&&(bus||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)&&dx*q.hx+dz*q.hz>-4&&Math.abs(dz*q.hx-dx*q.hz)<7){stopAt(c.rest-7,'cross');break;}}
   /* 37판: 길 한가운데에서 다른 길을 가로지를 때: 그 자리에 먼저 닿는 차가 있으면 가로지르기 전에 기다린다(먼저 닿는 차가 먼저, 비슷하면 번호가 빠른 차가 먼저) */
   if(!(c.push>0)){const chk=(k,d)=>{const hw=(k.o.w||7)/2+2.6;if(d<hw-1.5||d>30)return false;const tm=d/Math.max(c.v,2);
       for(const q of cars){if(q===c||!q.r)continue;let dq;if(q.r===k.o)dq=(k.so-q.s)*q.dir;else if(q.nx&&q.nx.r===k.o&&q.rest<30)dq=q.rest+(q.nx.dir>0?k.so:k.o.len-k.so);else continue;      /* 그 길에 있거나 곧 그 길로 들어설 차 */
@@ -96,7 +98,8 @@ window.Cars={
         if(sa<4||sa>A.len-4||sb<4||sb>B.len-4)continue;if((A.ix||[]).some(k=>k.o===B&&Math.abs(k.s-sa)<3))continue;(A.ix=A.ix||[]).push({s:sa,o:B,so:sb});(B.ix=B.ix||[]).push({s:sb,o:A,so:sa});}}
     list=list.filter(r=>r.len>40);const cols=[0xf2f2f0,0xe9eaec,0x3a3f46,0x8a9096,0xc0c4c8,0xb8322c,0x2f5fa8,0x4a5868,0xf2f2f0,0xd8d2c4,0x6f7f8c,0xf4f4f2,0x2f6f58,0xf2f2f0],kinds=['sedan','suv','sedan2','van','sedan','ev','suv','sedan2','truck','sedan','suv','police','ev','van'];
     for(let i=0;i<N;i++){const g=make(kinds[i%kinds.length],cols[i%cols.length]);g.visible=false;scene.add(g);cars.push({i,g,hl:g.userData.hl,kind:g.userData.kind,r:null,wait:Math.random()*4,v:0,x:0,z:0,hx:0,hz:1,stuck:0});}},
-  update(dt,P){for(const c of cars)if(c.r){const r=c.r,ei=c.dir>0?r.p.length-2:0;c.ex=r.p[ei];c.ez=r.p[ei+1];c.rest=c.dir>0?r.len-c.s:c.s;}
+  guests:[],get all(){return this.guests.length?cars.concat(this.guests):cars;},
+  update(dt,P){seen=this.all;for(const c of cars)if(c.r){const r=c.r,ei=c.dir>0?r.p.length-2:0;c.ex=r.p[ei];c.ez=r.p[ei+1];c.rest=c.dir>0?r.len-c.s:c.s;}
     for(const c of cars){if(!c.r){c.wait-=dt;if(c.wait<=0){c.wait=1+Math.random()*4;spawn(c,P,false);}continue;}
       at(c.r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,x=o.x-hz*c.lane,z=o.z+hx*c.lane,d=Math.hypot(P.x-x,P.z-z);c.x=x;c.z=z;c.hx=hx;c.hz=hz;
       if(d>460){c.r=null;c.g.visible=false;continue;}

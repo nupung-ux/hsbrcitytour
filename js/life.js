@@ -146,7 +146,7 @@ window.Life={
         else if(pl.k==='flower'){if(b<FN)flower.setMatrixAt(b++,mt);}else if(a<GN){grass.setMatrixAt(a,mt);grass.setColorAt(a++,col.setRGB(pl.r,pl.g,pl.b));}}
       grass.count=a;flower.count=b;grass.instanceMatrix.needsUpdate=flower.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
       if(reed){reed.count=c;reed.instanceMatrix.needsUpdate=true;if(reed.instanceColor)reed.instanceColor.needsUpdate=true;}}
-    const TR=window.Traffic,CL=window.Cars?Cars.list:[],py=P.y;
+    const TR=window.Traffic,CL=window.Cars?Cars.all:[],py=P.y;
     for(let i=0;i<NP;i++){const c=people[i];c.vis=false;c.onRoad=false;const r0=c.r,d0=c.dir;
       if(!c.r){c.tx=undefined;c.sp=0;c.wait-=dt;if(c.wait<=0){c.wait=.5+Math.random()*2;spawn(c,P);}if(!c.r)continue;}
       const r=c.r;at(r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,nx=-o.dz,nz=o.dx,x=o.x+nx*c.off,z=o.z+nz*c.off;if(Math.hypot(x-P.x,z-P.z)>210){c.r=null;c.tx=undefined;continue;}

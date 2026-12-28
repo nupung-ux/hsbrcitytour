@@ -52,8 +52,8 @@ function tune(dt){ft+=dt;fn++;if(ft<1.5)return;const a=ft/fn,now=performance.now
 
 /* 입력 */
 const keys={};let jx=0,jz=0;
-const typing=()=>!$('mapPanel').hidden||!$('setPanel').hidden||Studio.on;
-addEventListener('keydown',e=>{if(Studio.on){if(e.code==='Escape')Studio.close();return;}if(!$('shotPanel').hidden&&e.code!=='Escape')return;keys[e.code]=true;if(e.code==='Escape'){if(!$('shotPanel').hidden){closeShot();return;}closeMap();closeSet();if(photo)setPhoto(false);}if(on&&!e.repeat&&$('setPanel').hidden){if(e.code==='KeyM')$('mapPanel').hidden?openMap():closeMap();else if(e.code==='KeyV')$('btnView').click();else if(e.code==='KeyP')setPhoto(!photo);else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();takeShot();}}if(on&&e.code.startsWith('Arrow'))e.preventDefault();});
+const typing=()=>!$('mapPanel').hidden||!$('setPanel').hidden||Studio.on||Bus.on||!$('busPanel').hidden;
+addEventListener('keydown',e=>{if(Studio.on){if(e.code==='Escape')Studio.close();return;}if(!$('shotPanel').hidden&&e.code!=='Escape')return;keys[e.code]=true;if(e.code==='Escape'){if(!$('shotPanel').hidden){closeShot();return;}closeMap();closeSet();Bus.closePanel();if(photo)setPhoto(false);}if(on&&!e.repeat&&$('setPanel').hidden){if(e.code==='KeyM'){if(!Bus.on)$('mapPanel').hidden?openMap():closeMap();}else if(e.code==='KeyV')$('btnView').click();else if(e.code==='KeyP')setPhoto(!photo);else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();takeShot();}}if(on&&e.code.startsWith('Arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;jx=jz=0;$('knob').style.transform='';});
 {const j=$('joy'),k=$('knob');let id=null;const mv=e=>{const b=j.getBoundingClientRect(),r=b.width/2;let x=(e.clientX-b.left-r)/(r*.8),z=(e.clientY-b.top-r)/(r*.8);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}jx=l<.14?0:x;jz=l<.14?0:z;k.style.transform=`translate(${x*r*.62}px,${z*r*.62}px)`;};
   j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);mv(e);});j.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
@@ -62,7 +62,7 @@ addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{
   v.addEventListener('pointerdown',e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);v.setPointerCapture(e.pointerId);mvd=0;t0=performance.now();hideActs();});
   v.addEventListener('pointermove',e=>{const a=pt.get(e.pointerId);if(!a||!on)return;const dx=e.clientX-a[0],dy=e.clientY-a[1];a[0]=e.clientX;a[1]=e.clientY;mvd+=Math.abs(dx)+Math.abs(dy);
     if(pt.size===2){const[p,q]=[...pt.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pin)zoomCam(pin/d);pin=d;return;}
-    C.yaw-=dx*.0052;C.pitch=Math.max(view===1?-1.1:-.04,Math.min(1.25,C.pitch+dy*.004));});
+    C.yaw-=dx*.0052;C.pitch=Math.max(view===1||Bus.on?-1.1:-.04,Math.min(1.25,C.pitch+dy*.004));});
   const up=e=>{pt.delete(e.pointerId);pin=0;if(photo&&e.type==='pointerup'&&mvd<8&&performance.now()-t0<400)setPhoto(false);};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
   v.addEventListener('wheel',e=>{e.preventDefault();zoomCam(Math.exp(e.deltaY*.001));},{passive:false});}
 function zoomCam(f){if(view===2)sky.h=Math.max(60,Math.min(650,sky.h*f));else{C.dist=Math.max(C.base*.55,Math.min(C.base*3,C.dist*f));C.user=true;}}
@@ -101,7 +101,7 @@ $('shotClose').onclick=closeShot;$('shotAgain').onclick=closeShot;$('shotPanel')
 press($('btnShot'),takeShot);$('shutter').addEventListener('pointerdown',e=>{e.stopPropagation();});$('shutter').addEventListener('pointerup',e=>{e.stopPropagation();});$('shutter').onclick=e=>{e.stopPropagation();takeShot();};
 try{const m=localStorage.getItem('gfxmode');if(m!==null)setMode(m,false);else setMode('auto',false);}catch(e){setMode('auto',false);}
 const VIEWS=['뒤에서 보기','내 눈으로 보기','하늘에서 보기'];
-$('btnView').onclick=()=>{view=(view+1)%3;C.pitch=view===2?.75:view?0:.2;$('btnView').dataset.v=view;if(on)toast(VIEWS[view]);};
+$('btnView').onclick=()=>{if(Bus.on){Bus.nextSeat();return;}view=(view+1)%3;C.pitch=view===2?.75:view?0:.2;$('btnView').dataset.v=view;if(on)toast(VIEWS[view]);};
 $('btnHome').onclick=()=>{go(START.x,START.z);C.yaw=0;toast('학교 교문으로 돌아왔어요');};
 /* 빠르기: 누를 때마다 걷기 → 달리기 → 쌩쌩 */
 const SP=[[4.5,'걷기','#i-sp1'],[11,'달리기','#i-sp2'],[30,'쌩쌩','#i-sp3']];let spI=1;
@@ -212,6 +212,9 @@ function crossStart(px,pz){const S=1.5,R=165,N=Math.ceil(R*2/S)+1,h=(N-1)/2,dist
   /* 걸어서 닿는 곳을 못 찾았다: 가장 가까운 횡단보도의 인도 쪽 끝(그것도 없으면 예전처럼 한가운데) */
   for(const e of ends){if(!free(e[0],e[1]))continue;const d=Math.hypot(e[0]-px,e[1]-pz);if(!best||d<best.d)best={x:e[0],z:e[1],d,c:e[2],far:true};}
   if(best)return best;const nc=W.nearCross(px,pz);return nc?{x:nc.x,z:nc.z,d:nc.d,c:null,far:true}:null;}
+/* 41판: 버스를 타고 있는 동안의 한 걸음. 버스(js/bus.js)가 주인공과 카메라를 옮겨 놓았으므로, 여기서는 둘레의 나무·건물·이름표만 그 자리에 맞춘다 */
+function ride(dt){if(keys.ArrowLeft)C.yaw+=dt*1.6;if(keys.ArrowRight)C.yaw-=dt*1.6;town.update(P.x,P.z,quality);if(--tick<0){tick=14;labels();if(town.cull(cam.position.x,cam.position.z,cam.position.y-W.hillAt(cam.position.x,cam.position.z)))tick=1;}sizeLabels();scene.userData.sky.position.copy(cam.position);}
+const PB={x:0,z:0,y:1e4};      /* 버스 안의 주인공은 다른 차에게 '길 위의 사람'이 아니다(js/cars.js 는 높이가 다른 사람을 보지 않는다) */
 function step(dt){
   let mx=jx,mz=jz;if(!typing()){if(keys.KeyW||keys.ArrowUp)mz-=1;if(keys.KeyS||keys.ArrowDown)mz+=1;if(keys.KeyA)mx-=1;if(keys.KeyD)mx+=1;if(keys.ArrowLeft)C.yaw+=dt*1.9;if(keys.ArrowRight)C.yaw-=dt*1.9;}
   const l=Math.hypot(mx,mz),moving=l>.05;
@@ -300,6 +303,8 @@ $('miniBtn').onclick=openMap;$('mapClose').onclick=closeMap;$('zIn').onclick=()=
   const up=(e,tap)=>{if(!pt.delete(e.pointerId))return;pin=0;if(tap&&mv<=8){const r=c.getBoundingClientRect(),x=M.x+(e.clientX-r.left-r.width/2)/M.s,z=M.z+(e.clientY-r.top-r.height/2)/M.s;if(Math.hypot(x,z)>D.r-10){toast('빨간 점선 안쪽을 눌러 주세요');return;}M.t={x,z};let b=null,bd=Math.max(60,22/M.s);for(const p of pois){const d=Math.hypot(p.x-x,p.z-z);if(d<bd){bd=d;b=p;}}const n=W.nearRoad(x,z,30,o=>o.name);$('goName').textContent=b?b.n:n?n.r.name:'고른 곳';$('goBox').hidden=false;reBig();}};
   c.addEventListener('pointerup',e=>up(e,true));c.addEventListener('pointercancel',e=>up(e,false));c.addEventListener('wheel',e=>{e.preventDefault();zoomTo(Math.exp(-e.deltaY*.0015));},{passive:false});}
 for(const k of D.key){const b=document.createElement('button');b.type='button';b.textContent=k[0];b.onclick=()=>{if(k[1]===null){go(START.x,START.z);C.yaw=0;}else go(k[1],k[2]);closeMap();toast(k[0]+(k[1]===null?'으로 왔어요':' 쪽으로 왔어요'));};$('keys').append(b);}
+/* 41판: 스쿨버스 타는 곳으로 바로 가기 */
+if(window.Bus)for(const R of new Map(Bus.ROUTES.map(r=>[r.from.n+r.way,r])).values()){const b=document.createElement('button');b.type='button';b.className='bus';b.innerHTML='<svg class="ic"><use href="#i-bus"/></svg>';b.append('스쿨버스 타는 곳('+R.from.s+')');b.onclick=()=>{go(...R.from.w);C.yaw=P.face=R.from.yaw||0;closeMap();toast('스쿨버스 타는 곳으로 왔어요');};$('keys').prepend(b);}
 $('goBtn').onclick=()=>{if(!M.t)return;go(M.t.x,M.t.z);closeMap();toast($('goName').textContent+' 쪽으로 왔어요');};
 
 /* 시작 */
@@ -338,32 +343,37 @@ verShow('');verCheck();addEventListener('pageshow',verCheck);document.addEventLi
    찍은 사진 → 행동 메뉴 → 지도 → 설정 → 사진 찍기 화면 → 탐험(처음 화면으로) 차례다. 처음 화면에서 한 번 더 누르면 그때 사이트를 나간다.
    무엇이 열릴 때마다 방문 기록에 한 칸을 쌓고(history.pushState), 화면의 단추로 닫으면 그만큼 되돌린다(history.go).
    무엇이 열려 있는지는 따로 적어 두지 않고 화면 상태에서 그때그때 읽는다(LAY). 그래서 열고 닫는 코드는 그대로 두었다 */
-function toStart(){on=false;for(const k in keys)keys[k]=false;jx=jz=0;$('knob').style.transform='';$('start').hidden=false;document.body.classList.add('wait');view=0;$('btnView').dataset.v=0;
+function toStart(){on=false;Bus.hide();for(const k in keys)keys[k]=false;jx=jz=0;$('knob').style.transform='';$('start').hidden=false;document.body.classList.add('wait');view=0;$('btnView').dataset.v=0;
   $('btnGo').textContent='이어서 탐험하기';$('startMsg').hidden=false;$('startMsg').textContent='뒤로 가기를 한 번 더 누르면 사이트에서 나가요';LOB.q=null;LOB.turn=0;tick=0;}
-const LAY=[[()=>on,toStart],[()=>photo,()=>setPhoto(false)],[()=>!$('setPanel').hidden,closeSet],[()=>!$('mapPanel').hidden,closeMap],[()=>!$('actMenu').hidden,hideActs],[()=>!$('shotPanel').hidden,closeShot],[()=>Studio.on,()=>Studio.close()]];
+const LAY=[[()=>on,toStart],[()=>photo,()=>setPhoto(false)],[()=>!$('setPanel').hidden,closeSet],[()=>!$('mapPanel').hidden,closeMap],[()=>Bus.on,()=>Bus.quit()],[()=>!$('busPanel').hidden,()=>Bus.closePanel()],[()=>!$('actMenu').hidden,hideActs],[()=>!$('shotPanel').hidden,closeShot],[()=>Studio.on,()=>Studio.close()]];
 let hD=0,hWait=false;const hDepth=()=>LAY.reduce((n,l)=>n+(l[0]()?1:0),0);
 function hSync(){if(hWait)return;const d=hDepth();try{if(d>hD){for(let i=hD+1;i<=d;i++)history.pushState({hs:i},'');hD=d;}
     else if(d<hD){const n=hD-d;hD=d;hWait=true;history.go(-n);setTimeout(()=>{if(hWait){hWait=false;hSync();}},700);}}catch(e){hWait=false;}}
 addEventListener('popstate',e=>{const n=e.state&&e.state.hs||0;hWait=false;hD=n;      /* n: 지금 서 있는 칸의 번호(처음 화면이 0) */
   for(let g=0;g<8&&hDepth()>n;g++)for(let i=LAY.length-1;i>=0;i--)if(LAY[i][0]()){LAY[i][1]();break;}hSync();});
 try{if(history.state&&history.state.hs)history.replaceState(null,'');}catch(e){}      /* 새로 고침 뒤에 남은 예전 칸은 처음 화면으로 본다 */
-{const mo=new MutationObserver(hSync);for(const id of['start','setPanel','mapPanel','actMenu','shotPanel','charPanel'])mo.observe($(id),{attributes:true,attributeFilter:['hidden']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});}
+{const mo=new MutationObserver(hSync);for(const id of['start','setPanel','mapPanel','actMenu','shotPanel','charPanel','busPanel'])mo.observe($(id),{attributes:true,attributeFilter:['hidden']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});}
 let last=0;
 /* 39판(검사용): 화면을 그리지 않고 게임 시간을 n걸음(걸음마다 dt초) 흘린다. 앞으로 가기를 누른 채이며 sp를 주면 그 빠르기로 간다.
    실제 프레임과 같은 순서(움직임 → 신호 → 안내 띠 → 차 → 사람)를 그대로 부른다. 탐방 경로를 순간이동 없이 걸어 보는 검사가 쓴다 */
 let simT=0;function sim(n,dt,sp){const s0=speed;if(sp)speed=sp;keys.KeyW=true;simT=Math.max(simT,performance.now());for(let i=0;i<n;i++){simT+=dt*1000;step(dt);if(window.Traffic)Traffic.tick(dt);sigHud();Cars.update(dt,P);Life.update(dt,P,simT);}keys.KeyW=false;speed=s0;}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden||!$('setPanel').hidden&&0)return;if(Studio.on){Studio.frame(dt);return;}const A=on?P:LOB;
   if(!on)lobby(t,dt);
-  else{step(dt);if(raw<.5)tune(raw);}
+  else{if(Bus.update(dt))ride(dt);else step(dt);Bus.button(dt);if(raw<.5)tune(raw);}
   {const sky2=view===2;cam.getWorldDirection(sF);const fl=Math.hypot(sF.x,sF.z)||1;sunAt(A.x,A.y,A.z,sky2?Math.min(420,110+sky.h*.9):125,sky2?0:sF.x/fl,sky2?0:sF.z/fl);}if((tick&15)===0)hero.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   shadow.visible=view!==1;
   if(scene.userData.waterU)scene.userData.waterU.value=t/1000;if(beacon.visible){if(performance.now()>beaconT)beacon.visible=false;else beacon.scale.y=.85+.15*Math.sin(t*.006);}
-  if(window.Traffic)Traffic.tick(dt);if(on)sigHud();
-  Cars.update(dt,A);Life.update(dt,A,t);Decor.update(A);
+  if(window.Traffic)Traffic.tick(dt);if(on&&!Bus.on)sigHud();
+  if(Bus.on){PB.x=P.x;PB.z=P.z;}Cars.update(dt,Bus.on?PB:A);Life.update(dt,A,t);Decor.update(A);
   Gfx.render();}
 /* 동네를 짓는 몇 초 동안 보일 첫 화면(캐릭터 그림과 무대)을 먼저 그려 둔다 */
 try{Studio.first((id,hi)=>{pick(id,hi);LOB.turn=0;});}catch(e){console.error(e);}
 /* 첫 화면이 눈에 보인 다음에 짓기 시작한다(다 읽었다는 신호가 늦으면 0.6초만 기다린다) */
-let begun=false;function begin(){if(begun)return;begun=true;try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={hudId:()=>hudC&&hudC.id,crossStart,sim,P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}{const q=curb(free(LOB.x,LOB.z));LOB.x=q[0];LOB.z=q[1];LOB.y=W.hillAt(q[0],q[1]);tick=0;}$('btnGo').disabled=$('btnDeco').disabled=false;$('btnGo').textContent='출발하기';if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}}
+let begun=false;function begin(){if(begun)return;begun=true;try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={hudId:()=>hudC&&hudC.id,crossStart,sim,P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}{const q=curb(free(LOB.x,LOB.z));LOB.x=q[0];LOB.z=q[1];LOB.y=W.hillAt(q[0],q[1]);tick=0;}$('btnGo').disabled=$('btnDeco').disabled=false;$('btnGo').textContent='출발하기';if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);
+  Bus.init(scene,W,{P,C,cam,hero,avatar:()=>avatar,toast,drawMap,snap:()=>{tick=0;},
+    /* 버스를 부를 때: 뒤에서 보기로 바꾸고 앉아 있으면 일으킨다. 내릴 때: 내린 자리에 세운다(near 면 가까운 인도를 찾는다) */
+    enter(){view=0;$('btnView').dataset.v=0;hideActs();if(avatar&&avatar.sitting){avatar.act('sit',false);sitBtn.setAttribute('aria-pressed',false);}for(const k in keys)keys[k]=false;jx=jz=0;$('knob').style.transform='';$('sigHud').hidden=true;hudK='';tick=0;},
+    leave(o,near){if(near)go(o.x,o.z);else{P.x=o.x;P.z=o.z;P.y=W.hillAt(o.x,o.z);snap=true;tick=0;}P.face=Math.atan2(-o.hx,-o.hz);C.yaw=P.face;C.pitch=.2;hero.visible=true;hero.scale.setScalar(.82);}});
+  requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}}
 addEventListener('load',()=>setTimeout(begin,60));setTimeout(begin,600);
 })();

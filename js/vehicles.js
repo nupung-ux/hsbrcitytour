@@ -141,5 +141,6 @@ function geos(kind){if(gc2[kind])return gc2[kind];const v=make(kind);return gc2[
 function put(G,kind,x,y,z,yaw,color){const v=make(kind),cs=Math.cos(yaw),sn=Math.sin(yaw);
   for(const[b,paint]of[[v.paint,true],[v.detail,false],[v.brake,false]]){const n=b.p.length/3;for(let i=0;i<n;i+=3){const k=[];for(let j=0;j<3;j++){const q=(i+j)*3,lx=b.p[q],ly=b.p[q+1],lz=b.p[q+2],nx=b.n[q],nz=b.n[q+2],c=paint?[b.c[q]*color[0],b.c[q+1]*color[1],b.c[q+2]*color[2]]:[b.c[q]*255,b.c[q+1]*255,b.c[q+2]*255];
         k.push(G.v(x+lx*cs+lz*sn,y+ly,z-lx*sn+lz*cs,nx*cs+nz*sn,b.n[q+1],-nx*sn+nz*cs,0,0,c));}G.i.push(k[0],k[1],k[2]);}}}
-return{make,geos,put,kinds:['sedan','sedan2','suv','van','truck','ev','police']};
+/* 41판: 버스 모형(js/bus.js)이 같은 틀(B)과 색을 쓴다 */
+return{make,geos,put,B,toGeo,hex:H,PAL:{TIRE,DARK,TRIM,CHROME,LAMP,AMBER,PLATE,RED,G0,G1},kinds:['sedan','sedan2','suv','van','truck','ev','police']};
 })();

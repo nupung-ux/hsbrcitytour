@@ -843,7 +843,7 @@ function build(scene,ani,onStep){
   {const ty=C('#e0b62e'),td=C('#c79d1f');for(const c of D.cross){const x=c[0]/10,z=c[1]/10,a=c[2]*Math.PI/180,w=c[3]/10,ux=Math.cos(a),uz=Math.sin(a),dp=Math.min((c[5]||40)/20,2.4)-.25;if(dp<.6||Math.hypot(x,z)>D.r+20)continue;
       for(const sg of[-1,1]){const o=sg*(w/2+.62),px=x-uz*o,pz=z+ux*o;if(rawRoad(px,pz)||inBuilding(px,pz,0)||inWater(px,pz))continue;ribbon('mark',[px-ux*dp,pz-uz*dp,px+ux*dp,pz+uz*dp],.62,ty,1,false);ribbon('mark',[px-ux*dp,pz-uz*dp,px+ux*dp,pz+uz*dp],.08,td,1,false);}}}
   /* 40.1판: 사진으로 모양을 만든 정류장(D.stops 의 9번째 값 2·3) 앞 인도 끝의 노란 점자 띠(길이 22m 는 어림) */
-  {const ty=C('#e0b62e'),td=C('#c79d1f');for(const s of D.stops||[]){if((s[8]||0)<2)continue;const E=stopEdge(s);if(!E)continue;const P=(a,d)=>[E.x+E.ux*a-E.nx*d,E.z+E.uz*a-E.nz*d];for(const[a,b]of[[-11,11]]){ribbon('mark',[...P(a,.78),...P(b,.78)],.6,ty,1,false);ribbon('mark',[...P(a,.78),...P(b,.78)],.07,td,1,false);}}}
+  {const ty=C('#e0b62e'),td=C('#c79d1f');for(const s of D.stops||[]){if((s[8]||0)<2)continue;const E=stopEdge(s);if(!E)continue;const P=(a,d)=>[E.x+E.ux*a-E.nx*d,E.z+E.uz*a-E.nz*d];for(const[a,b]of[s[8]===4?[-6,7]:[-11,11]]){ribbon('mark',[...P(a,.78),...P(b,.78)],.6,ty,1,false);ribbon('mark',[...P(a,.78),...P(b,.78)],.07,td,1,false);}}}
   {const cx2=C('#eab93a');for(const c of D.cross){const x=c[0]/10,z=c[1]/10,a=c[2]*Math.PI/180,w=c[3]/10,ux=Math.cos(a),uz=Math.sin(a),dp=(c[5]||40)/20,col=c[4]&2?cx2:cw;for(let o=-w/2+.45;o<w/2-.25;o+=1){const px=x-uz*o,pz=z+ux*o;ribbon('mark',[px-ux*dp,pz-uz*dp,px+ux*dp,pz+uz*dp],.5,col,1,false);}
       /* 37판: 마주 보는 토막과의 사이(가운데 띠)에도 찻길 바닥과 줄무늬를 이어 그린다 */
       if(c[9]>D.cross.indexOf(c)){const b=D.cross[c[9]],bx=b[0]/10,bz=b[1]/10,bw=b[3]/10,dx=bx-x,dz=bz-z,sg=(-dx*uz+dz*ux)>0?1:-1,ac=Math.abs(-dx*uz+dz*ux),e0=w/2-.3,e1=ac-bw/2+.3,dq=Math.max(dp,(b[5]||40)/20);
@@ -1667,7 +1667,7 @@ function aptGates(scene,plain){roofSigns(scene);if(!AGATES.length)return;const g
     if(q.kind==='custom'){const R=q.roof,yb=gy+R.height_m,rt=R.thick_m||.6,rd=R.depth_m,rl=R.b1-R.b0,rc=C(R.color||'#e9e7e2'),rm=(R.b0+R.b1)/2;
       for(const o of G.parts){const[x,z]=P(0,o.b),y=Math.min(hillAt(x,z),gy)-.2,col=C(o.color||'#dedcd6'),top=o.h?gy+o.h:yb;
         if(o.k==='soffit'){g.box(x,yb-.16,z,o.w,.16,o.d,col,yaw);}      /* 39.4판: 지붕 아랫면에 붙는 얇은 판(파크아너스 문주 안쪽의 흰 테두리). 지나갈 수 있다 */
-        else if(o.k==='slat'){g.box(x,y,z,o.w,top-y,o.d,C('#33211c'),yaw);for(const f of[-1,1])for(let u=-o.d/2+.12;u<o.d/2;u+=.3){const[sx,sz]=P(f*(o.w/2+.05),o.b+u);g.box(sx,gy,sz,.1,top-gy,.14,col,yaw);}}
+        else if(o.k==='slat'){g.box(x,y,z,o.w,top-y,o.d,C('#4a322b'),yaw);for(const f of[-1,1])for(let u=-o.w/2+.12;u<o.w/2;u+=.3){const[sx,sz]=P(u,o.b+f*(o.d/2+.05));g.box(sx,gy,sz,.14,top-gy,.1,col,yaw);}/* 41판: 끝면에도 살을 댄다(전에는 새까만 판으로 보였다) */for(const f of[-1,1])for(let u=-o.d/2+.12;u<o.d/2;u+=.3){const[sx,sz]=P(f*(o.w/2+.05),o.b+u);g.box(sx,gy,sz,.1,top-gy,.14,col,yaw);}}
         else if(o.k==='lodge'){g.box(x,y,z,o.w,top-y,o.d,col,yaw);g.box(x,top,z,o.w+.3,.16,o.d+.3,C('#c9c7c1'),yaw);const[wx,wz]=P((o.face||1)*(o.w/2+.03),o.b);g.box(wx,gy+.45,wz,.05,top-gy-1.05,o.d*.82,GLS,yaw);}
         else if(o.k==='planter'){g.box(x,y,z,o.w,top-y,o.d,col,yaw);g.box(x,top,z,o.w-.3,.22,o.d-.3,C('#4f7a3e'),yaw);}
         else g.box(x,y,z,o.w,top-y,o.d,col,yaw);}
@@ -2133,6 +2133,7 @@ const rails=[],railG=new Map();
 for(const[fo,fl] of[[0,D.fences||[]],[1,D.fences2||[]],[2,D.fences3||[]]])for(const f of fl){const p=dec(f);for(let i=0;i+3<p.length;i+=2){const a=p[i],b=p[i+1],l=Math.hypot(p[i+2]-a,p[i+3]-b);if(l<.3)continue;const ux=(p[i+2]-a)/l,uz=(p[i+3]-b)/l,n=Math.max(1,Math.round(l/2));
   for(let k=0;k<n;k++){const x0=a+ux*l*k/n,z0=b+uz*l*k/n,x1=a+ux*l*(k+1)/n,z1=b+uz*l*(k+1)/n;if(crossing((x0+x1)/2,(z0+z1)/2)||crossing(x0,z0)||crossing(x1,z1))continue;
     if(Math.hypot((x0+x1)/2-gate.x,(z0+z1)/2-gate.z)<6.2)continue;/* 교문 앞(차가 드나드는 곳)은 틔운다 */
+    if((D.railOpen||[]).some(q=>Math.hypot((x0+x1)/2-q[0],(z0+z1)/2-q[1])<q[2]))continue;      /* 41판: 스쿨버스를 타고 내리는 출입구 앞(data/overrides/roads.json 의 rail_openings) */
     rails.push([x0,z0,x1,z1,i/2+k,fo]);for(const key of new Set([rkey(x0-.5,z0-.5),rkey(x0+.5,z0+.5),rkey(x1-.5,z1-.5),rkey(x1+.5,z1+.5),rkey(x0-.5,z0+.5),rkey(x0+.5,z0-.5)]))(railG.get(key)||railG.set(key,[]).get(key)).push(rails[rails.length-1]);}}}
 atRail=(x,z)=>{const k=rkey(x,z),l=railG.get(k),m=wallG.get(k);if(l)for(const q of l)if(segD(x,z,q[0],q[1],q[2],q[3])[0]<.26)return true;if(m)for(const q of m)if(segD(x,z,q[0],q[1],q[2],q[3])[0]<.5)return true;return false;};
 /* 40.1판: 정류장에서 가장 가까운 찻길 가장자리. x,z 가장자리의 점, (nx,nz) 찻길 쪽, (ux,uz) 찻길을 보고 섰을 때 왼쪽 → 오른쪽 */

@@ -4,12 +4,16 @@
 
 ## 파일
 - `index.html`, `style.css`: 화면 글자와 모양
-- `js/main.js`: 걷기, 카메라, 지도 / `js/world.js`: 건물, 길, 나무 만들기 / `js/avatars.js`: 캐릭터 모형 / `js/studio.js`: 캐릭터 고르기와 꾸미기(40.2판) / `js/trees.js`: 나무(학교 탐방과 같은 모형)
+- `js/main.js`: 걷기, 카메라, 지도 / `js/world.js`: 건물, 길, 나무 만들기 / `js/avatars.js`: 캐릭터 모형 / `js/studio.js`: 캐릭터 고르기와 꾸미기(40.2판) / `js/bus.js`: 스쿨버스 타기(41판) / `js/trees.js`: 나무(학교 탐방과 같은 모형)
 - `data/dem.js`: 땅 높이(Mapzen/AWS Terrain Tiles 자료를 80m 격자로 줄인 것, `tools/build_dem.py`)
 - `js/cars.js`: 찻길을 오가는 차 / `js/vehicles.js`: 자동차 모형(38판)
 - `js/life.js`: 풀 포기와 꽃, 길을 걷는 사람들의 길 고르기·신호·비켜 가기 / `js/walkers.js`: 걷는 사람의 몸과 걸음(40판)
 - `js/styles.js`: 단지 꾸미기 표(단지별 벽 색, 포인트 색)
 - `data/town-data.js`: 지도 데이터 / `tools/build_data.py`: 지도 데이터를 새로 만들 때 쓰는 도구
+
+## 스쿨버스 타기(41판)
+
+동탄파크릭스 정류장에서 스쿨버스를 타고 학교까지 간다. 노선을 더하는 방법과 확인·추정 구분은 `docs/v41-bus.md` 에 있다. 출발 시각과 연락처는 넣지 않는다.
 
 ## 캐릭터 꾸미기(40.2판)
 - 처음 화면의 `꾸미기`, 또는 탐험 중 설정의 `캐릭터 바꾸기와 꾸미기`에서 얼굴, 머리, 옷, 가방, 신발, 장식을 골라요.
