@@ -9,10 +9,13 @@ const FONT='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 /* 건물 앞면을 기준으로 한 자리틀: a는 앞면을 따라(밖에서 볼 때 왼쪽에서 오른쪽), d는 안쪽 깊이, y는 높이 */
 function frame(b,G,A,ox,oz,ux,uz,ns){const T=A.T,C=A.C,cx=(b.b[0]+b.b[2])/2,cz=(b.b[1]+b.b[3])/2,g=n=>G(n,cx,cz),P=g('plain'),vx=uz,vz=-ux,yaw=-Math.atan2(uz,ux),base=P.base||0;
   const W=(a,d)=>[ox+a*ux+d*vx,oz+a*uz+d*vz];
+  const tops=[];/* 지금까지 놓은 상자의 윗면 [a0,a1,d0,d1,높이] */
   const F={P,g,W,C,base,yaw,
     box(a0,a1,d0,d1,y0,y1,col,n){const c=W((a0+a1)/2,(d0+d1)/2);const w=Math.abs(a1-a0),d=Math.abs(d1-d0),Q=n?g(n):P;Q.box(c[0],y0,c[1],w,y1-y0,d,col,yaw);
-      /* 40.2판: 머리 위에 떠 있는 상자(처마, 천장, 내민 2층)는 밑면도 그린다. 상자에는 밑면이 없어서 올려다보면 하늘이나 뒤쪽 건물이 비쳐 지붕이 떠 보였다 */
-      if(y0>=1.9&&Math.min(w,d)>=.3&&w*d>=.6)quad4(Q,[[a0,d0],[a1,d0],[a1,d1],[a0,d1]].map(q=>{const t=W(q[0],q[1]);return[t[0],y0,t[1]];}),[0,-1,0],col);},
+      /* 40.2판: 머리 위에 떠 있는 상자(처마, 천장, 내민 2층)는 밑면도 그린다. 상자에는 밑면이 없어서 올려다보면 하늘이나 뒤쪽 건물이 비쳐 지붕이 떠 보였다.
+         다른 상자 위에 그대로 얹힌 것(지붕 덮개, 지붕 위 기계)은 밑이 보이지 않으므로 뺀다 */
+      const A0=Math.min(a0,a1),A1=Math.max(a0,a1),D0=Math.min(d0,d1),D1=Math.max(d0,d1),on=tops.some(t=>Math.abs(t[4]-y0)<.02&&t[0]<=A0+.01&&t[1]>=A1-.01&&t[2]<=D0+.01&&t[3]>=D1-.01);tops.push([A0,A1,D0,D1,y1]);
+      if(!on&&y0>=1.9&&Math.min(w,d)>=.3&&w*d>=.6)quad4(Q,[[a0,d0],[a1,d0],[a1,d1],[a0,d1]].map(q=>{const t=W(q[0],q[1]);return[t[0],y0,t[1]];}),[0,-1,0],col);},
     /* 한 면의 네모: S 앞, N 뒤, W 왼쪽, E 오른쪽. p0~p1은 그 면을 따라가는 범위, k는 면의 자리 */
     quad(n,side,p0,p1,k,y0,y1,col,u1=1,v1=1){let s,e;if(side==='S'){s=W(p0,k);e=W(p1,k);}else if(side==='N'){s=W(p1,k);e=W(p0,k);}else if(side==='E'){s=W(k,p0);e=W(k,p1);}else{s=W(k,p1);e=W(k,p0);}
       const l=Math.hypot(e[0]-s[0],e[1]-s[1])||1;g(n).wall(s[0],s[1],e[0],e[1],y0,y1,-(e[1]-s[1])/l,(e[0]-s[0])/l,0,u1,0,v1,col);},

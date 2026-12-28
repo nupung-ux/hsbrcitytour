@@ -7,6 +7,7 @@
 | three.js r159 | three.js authors | MIT | `js/three.min.js` |
 | 바닥 사진 재질: grass_ground, forest_leaves_02, asphalt_02, concrete_pavers, playground_sand, red_brick_pavers | Poly Haven (polyhaven.com) | CC0(조건 없이 사용 가능) | 풀밭, 숲 바닥, 찻길, 인도, 운동장 |
 | 나무껍질 사진: japanese_zelkova_bark, pine_bark | Poly Haven | CC0 | 나무 줄기 |
+| 화면 글씨체: Pretendard 1.3.9 (Kil Hyung-jin) | github.com/orioncactus/pretendard | SIL Open Font License 1.1. 쓰는 글자만 추리고 이름을 Town Sans 로 바꿈(허락 글 `assets/font/OFL.txt`) | `assets/font/town-sans.woff2` |
 | 잎 사진: island_tree_02(낱장 잎), fir_tree_01(침엽 가지), grass_medium_01(풀 포기) 모형에 딸린 그림 | Poly Haven | CC0 | 나뭇잎 묶음, 침엽수, 풀 포기 |
 
 - 원본 그림은 `assets/src/`에 있고, `tools/build_assets.py`가 작게 줄이고 잎 묶음 그림을 만들어 `js/assets.js` 한 파일에 담는다.
