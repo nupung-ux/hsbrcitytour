@@ -231,9 +231,10 @@ function step(dt){
     /* 39판(이어서): 데크 위에서 데크 위로(계단 디딤판)는 0.75m까지, 땅과 데크 사이는 0.4m까지만 딛는다. 전에는 둘 다 0.7m여서 비탈이 데크 옆에 바짝 올라온 곳에서 옆으로 0.65m를 한 번에 올라섰다 */
     /* 39.1판: 높은 데크(달팽이 언덕의 데크 다리)는 밑으로 지나갈 수 있다. 내 높이(P.y)를 함께 물어 위·밑을 가린다. 밑에서는 머리가 닿는 곳(2.1m 미만)으로 못 간다 */
     const dk0=W.deckAt&&W.deckAt(P.x,P.z,P.y)!==undefined,dkB=W.deckAt?(x,z)=>{const a=W.deckAt(x,z,P.y)!==undefined;if(!a&&W.deckClear){const c=W.deckClear(x,z);if(c!==undefined&&c<2.1)return true;}return(a||dk0)&&Math.abs(W.groundAt(x,z,P.y)-W.groundAt(P.x,P.z,P.y))>(a&&dk0?.75:.4);}:()=>false;
-    const B0=(x,z)=>W.blocked(x,z)||(!in0&&W.onRoad(x,z))||red(x,z)||dkB(x,z);
+    const sol0=W.solidAt&&W.solidAt(P.x,P.z,P.y),sol=W.solidAt&&!sol0?(x,z)=>W.solidAt(x,z,P.y):()=>false;      /* 40.1판: 놀이터의 단단한 물건 */
+    const B0=(x,z)=>sol(x,z)||W.blocked(x,z)||(!in0&&W.onRoad(x,z))||red(x,z)||dkB(x,z);
     const B=W.spanAt&&W.SPANS.length?(x,z)=>{const sp=W.spanAt(x,z);
-      if(sp!==undefined){if(P.y<sp-1.2)return sp-W.groundAt(x,z)<W.SPC.clear||W.pierAt(x,z)||W.wetLow(x,z)||W.blocked(x,z);      /* 다리 밑으로 */
+      if(sp!==undefined){if(P.y<sp-1.2)return sp-W.groundAt(x,z)<W.SPC.clear||W.pierAt(x,z)||W.wetLow(x,z)||W.blocked(x,z)||sol(x,z)||dkB(x,z);      /* 다리 밑으로(40.1판: 다리 밑의 한 단 높은 마당 옆면으로는 못 올라선다) */
         if(sp0===undefined&&Math.abs(P.y-sp)>.6)return true;}                                                              /* 옆 비탈에서 다리 위로는 못 올라선다 */
       else if(sp0!==undefined&&!low0&&W.hillAt(x,z)<P.y-1)return true;                                                       /* 다리 위에서 가장자리 밖으로는 못 나간다 */
       if(!low0&&P.y>W.preAt(x,z)-2&&W.spanRail(x,z))return true;                                                              /* 난간 */

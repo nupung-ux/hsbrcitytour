@@ -51,6 +51,62 @@ function shelterGeo(){const b=new B(),f=C('#22262a'),r=C('#1c1f22'),gl=C('#b9d0d
   /* 39.1판(선생님이 보여 주신 로드뷰 화면, 2026년 3월): 지붕 앞머리의 붉은 띠, 승차대 옆의 붉은 네모 표지 기둥. 표지의 글자·그림은 넣지 않는다 */
   {const rd=C('#c8322b');b.box(4.5,.075,.025,0,2.645,.722,rd);b.pole(.045,.045,2.75,2.75,0,.55,C('#8d9298'),6);b.box(.6,.6,.07,2.75,2.5,.55,rd);b.box(.44,.2,.08,2.75,2.58,.55,wh);b.box(.44,.12,.08,2.75,2.36,.55,wh);}
   b.box(.08,2.9,.08,2.7,1.45,.55,f);b.box(.08,.62,.62,2.7,2.55,.55,bl);b.box(.09,.3,.4,2.7,2.55,.55,wh);return b.geo();}
+/* ---------- 40.1판: 사진을 보고 만든 창의고 정류장 두 곳 ----------
+   선생님이 주신 로드뷰 화면 3장(눈으로만 보고 저장소에 넣지 않음)과 말씀("버스 정류장 모습", "반대편 창의고 버스 정류장 장모습"). D.stops 의 9번째 값이 2 면 상가 쪽(booth), 3 이면 공원 쪽(open).
+   앞면이 +z(찻길 쪽). 크기는 사진 속 사람과 문을 보고 어림했다. 광고 그림·상표·캐릭터는 옮기지 않았다 */
+const rrect=(w,h,r,cx=0,cy=0,hole)=>{const s=hole?new T.Path():new T.Shape(),x=cx-w/2,y=cy-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0);s.lineTo(x+w,y+h-r);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2);s.lineTo(x+r,y+h);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI);s.lineTo(x,y+r);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return s;};
+const plate=(sh,d)=>new T.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:4});
+/* 상가 쪽: 짙은 회색 둥근 상자(문 달린 유리 방)와 그 오른쪽의 지붕 승차대. ZB 는 방의 가운데(찻길 쪽으로 조금 당겼다) */
+const ZB=.35;
+function boothGeo(){const b=new B(),f=C('#34383c'),k=C('#23272b'),or=C('#f0802a'),wd=C('#9a7552'),gr=C('#8d949a'),wh=C('#eef1f3'),z0=ZB-1.05,z1=ZB+1.05;
+  {const o=rrect(6,2.78,.34,0,1.39);o.holes.push(rrect(5.72,2.3,.2,0,1.25,true));b.add(plate(o,2.1),0,0,z0,f);}
+  b.box(5.8,.1,2,0,.06,ZB,C('#8b8e90'));
+  for(const s of[-1,1]){const o=rrect(1.86,2.32,.04,s*1.94,1.24);o.holes.push(rrect(1.5,1.62,.24,s*1.94,1.32,true));b.add(plate(o,.06),0,0,z1-.08,k);const q=rrect(1.62,1.74,.3,s*1.94,1.32);q.holes.push(rrect(1.42,1.54,.22,s*1.94,1.32,true));b.add(plate(q,.06),0,0,z1-.02,or);}
+  for(const x of[-1,-.02,.02,1])b.box(.05,2.28,.05,x,1.2,z1-.06,k);b.box(2,.06,.05,0,2.3,z1-.06,k);for(const x of[-.14,.14])b.box(.03,.6,.05,x,1.15,z1+.01,gr);
+  b.box(5.7,.36,.05,0,2.55,z1+.02,k);
+  for(const x of[-2.8,-1.4,0,1.4,2.8])b.box(.05,2.3,.05,x,1.2,z0+.04,k);b.box(5.7,.05,.05,0,.6,z0+.04,k);
+  b.box(4.6,.07,.42,-.2,.48,z0+.42,wd);b.box(4.6,.34,.05,-.2,.86,z0+.2,wd);for(const x of[-2.2,-.2,1.8])b.box(.07,.46,.36,x,.23,z0+.42,k);
+  b.box(.9,.55,.06,2.2,1.75,z0+.1,C('#1b1e21'));b.box(.8,.44,.02,2.2,1.75,z0+.14,C('#79b7d6'));b.box(1,.8,.05,-2.1,1.55,z0+.09,wh);b.box(1,.14,.06,-2.1,1.92,z0+.09,C('#2b66b1'));
+  for(const z of[-.25,.1])b.tube(.05,4.6,-2.3,2.88,ZB+z,gr);b.box(.9,.34,.7,1.9,2.95,ZB-.3,gr);b.box(.5,.2,.4,-1.8,2.88,ZB-.35,gr);
+  /* 오른쪽 지붕 승차대 */
+  const X=5.05;b.box(3.7,.12,1.9,X,2.6,ZB-.05,k);b.box(3.8,.2,.06,X,2.58,ZB+.92,f);b.box(3.8,.2,.06,X,2.58,ZB-1.02,f);for(const x of[-1.72,1.72])for(const z of[-.92,.7])b.box(.09,2.55,.09,X+x,1.28,ZB+z,f);
+  b.box(3.4,.06,.06,X,2.2,ZB-.94,f);b.box(3.4,.06,.06,X,.6,ZB-.94,f);
+  b.box(.14,1.9,1.2,X+1.7,1.25,ZB-.25,k);for(const s of[-1,1]){b.box(.02,1.7,1.02,X+1.7+s*.08,1.27,ZB-.25,C('#e9edf0'));b.box(.03,.6,1.02,X+1.7+s*.08,1.5,ZB-.25,C('#f2c94c'));b.box(.035,.4,.7,X+1.7+s*.08,.85,ZB-.25,C('#7fb7d9'));}
+  b.box(1.1,1.1,.05,X-.9,1.45,ZB-.9,wh);b.box(1.1,.16,.06,X-.9,1.98,ZB-.9,C('#2b66b1'));b.box(1.1,.05,.06,X-.9,1.3,ZB-.9,C('#3f9a5a'));
+  b.box(2.3,.07,.4,X+.1,.46,ZB-.55,wd);for(const x of[-.9,1.1])b.box(.07,.44,.34,X+x,.22,ZB-.55,k);
+  b.box(.62,.2,.12,X-.6,2.36,ZB+.5,C('#16181b'));b.box(.54,.1,.02,X-.6,2.36,ZB+.57,C('#f2a516'));
+  b.pole(.045,.045,2.9,X+2.5,0,ZB+.75,gr,6);b.box(.08,.62,.62,X+2.5,2.6,ZB+.75,C('#2b66b1'));b.box(.09,.3,.4,X+2.5,2.6,ZB+.75,wh);return b.geo();}
+function boothGlass(){const b=new B(),c=C('#ffffff'),z0=ZB-1.05,z1=ZB+1.05;b.box(5.7,2.2,.02,0,1.2,z0+.04,c);for(const s of[-1,1]){b.box(1.44,1.56,.02,s*1.94,1.32,z1-.05,c);b.box(.94,2.2,.02,s*.51,1.2,z1-.06,c);b.box(.02,1.9,1.7,s*2.84,1.25,ZB,c);}b.box(3.4,1.6,.02,5.05,1.4,ZB-.94,c);return b.geo();}
+/* 공원 쪽: 얇고 짙은 납작 지붕, 적갈색 기둥, 유리 뒷벽 두 칸(왼쪽 1/3 은 비어 있다), 나무 긴 의자, 전광판, 지붕 위 표지 */
+function openGeo(){const b=new B(),k=C('#2a2d31'),rb=C('#6d3b2d'),wd=C('#a97b52'),wh=C('#f1f3f3'),rd=C('#c4342d'),bl=C('#2b66b1');
+  b.box(5.1,.11,1.7,0,2.6,.05,k);b.box(5.2,.17,.05,0,2.6,.92,k);b.box(5.2,.17,.05,0,2.6,-.82,k);
+  for(const x of[-2.35,-.75,.85,2.35])b.box(.1,2.56,.1,x,1.28,-.7,rb);for(const x of[-2.35,2.35])b.box(.1,2.56,.1,x,1.28,.7,rb);
+  for(const y of[.45,2.12])b.box(3.1,.06,.06,.8,y,-.7,rb);
+  b.box(1.3,1.05,.05,.05,1.5,-.66,wh);b.box(1.3,.13,.06,.05,1.96,-.66,rd);b.box(1.1,.04,.06,.05,1.6,-.655,bl);b.box(1.1,.04,.06,.05,1.35,-.655,C('#3f9a5a'));
+  b.box(1.25,1.7,.07,1.62,1.25,-.66,C('#3a3e43'));b.box(.8,.5,.04,1.62,1.62,-.61,C('#9fc7db'));
+  for(let i=0;i<4;i++)b.box(2.9,.05,.09,.75,.46,-.42+i*.11,wd);for(let i=0;i<2;i++)b.box(2.9,.09,.04,.75,.68+i*.14,-.5,wd);for(const x of[-.55,.75,2.05])b.box(.06,.46,.42,x,.23,-.26,k);
+  b.box(1.1,.32,.16,1.35,2.34,.35,C('#17191c'));for(const[y,c,w]of[[2.4,'#f2a516',.9],[2.28,'#5fd07a',.7]])b.box(w,.06,.02,1.35,y,.44,C(c));
+  for(const x of[-2.35,2.35]){b.box(.05,.06,.75,x,2.1,.3,rb);b.box(.05,.06,.75,x,.5,.3,rb);}
+  for(const[x,c]of[[-1.7,'#2b66b1'],[-1.15,'#eef1f3'],[-.6,'#2b66b1']]){b.box(.5,.32,.05,x,2.84,.7,C(c));b.box(.34,.1,.06,x,2.84,.7,C(c==='#eef1f3'?'#2b66b1':'#eef1f3'));}b.box(1.8,.05,.05,-1.15,2.68,.7,k);
+  b.pole(.04,.04,2.7,-3,0,.7,C('#8d9298'),6);b.box(.07,.6,.6,-3,2.45,.7,bl);b.box(.08,.28,.4,-3,2.45,.7,wh);return b.geo();}
+function openGlass(){const b=new B(),c=C('#ffffff');b.box(3.1,1.62,.02,.8,1.28,-.71,c);for(const x of[-2.35,2.35])b.box(.02,1.55,.75,x,1.3,.3,c);return b.geo();}
+/* 글자판: 우리 글씨로 쓴 정류장 이름(지도 자료에 있는 이름만) */
+function textMat(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return new T.MeshLambertMaterial({map:t,transparent:true,depthWrite:false});}
+const FONT='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+function photoStops(A,O,mat){const gm=new T.MeshLambertMaterial({color:0x9fd0cc,vertexColors:false,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide});
+  const wall=(it,l)=>{const w=W.LMAPI&&W.LMAPI.wall;if(!w)return;const c=Math.cos(it.yaw),s=Math.sin(it.yaw),P=(x,z)=>[it.x+x*c+z*s,it.z-x*s+z*c];for(let i=0;i+1<l.length;i++){const a=l[i],b=l[i+1];if(!a||!b)continue;const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.5));for(let j=0;j<n;j++){const p=P(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n),q=P(a[0]+(b[0]-a[0])*(j+1)/n,a[1]+(b[1]-a[1])*(j+1)/n);w(p[0],p[1],q[0],q[1]);}}};
+  if(A.length){inst(boothGeo(),mat,A,520,true);inst(boothGlass(),gm,A,260,false);
+    const g=new T.PlaneGeometry(5.6,.34);g.translate(0,2.55,ZB+1.11);inst(g,textMat(1536,94,(c,w,h)=>{c.fillStyle='#f6f7f7';c.textBaseline='middle';c.textAlign='center';c.font='bold 46px '+FONT;c.fillText('창의고',w/2,h*.34);c.font='26px '+FONT;c.fillText('Creativity High School',w/2,h*.8);c.font='bold 30px '+FONT;c.textAlign='left';c.fillText('◀  한신더휴',46,h*.5);c.textAlign='right';c.fillText('서희스타힐스·단독주택  ▶',w-46,h*.5);}),A,150,false);
+    const z0=ZB-1.05,z1=ZB+1.05;for(const it of A)wall(it,[[-1,z1],[-2.95,z1],[-2.95,z0],[2.95,z0],[2.95,z1],[1,z1],null,[3.3,ZB-.94],[6.75,ZB-.94],[6.75,ZB+.3]]);}
+  if(O.length){inst(openGeo(),mat,O,520,true);inst(openGlass(),gm,O,260,false);
+    const g=new T.PlaneGeometry(1.7,.2);g.translate(-.02,2.25,-.655);inst(g,textMat(512,60,(c,w,h)=>{c.fillStyle='#1d2024';c.fillRect(0,0,w,h);c.fillStyle='#f6f7f7';c.textBaseline='middle';c.textAlign='center';c.font='bold 36px '+FONT;c.fillText('◀   창의고   ▶',w/2,h/2);}),O,150,false);
+    for(const it of O)wall(it,[[-.75,-.7],[2.35,-.7],[2.35,.6]]);}
+  /* 상가 쪽 정류장 앞: 찻길 가장자리의 파란 띠("버스 승·하차 구역"). 땅 높이를 따라 2.2m 토막마다 놓는다 */
+  for(const s of D.stops){if(s[8]!==2)continue;const E=W.stopEdge&&W.stopEdge(s);if(!E)continue;const P=[],N=[],U=[],I=[],n=10,L=2.2,cx=E.x,cz=E.z,cy=W.hillAt(cx,cz);for(let i=0;i<n;i++)for(const[a,d,u,v]of[[0,.62,0,0],[1,.62,1,0],[1,.06,1,1],[0,.06,0,1]]){const t=(i+a-n/2)*L,x=E.x+E.ux*t+E.nx*d,z=E.z+E.uz*t+E.nz*d;P.push(x-cx,W.hillAt(x,z)+.03-cy,z-cz);N.push(0,1,0);U.push(1-((i%2)+u)/2,v);      /* 찻길 쪽에서 바로 읽히게 */
+      if(!a&&d===.62){const k=i*4;I.push(k,k+1,k+2,k,k+2,k+3);}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);
+    const m=textMat(1024,130,(c,w,h)=>{c.fillStyle='#3a8bf0';c.fillRect(0,0,w,h);c.fillStyle='#ffffff';c.textBaseline='middle';c.textAlign='center';c.font='bold 80px '+FONT;c.fillText('버스 승·하차 구역',w/2,h/2+4);});m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;m.side=T.DoubleSide;
+    inst(g,m,[{x:cx,y:cy,z:cz}],200,false);}}
 function signGeo(){const b=new B(),f=C('#5c6369'),bl=C('#2b66b1'),wh=C('#eef1f3');b.pole(.055,.055,2.75,0,0,0,f,7);b.box(.08,.62,.62,0,2.6,0,bl);b.box(.09,.3,.4,0,2.6,0,wh);b.box(.07,.75,.42,0,1.55,0,wh);b.box(.075,.14,.42,0,1.88,0,bl);return b.geo();}
 
 /* 38판 보행 신호의 사람 모양 불빛: 빨간불은 서 있는 사람, 초록불은 걷는 사람(둘 다 단순한 그림 기호) */
@@ -88,7 +144,8 @@ function init(sc_,world){scene=sc_;W=world;D=W.D;const H=W.hillAt,mat=new T.Mesh
   for(const kd of['pr','pg']){const[L,K]=figs[kd];if(L.length){const refs=inst(figGeo(kd==='pg'),lmat,L,260,false,true);refs.forEach((r,i)=>{if(r)K[i][0].lens.push({k:K[i][1],ref:r});});}}
   for(const s of signals)if(s)paint(s);
   /* 버스 정류장: 지붕이 있다고 확인된 곳(지도 자료의 shelter=yes, 사진으로 본 곳)은 승강장, 나머지는 표지 기둥 */
-  {const A=[],Bp=[];for(const s of D.stops||[]){const x=s[0]/10,z=s[1]/10,it={x,y:H(x,z),z,yaw:s[2]*Math.PI/180+Math.PI};(s[8]?A:Bp).push(it);}
+  {const A=[],Bp=[],Q2=[],Q3=[];for(const s of D.stops||[]){const x=s[0]/10,z=s[1]/10,it={x,y:H(x,z),z,yaw:s[2]*Math.PI/180+Math.PI};(s[8]===2?Q2:s[8]===3?Q3:s[8]?A:Bp).push(it);}
+    if(Q2.length||Q3.length)photoStops(Q2,Q3,mat);
     if(A.length)inst(shelterGeo(),mat,A,520,true);if(Bp.length)inst(signGeo(),mat,Bp,420,true);}
 }
 /* 신호 불빛: 신호의 논리는 js/traffic.js 가 맡고, 여기서는 가까운 신호등의 불빛만 그 상태에 맞춘다(0.5초마다). 보행 초록의 끝 4초는 깜빡인다 */

@@ -153,7 +153,7 @@ def ground(t):
     if u in('industrial',): return 'indus'
     if u in('commercial','retail'): return 'comm'
     if u=='residential': return 'resi'
-ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','pave','paveD','rubber','rubberD','rubber2','rubberR','rubberG','turf','courtB','rubberY','rubberO','clay','chip','sand','rubberM','play','deck','asph','cream','tan','stepA','stepB','lawn','pitch','water','marsh','isle']
+ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','pave','paveD','rubber','rubberD','rubber2','rubberR','rubberG','turf','turfD','teal','rubberK','sandD','courtB','rubberY','rubberO','clay','chip','sand','rubberM','play','deck','asph','cream','tan','stepA','stepB','lawn','pitch','water','marsh','isle']
 G=defaultdict(list)
 for i,t,p in SH:
     k=None if 'building' in t or t.get('tunnel') in('yes','culvert') or t.get('location')=='underground' else ground(t)
@@ -567,14 +567,33 @@ EXTRA['glines']=GLN;EXTRA['sport']=SPORT;EXTRA['parked']=PARKED
 # 비탈(큰길 옆 인도에서 3.4m 내려가는 둑)에 인조 잔디 바닥을 깔고 통 미끄럼틀·물결 벽 계단·미끄럼틀을 붙였다. 비탈 위 가장자리는 세로 널 울타리.
 # 그 서쪽에 강낭콩 모양 돌 마당(물놀이 마당. 평소에는 물이 없다)과 파란 그늘막, 북쪽 비탈에 구불구불한 모래빛 길과 붉은 굽은 길(유아숲놀이공간).
 # 자리는 화장실 건물과 큰길을 기준으로 하늘 사진에서 옮긴 어림(3~5m 는 틀릴 수 있다). 안내판의 미로놀이공간은 사진이 없어 만들지 않았다
+# 40.1판(선생님 말씀 "경사 놀이 공간도 좀 다시 꾸며줘." + 사진 5장, 눈으로만 봄): 놀이기구를 다시 만들었다(js/playsets.js 88~92). 바닥은 초록 인조 잔디(비탈은 짙은 초록과 밝은 초록 조각),
+# 통 미끄럼틀 끝의 붉은 테 두른 노란 동그라미, 왼쪽 망루 밑의 노란 바닥과 하늘색 고리, 오른쪽 비탈의 노란 띠. 벽의 캐릭터 그림은 옮기지 않았다. 자리와 크기는 어림
 _sx=lambda z_: -1537-(z_-60)*.3      # 비탈 위 가장자리 선(큰길 옆 인도의 서쪽 끝)
-_sf=Polygon([(-1568,61),(_sx(60)+.6,60),(_sx(95)+.6,95),(-1568,94)]).buffer(-3).buffer(3,6)
-G['rubberG']+=polys(_sf)
-_se=(-1540.9-.958*8.6,72-.287*8.6)
-G['clay']+=polys(Point(_se).buffer(3.3,10).difference(Point(_se).buffer(2.3,10)).intersection(_sf));G['rubberY']+=polys(Point(_se).buffer(2.3,10).intersection(_sf))
+_sf=Polygon([(-1570,60),(_sx(59.5)+.6,59.5),(_sx(95.5)+.6,95.5),(-1570,95.5)]).buffer(-3).buffer(3,6)
+_so=(-1542.2,77.5);_sp2=lambda u,v:(_so[0]-.287*u-.958*v,_so[1]+.958*u-.287*v)      # u 비탈 가장자리를 따라(아래에서 보아 오른쪽이 +), v 비탈 아래쪽
+_sq=lambda u0,u1,v0,v1,s_=0: Polygon([_sp2(u0,v0),_sp2(u1,v0),_sp2(u1+s_,v1),_sp2(u0+s_,v1)])
+_sc=[]
+def _sput(k_,p_):
+    p_=p_.intersection(_sf)
+    if _sc: p_=p_.difference(unary_union(_sc))
+    G[k_]+=polys(p_);_sc.append(p_)
+_se=_sp2(7.1,14.2)
+_sput('rubberY',Point(_se).buffer(2.2,12));_sput('rubberR',Point(_se).buffer(3.4,12))
+_sput('rubber',Point(_sp2(-13,16)).buffer(2.6,12).difference(Point(_sp2(-13,16)).buffer(1.9,12)))
+_sput('rubberY',_sq(-16.4,-7.4,9.2,10.6));_sput('rubberY',Polygon([_sp2(-4.4,11.3),_sp2(.1,11.3),_sp2(.1,12.6),_sp2(-4.4,12.6)]));_sput('rubberY',Polygon([_sp2(8.6,9.4),_sp2(12.6,7.6),_sp2(17,9.6),_sp2(17,11.6),_sp2(12.6,9.4),_sp2(8.6,11.2)]))
+for u0_,u1_,v0_,v1_,k_ in ((-13,-8.4,4.9,12,'turfD'),(-8.2,-3.8,6.8,12,'turf'),(-3.6,.1,.6,11.3,'turfD'),(2.8,6.4,.6,9,'turfD'),(8.2,12.2,6.8,12.6,'turfD'),(12.4,17.5,.6,12.4,'turfD'),(-17.5,-8.4,.4,4.9,'turf'),(3,16,.4,4.4,'turf')): _sput(k_,_sq(u0_,u1_,v0_,v1_))
+_sput('turf',_sf)
 _dg=lambda dx_,dz_: round(math.degrees(math.atan2(-dz_,dx_)),1)
-TOYS2+=[[66,-1540.9,72,_dg(-.958,-.287)],[67,round(_sx(80)-.3,1),80,_dg(-.958,-.287)],[62,round(_sx(88)-.3,1),88,_dg(-.958,-.287)],[69,-1559.5,77,100]]
-TOYS2+=[[68,round(_sx(z_)+.5,1),z_,_dg(-.287,.958)] for z_ in (63.5,68.3,73.1,77.9,82.7,87.5,92.3)]
+TOYS2+=[[t_,_so[0],_so[1],_dg(-.287,.958)] for t_ in (88,89,90,91,92)]
+# 40.1판(선생님 말씀 "다리 아래쪽에도 모래놀이장이랑 짚라인 놀이가 있어. 그 옆으론 직육면체의 조형물들이 있고." + 사진 3장·게임 화면 1장, 눈으로만 봄): 동탄순환대로 다리 아래, 신리천 북쪽 물가 길 옆.
+# 본 것: 벽돌 테를 두른 모래밭이 다리 밑에서 바깥(서쪽)까지 이어지고 통나무 틀과 짚라인이 있다. 그 옆 한 단 높은 벽돌 마당에 거울 네모 기둥들, 뒤쪽에 흰·갈색 나무 살 벽, 길 쪽에 난간과 긴 의자. 자리·크기·기둥 수는 어림
+_bo=(-1574,120.8);_bu=(.7035,.7107);_bp=lambda t,w_:(_bo[0]+_bu[0]*t+_bu[1]*w_,_bo[1]+_bu[1]*t-_bu[0]*w_)      # t 물가 길을 따라(다리 쪽이 +), w 물가에서 먼 쪽
+_bq=lambda t0,t1,w0,w1: Polygon([_bp(t0,w0),_bp(t1,w0),_bp(t1,w1),_bp(t0,w1)])
+_sand=_bq(17,50,2.6,8.3).buffer(-1.6).buffer(1.6,8);G['sandD']+=polys(_sand);G['clay']+=polys(_sand.buffer(.45,8).difference(_sand));G['cream']+=polys(_bq(30,50.7,8.9,10.3).difference(_sand.buffer(.45,8)));G['pave']+=polys(_bq(15,50.6,1.6,2.7).difference(_sand.buffer(.45,8)));G['pave']+=polys(_bq(48.2,82,1.6,11.4).difference(_sand.buffer(.45,8)))
+_bd=round(math.degrees(math.atan2(-_bu[1],_bu[0])),1)
+TOYS2+=[[94,*_bp(24.5,5.5),_bd],[95,*_bp(32.5,5),_bd],[95,*_bp(42,6),_bd],[96,*_bp(67,7.1),_bd],[97,*_bp(65,12.1),_bd+180]]
+HANDPOI.append(['park','다리 밑 모래놀이장',round(_bp(36,6)[0],1),round(_bp(36,6)[1],1),7])
 _kc=(-1585,73)
 _kid=_af.rotate(_af.scale(Point(_kc).buffer(1,16),11,21),8).difference(Point(-1570.3,72).buffer(6.5,10))
 G['plaza']+=polys(_kid);G['paveD']+=polys(_kid.buffer(1.3).difference(_kid))+polys(_kid.buffer(-2.2).difference(_kid.buffer(-2.6)))
@@ -1300,7 +1319,7 @@ want=(_mw&(rr<.85))|(_mp&(rr<.4))|(_ma&(rr<.28))|(mask(G['grass'])&(rr<.12))|(ma
 _kc=np.full(X.shape,3,np.uint8);_kc[_ma]=2;_kc[_mp]=1;_kc[_mw]=0
 M3=-(-M//3);_ix=np.minimum(M-1,np.arange(M3)*3+1);_k3=_kc[np.ix_(_ix,_ix)].ravel();_k3=np.concatenate([_k3,np.zeros((-len(_k3))%4,np.uint8)])
 TREEK=base64.b64encode((_k3[0::4]|(_k3[1::4]<<2)|(_k3[2::4]<<4)|(_k3[3::4]<<6)).astype(np.uint8).tobytes()).decode()
-bad=mask([g for g,_ in wgeo],2.6)|mask(bg,3.4)|mask(G['water'],2)|mask(WLP,1)|mask(G['pitch'],2)|mask(G['play'],1)|mask(G['plaza'],1)|mask(G['rubber'],2)|mask(G['rubber2'],2)|mask(G['rubberR'],2)|mask(G['rubberG'],2)|mask(G['turf'],2)|mask(G['courtB'],1)|mask(G['rubberD'],1)|mask(G['clay'],1.5)|mask(G['chip'],1)|mask([FP],5)|mask(G['sand'],1)|mask(G['deck'],1)|mask(TREEYARD)|mask([LineString([(d[0],d[1]),(d[2],d[3])]).buffer(d[4]/2+1) for d in DECKS])|mask(G['parking'],1)|mask(G['farm'])|(X**2+Z**2>RD*RD)
+bad=mask([g for g,_ in wgeo],2.6)|mask(bg,3.4)|mask(G['water'],2)|mask(WLP,1)|mask(G['pitch'],2)|mask(G['play'],1)|mask(G['plaza'],1)|mask(G['rubber'],2)|mask(G['rubber2'],2)|mask(G['rubberR'],2)|mask(G['rubberG'],2)|mask(G['turf'],2)|mask(G['turfD'],2)|mask(G['teal'],1)|mask([_sand],1)|mask(G['courtB'],1)|mask(G['rubberD'],1)|mask(G['clay'],1.5)|mask(G['chip'],1)|mask([FP],5)|mask(G['sand'],1)|mask(G['deck'],1)|mask(TREEYARD)|mask([LineString([(d[0],d[1]),(d[2],d[3])]).buffer(d[4]/2+1) for d in DECKS])|mask(G['parking'],1)|mask(G['farm'])|(X**2+Z**2>RD*RD)
 # 39.3판: 찻길 터널의 통이 놓이는 자리에는 숲 나무를 심지 않는다(data/overrides/terrain.json 의 road_tunnels)
 _TUN=_ov('terrain.json').get('road_tunnels',[])
 bad|=mask([Polygon([(q['face'][0]+q['dir'][0]*s_+q['dir'][1]*v_,q['face'][1]+q['dir'][1]*s_-q['dir'][0]*v_) for s_,v_ in ((-4,-q['half_w_m']-4),(q['shell_len_m']+3,-q['half_w_m']-4),(q['shell_len_m']+3,q['half_w_m']+4),(-4,q['half_w_m']+4))]) for q in _TUN]) if _TUN else False
@@ -1345,7 +1364,7 @@ import shapely.prepared
 _ZT=_zone(8,9,0,6.5);_ZF=_zone(5,7,-2.5,5);_ZL=_zone(4,4,-4,3)
 _ZFg=unary_union([Point(c['x'],c['z']).buffer(math.hypot(c['r']['w']/2+.4,c['dep']/2+1.6)) for c in XWR]+[p.buffer(7) for p in _bs]+[p.buffer(d-2.5) for p,d in _jn]+[p.buffer(5) for p in _dw])
 _MFB=box(*OVZ['median_fence']['box']) if OVZ.get('median_fence') else None
-STT=defaultdict(set);RLAMP=[];FEN=[];FEN2=[];RED=[];MED=[];MFILL=[];_MFL=[];_MD=[];_F2G=[];_F2L=set()
+STT=defaultdict(set);RLAMP=[];FEN=[];FEN2=[];FEN3=[];RED=[];MED=[];MFILL=[];_MFL=[];_MD=[];_F2G=[];_F2L=set()
 # 39.1판(선생님 말씀 '횡단보도 중간에 가로수는 없다', 로드뷰 2026년 6월): 가운데 화단은 횡단보도에서 끊긴다.
 # 전에는 횡단보도 점(한쪽 찻길의 가운데)에서 7m만 끊어서, 두 찻길 사이(점에서 7~10m 떨어진 곳)의 화단과 나무는 그대로 남아 횡단보도 한가운데에 섬처럼 서 있었다.
 # 마주 보는 찻길과의 거리(gap)의 반 + 4m 로 끊어, 줄무늬에서 5m 안에는 화단이 없게 한다
@@ -1692,7 +1711,7 @@ for n,t in NT.items():
         if near:
             L_,r_=near;e_=L_.project(Point(x,z));q=L_.interpolate(e_);dx_,dz_=_dir(L_,e_);sd=1 if (x-q.x)*(-dz_)+(z-q.y)*dx_>0 else -1
             sx,sz_=q.x-dz_*sd*(r_['w']/2-1.6),q.y+dx_*sd*(r_['w']/2-1.6);hd=math.degrees(math.atan2(dz_*sd,dx_*sd))
-        BS.append([round(x*10),round(z*10),round(a),nm_,t.get('ref') or 0,round(sx*10) if sx is not None else 0,round(sz_*10) if sx is not None else 0,round(hd) if hd is not None else 0,1 if (t.get('shelter')=='yes' or nm_ in SHEL) else 0])
+        BS.append([round(x*10),round(z*10),round(a),nm_,t.get('ref') or 0,round(sx*10) if sx is not None else 0,round(sz_*10) if sx is not None else 0,round(hd) if hd is not None else 0,{'booth':2,'open':3}.get(OVI.get('stop_looks',{}).get(str(t.get('ref') or n),OVI.get('stop_looks',{}).get(str(n))),1 if (t.get('shelter')=='yes' or nm_ in SHEL) else 0)])
         BSJ.append(dict(id='bus-'+(t.get('ref') or n),osm_node=n,name=nm_,ref=t.get('ref'),wait=[round(x,1),round(z,1)],stop=[round(sx,1),round(sz_,1)] if sx is not None else None,heading_deg=round(hd) if hd is not None else None,
             road=(near[1]['n'] if near else None),shelter_tag=t.get('shelter'),bench_tag=t.get('bench'),source='OpenStreetMap',confidence='mid',needs_check=True))
 SG=[[round(N[n][0]*10),round(N[n][1]*10)] for n,t in NT.items() if t.get('highway')=='traffic_signals' and math.hypot(*N[n])<=RD]
@@ -1718,7 +1737,7 @@ if MOUNDS:
         U_=unary_union(up).buffer(0);G[k_]=[q for p in G[k_] for q in (polys(p.buffer(0).difference(U_)) if p.intersects(_mz) else [p])]
 EXTRA['portals']=[[*q['face'],*q['dir'],q['half_w_m'],q['height_m'],q['shell_len_m'],q['wall_at_m'],q['road_offset_m'],q['floor']] for q in _TUN]      # 39.3판: 찻길 터널의 들머리(js/world.js 의 roadTunnels)
 EXTRA['tunnels']=[[*q['a'],*q['b'],q['width_m'],q['height_m']] for q in _ov('terrain.json').get('underpasses',[])]      # 39.3판: 길 밑 통로의 겉모습(js/world.js 의 underpasses)
-DECKS=[dict(id=q['id'],line=q['line'],w=q['width_m'],**{k_:q[k_] for k_ in ('level','fall','after') if k_ in q}) for q in _ov('terrain.json').get('decks',[])]
+DECKS=[dict(id=q['id'],line=q['line'],w=q['width_m'],**{k_:q[k_] for k_ in ('level','fall','after') if k_ in q},**({'plaza':q['plaza_m']} if 'plaza_m' in q else {})) for q in _ov('terrain.json').get('decks',[])]
 # 38판(7차): 서로 다른 길 토막의 바깥 난간 끝이 3m 안으로 가까우면 짧은 난간으로 잇는다. 한 길을 구간으로 나눠 토막마다 난간을 따로 만들다 보니
 # 길이 꺾이는 이음매에 생긴 좁은 틈이다. 같은 토막 안의 틈(갈래 길·계단 자리)은 일부러 틔운 것이라 잇지 않는다
 _ends=[(rid,e,g.coords[0 if e==0 else -1]) for rid,g in _F2G for e in (0,1)];_nl=0
@@ -1734,11 +1753,11 @@ FAKESHOPS=[q['name'] for q in _ov('shop-signs.json').get('names',[])] if _ov('sh
 print('상가 층수 어림',_NCF[0],'동, 가게 이름',len(FAKESHOPS))
 APTGATES=[{k:v for k,v in q.items() if k not in ('source','observed','estimated','confidence','needs_check','note','not_seen')} for q in _ov('apartments.json').get('gates',[])]      # 39.1판: kind(문 모양), span_m(지붕 판 길이), lodge(붙은 1층 건물), text2
 APTSHOPS=[r for q in _ov('apartments.json').get('shop_rows',[]) for r in q.get('rows',[])]
-for _q in _ov('roads.json').get('free_rails',[]): FEN2.append(enc([(float(a_),float(b_)) for a_,b_ in _q['line']]))      # 39.3판: 길을 따라가지 않는 난간(인라인 연습장 둘레)
+for _q in _ov('roads.json').get('free_rails',[]): (FEN3 if _q.get('look')=='white' else FEN2).append(enc([(float(a_),float(b_)) for a_,b_ in _q['line']]))      # 39.3판: 길을 따라가지 않는 난간(인라인 연습장 둘레)
 for _q in _MIF: FEN2.append(enc([tuple(p_) for p_ in _q]))      # 40판: 목동 공영주차장 둘레의 낮은 울타리
 D=dict(smounds=SMOUNDS,aptGates=APTGATES,aptShops=APTSHOPS,valley=VALLEY,spanCfg=SPANCFG,mounds=MOUNDS,fakeShops=FAKESHOPS,aptOv=APT_OV,bridges=BRIDGES,grade=GRADE,low=LOW,decks=DECKS,r=R,rd=RD,complex=CN,extra=EXTRA,wl=WL,benches=BEN,lamps=LAMP,ground=[[ORDER.index(k),[encpoly(p) for p in G[k]]] for k in ORDER],groundKeys=ORDER,roads=RO,names=names,marks=marks,cross=XW,types=TY,blds=BO,hills=HL,
  treeCell=CELL,treeN=M,trees=base64.b64encode(np.packbits(tm).tobytes()).decode(),street=STREET,treeK=TREEK,treeKN=M3,treeTypes=[dict(OVT['types'][k],key=k) for k in TTN] if OVT.get('types') else [],poi=PO,stops=BS,signals=SG,school=encpoly(sch),
- rlamps=RLAMP,bumps=BUMPS,fences=FEN,fences2=FEN2,red=RED,medians=MED,sigV=SGV,sigP=SGP,crossCand=[[round(c['x']*10),round(c['z']*10),{'motorway':0,'big':1,'mid':2,'small':3}[c['road_kind']]] for c in XCAND],crossFree=[[o['at'][0],o['at'][1],o.get('radius_m',3)] for o in OVX.get('allow_unmarked',[])],landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
+ rlamps=RLAMP,bumps=BUMPS,fences=FEN,fences2=FEN2,fences3=FEN3,red=RED,medians=MED,sigV=SGV,sigP=SGP,crossCand=[[round(c['x']*10),round(c['z']*10),{'motorway':0,'big':1,'mid':2,'small':3}[c['road_kind']]] for c in XCAND],crossFree=[[o['at'][0],o['at'][1],o.get('radius_m',3)] for o in OVX.get('allow_unmarked',[])],landmarks=[dict(key=o['key'],name=o['name'],floors=o.get('floors'),id=o['id']) for o in OVL.get('items',[])])
 json.dump(dict(note='정류장 자리 자료. tools/build_data.py가 OpenStreetMap에서 만든다. wait는 기다리는 자리, stop은 버스가 서는 차로 위의 점, heading_deg는 버스가 가는 방향(동쪽 0, 남쪽 90). 모양(지붕, 의자)은 거리뷰로 확인하지 못했다.',stops=sorted(BSJ,key=lambda b:b['id'])),open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','bus-stops.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
 KEY=[['화성바른초등학교 교문',None,None]]
 for k,n,x,z,h in sorted(PO,key=lambda p:math.hypot(p[2],p[3])):
@@ -1753,7 +1772,7 @@ D['brLook']=[{k:v for k,v in q.items() if k not in ('source','observed','estimat
 D['brGap']=[dict(id=q['id'],near=q['near'],radius_m=q['radius_m']) for q in _ov('roads.json').get('bridge_gaps',[])]      # 39.4판: 땅과 같은 높이인 구간에서 산책길이 가로지르는 자리를 틈으로 남길 긴 다리
 D['medFill']=MFILL
 D['fly']=FLY
-D['pave']=[[q.get('color','brick'),[round(v*10) for p in q['poly'] for v in p]]+([1] if q.get('cut_paths') else []) for q in _ov('roads.json').get('paved_patches',[])]      # 39.1판: 인도 사이에 남은 풀 조각을 메우는 포장 조각(볼록한 여러모꼴)
+D['pave']=[[q.get('color','brick'),[round(v*10) for p in q['poly'] for v in p]]+([2 if q['cut_paths']=='all' else 1] if q.get('cut_paths') else []) for q in _ov('roads.json').get('paved_patches',[])];D['rcor']=[[*q['at'],*q['a'],*q['b'],q['r_m']] for q in _ov('roads.json').get('round_corners',[])]      # 39.1판: 인도 사이에 남은 풀 조각을 메우는 포장 조각(볼록한 여러모꼴)
 D['fence']=enc(list(yard.exterior.coords));D['gate']=[round(q.x,1),round(q.y,1)];D['sideGate']=SIDEGATE;D['schProps']=SCHPROPS;D['pathDark']=[q['box'] for q in _ov('roads.json').get('path_looks',[]) if q.get('color')=='dark']
 print('담장',[(round(a),round(b)) for a,b in yard.exterior.coords],'문',D['gate'],'담장과 건물 사이',[round(yard.exterior.distance(b['p']),1) for b in B if b['k']=='mine'])
 # 35판: 따로 정한 건물 터(data/overrides/building-sites.json)
