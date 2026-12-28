@@ -28,16 +28,18 @@ const shTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;c
 const shadow=new T.Mesh(new T.CircleGeometry(.5,20).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shTex,blending:T.MultiplyBlending,fog:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,toneMapped:false}));shadow.position.y=.03;shadow.renderOrder=-30;hero.add(shadow);
 let avatar=null,heroH=1.2,photo=false,showLabels=true;
 /* 캐릭터가 화면 높이의 22%쯤 되도록 기본 거리를 정한다(직접 당기거나 민 뒤에는 그대로 둔다) */
-function fitCam(){const f=Math.tan(cam.fov*Math.PI/360);C.base=Math.max(2.6,Math.min(12,heroH/(2*f*.225)));if(!C.user)C.dist=C.base;}
-function pick(id){if(avatar)avatar.dispose();avatar=SchoolAvatars.createSchoolAvatar(T,id);avatar.root.rotation.y=Math.PI;avatar.root.updateMatrixWorld(true);{const bb=new T.Box3().setFromObject(avatar.root);heroH=Math.max(.6,(bb.max.y-bb.min.y)*.82);hero.userData.foot=bb.min.y*.82;fitCam();}hero.add(avatar.root);for(const b of $('chars').children)b.setAttribute('aria-pressed',b.dataset.id===id);const sb=document.querySelector('#actMenu [data-a=sit]');if(sb)sb.setAttribute('aria-pressed',false);}
-for(const id in SchoolAvatars.avatarNames){const b=document.createElement('button');b.type='button';b.dataset.id=id;b.textContent=SchoolAvatars.avatarNames[id];b.onclick=()=>pick(id);$('chars').append(b);}
-pick('girl');
+const FOV=()=>innerWidth<innerHeight?70:58;
+function fitCam(){const f=Math.tan(FOV()*Math.PI/360);C.base=Math.max(2.6,Math.min(12,heroH/(2*f*.225)));if(!C.user)C.dist=C.base;}
+/* 40.2판: 캐릭터 고르기와 꾸미기는 js/studio.js 가 맡고, 여기서는 고른 모습으로 주인공을 만든다. 예전 모형은 셰이더를 물려줄 때까지 잠깐 두었다가 버린다 */
+function pick(id,hi){const p=avatar;avatar=SchoolAvatars.createSchoolAvatar(T,id,Studio.opts(id));avatar.root.rotation.y=Math.PI;avatar.root.updateMatrixWorld(true);{const bb=new T.Box3().setFromObject(avatar.root);heroH=Math.max(.6,Math.min(1.56,bb.max.y-bb.min.y)*.82);hero.userData.foot=bb.min.y*.82;fitCam();}
+  if(p){hero.remove(p.root);setTimeout(()=>p.dispose(),1500);}hero.add(avatar.root);avatar.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});if(hi)avatar.act('wave');const sb=document.querySelector('#actMenu [data-a=sit]');if(sb)sb.setAttribute('aria-pressed',false);}
+Studio.init(R);pick(Studio.sel);
 
 /* 크기와 화질. 자동일 때는 느리면 한 단계씩 낮추고, 한동안 여유가 있으면 다시 한 단계씩 올린다.
    올리자마자 다시 느려진 단계는 한참 뒤에야 다시 시도해서 화질이 오락가락하지 않게 한다. 직접 고른 화질은 건드리지 않는다 */
 const DPR=window.devicePixelRatio||1,LAD=[[0,.8],[0,1],[1,1],[1,Math.min(DPR,1.3)],[2,Math.min(DPR,1.3)],[2,Math.min(DPR,1.6)]].filter((a,i,l)=>!i||a[0]!==l[i-1][0]||a[1]!==l[i-1][1]);
 let ratio=LAD[LAD.length-1][1],lv=LAD.length-1,qMode='auto';
-function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(ratio);R.setSize(w,h,false);Gfx.size();cam.aspect=w/h;cam.fov=w<h?70:58;cam.updateProjectionMatrix();fitCam();if(!$('mapPanel').hidden)drawBig();}
+function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(ratio);R.setSize(w,h,false);Gfx.size();cam.aspect=w/h;cam.fov=FOV();cam.updateProjectionMatrix();fitCam();if(!$('mapPanel').hidden)drawBig();}
 addEventListener('resize',size);size();
 function setLv(i){lv=i;const[q,rr]=LAD[i];if(Gfx.S.q!==q)Gfx.setQ(q,false);if(ratio!==rr){ratio=rr;size();}quality=q>0?2:1;showQ();}
 function setMode(m,keep){qMode=m==='auto'?'auto':String(Math.max(0,Math.min(2,+m)));if(keep!==false)try{localStorage.setItem('gfxmode',qMode);}catch(e){}
@@ -50,8 +52,8 @@ function tune(dt){ft+=dt;fn++;if(ft<1.5)return;const a=ft/fn,now=performance.now
 
 /* 입력 */
 const keys={};let jx=0,jz=0;
-const typing=()=>!$('mapPanel').hidden||!$('setPanel').hidden;
-addEventListener('keydown',e=>{if(!$('shotPanel').hidden&&e.code!=='Escape')return;keys[e.code]=true;if(e.code==='Escape'){if(!$('shotPanel').hidden){closeShot();return;}closeMap();closeSet();if(photo)setPhoto(false);}if(on&&!e.repeat&&$('setPanel').hidden){if(e.code==='KeyM')$('mapPanel').hidden?openMap():closeMap();else if(e.code==='KeyV')$('btnView').click();else if(e.code==='KeyP')setPhoto(!photo);else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();takeShot();}}if(on&&e.code.startsWith('Arrow'))e.preventDefault();});
+const typing=()=>!$('mapPanel').hidden||!$('setPanel').hidden||Studio.on;
+addEventListener('keydown',e=>{if(Studio.on){if(e.code==='Escape')Studio.close();return;}if(!$('shotPanel').hidden&&e.code!=='Escape')return;keys[e.code]=true;if(e.code==='Escape'){if(!$('shotPanel').hidden){closeShot();return;}closeMap();closeSet();if(photo)setPhoto(false);}if(on&&!e.repeat&&$('setPanel').hidden){if(e.code==='KeyM')$('mapPanel').hidden?openMap():closeMap();else if(e.code==='KeyV')$('btnView').click();else if(e.code==='KeyP')setPhoto(!photo);else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();takeShot();}}if(on&&e.code.startsWith('Arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;jx=jz=0;$('knob').style.transform='';});
 {const j=$('joy'),k=$('knob');let id=null;const mv=e=>{const b=j.getBoundingClientRect(),r=b.width/2;let x=(e.clientX-b.left-r)/(r*.8),z=(e.clientY-b.top-r)/(r*.8);const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}jx=l<.14?0:x;jz=l<.14?0:z;k.style.transform=`translate(${x*r*.62}px,${z*r*.62}px)`;};
   j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);mv(e);});j.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
@@ -84,7 +86,7 @@ const shots=[];let shotT=0;
 function takeShot(){if(!on||!$('shotPanel').hidden||performance.now()-shotT<700)return;shotT=performance.now();
   try{Gfx.render();const cv=R.domElement,w=cv.width,h=cv.height,band=Math.round(Math.max(40,Math.min(w,h)*.085)),o=document.createElement('canvas');o.width=w;o.height=h+band;const g=o.getContext('2d');g.drawImage(cv,0,0);
     g.fillStyle='#fffaf0';g.fillRect(0,h,w,band);g.fillStyle='#ffd34d';g.fillRect(0,h,w,Math.max(3,band*.07));
-    const d=new Date(),p2=n=>String(n).padStart(2,'0'),day=d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.',name=placeName()||'우리 동네',F='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    const d=new Date(),p2=n=>String(n).padStart(2,'0'),day=d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.',name=placeName()||'우리 동네',F='"Town Sans","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
     g.textBaseline='middle';g.fillStyle='#1b2540';g.font='800 '+Math.round(band*.42)+'px '+F;g.textAlign='left';g.fillText(name,band*.4,h+band*.56,w*.55);
     g.font='600 '+Math.round(band*.27)+'px '+F;g.textAlign='right';g.fillStyle='#55607a';g.fillText(day+'  화성바른초 우리 동네 3D 탐험',w-band*.4,h+band*.4,w*.42);g.fillText('지도 자료 © OpenStreetMap',w-band*.4,h+band*.74,w*.42);
     const url=o.toDataURL('image/jpeg',.9),file='우리동네탐험_'+name.replace(/[^0-9A-Za-z가-힣]+/g,'')+'_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())+'.jpg';
@@ -117,14 +119,14 @@ function act(a){if(!on||!avatar||!avatar.act||typing())return;if(view===1){toast
 press($('btnAct'),()=>{const o=$('actMenu').hidden;$('actMenu').hidden=!o;$('btnAct').setAttribute('aria-expanded',o);});
 for(const b of $('actMenu').children)press(b,()=>{act(b.dataset.a);hideActs();b.blur();});
 press($('btnJump'),()=>{act('jump');$('btnJump').blur();});
-addEventListener('keydown',e=>{if(e.repeat)return;const a={Space:'jump',KeyC:'sit',KeyH:'bow',KeyG:'wave'}[e.code];if(a){e.preventDefault();act(a);}});
-let tt;function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,2600);}
+addEventListener('keydown',e=>{if(e.repeat)return;const a={Space:'jump',KeyC:'sit',KeyH:'bow',KeyG:'wave'}[e.code];if(a&&on&&!typing()){e.preventDefault();act(a);}});
+let tt;function toast(m,ms){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ms||2600);}
 
 /* 이름표: 가까운 것만, 건물에 가려지면 숨긴다 */
 const TINT={school:'#2d5c88',park:'#3b7a3c',water:'#23719a',public:'#7a4b9a',apt:'#4a5866',bld:'#4a5866',peak:'#5c6b34',stop:'#1f7f4d'};
 const pois=D.poi.map(p=>({k:p[0],n:p[1],x:p[2],z:p[3],h:p[4]})).concat(D.stops.map(s=>({k:'stop',n:s[3],x:s[0]/10,z:s[1]/10,h:3.7})));
 const spr=new Map();
-function label(p){let s=spr.get(p);if(s)return s;const c=document.createElement('canvas'),g=c.getContext('2d'),f='bold 40px "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif',t=(p.k==='stop'?'버스 ':'')+p.n;g.font=f;const w=Math.ceil(g.measureText(t).width)+44;c.width=w;c.height=66;g.font=f;g.fillStyle='rgba(255,253,247,.95)';g.beginPath();g.roundRect?g.roundRect(2,2,w-4,62,16):g.rect(2,2,w-4,62);g.fill();g.lineWidth=4;g.strokeStyle=TINT[p.k];g.stroke();g.fillStyle=TINT[p.k];g.textBaseline='middle';g.textAlign='center';g.fillText(t,w/2,35);
+function label(p){let s=spr.get(p);if(s)return s;const c=document.createElement('canvas'),g=c.getContext('2d'),f='bold 40px "Town Sans","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif',t=(p.k==='stop'?'버스 ':'')+p.n;g.font=f;const w=Math.ceil(g.measureText(t).width)+44;c.width=w;c.height=66;g.font=f;g.fillStyle='rgba(255,253,247,.95)';g.beginPath();g.roundRect?g.roundRect(2,2,w-4,62,16):g.rect(2,2,w-4,62);g.fill();g.lineWidth=4;g.strokeStyle=TINT[p.k];g.stroke();g.fillStyle=TINT[p.k];g.textBaseline='middle';g.textAlign='center';g.fillText(t,w/2,35);
   const x=new T.CanvasTexture(c);x.colorSpace=T.SRGBColorSpace;x.generateMipmaps=false;x.minFilter=T.LinearFilter;s=new T.Sprite(new T.SpriteMaterial({map:x,fog:false,depthWrite:false}));s.userData.a=w/66;s.renderOrder=20;s.layers.set(1);s.position.set(p.x,p.h+W.hillAt(p.x,p.z),p.z);scene.add(s);spr.set(p,s);return s;}
 function labels(){const far=view===2?1100:420,l=[];if(showLabels&&!photo)for(const p of pois){const d=Math.hypot(p.x-P.x,p.z-P.z),m=p.k==='stop'?130:p.k==='bld'?230:p.k==='peak'?far*2.5:far;if(d<m)l.push([d/(p.k==='stop'||p.k==='bld'?1:2),p]);}
   l.sort((a,b)=>a[0]-b[0]);const keep=new Set(l.slice(0,16).map(a=>a[1]));for(const p of keep)label(p).visible=true;for(const[p,s]of spr)if(!keep.has(p)){if(spr.size>70){scene.remove(s);s.material.map.dispose();s.material.dispose();spr.delete(p);}else s.visible=false;}
@@ -285,7 +287,7 @@ let bigQ=false;const reBig=()=>{if(bigQ)return;bigQ=true;requestAnimationFrame((
 function drawBig(){const c=$('big'),r=c.getBoundingClientRect(),q=Math.min(devicePixelRatio||1,1.5),w=Math.round(r.width*q),h=Math.round(r.height*q);if(!w)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const g=c.getContext('2d'),s=M.s*q;drawMap(g,w,h,M.x,M.z,s);
   const X=x=>w/2+(x-M.x)*s,Z=z=>h/2+(z-M.z)*s;g.strokeStyle='#d9372b';g.setLineDash([10*q,8*q]);g.lineWidth=2*q;g.beginPath();g.arc(X(0),Z(0),D.r*s,0,7);g.stroke();g.setLineDash([]);
   /* 이름: 겹치지 않는 것만 */
-  const used=[],f=13*q;g.font=`bold ${f}px sans-serif`;g.textAlign='center';g.textBaseline='middle';const pr={school:1,park:2,water:2,public:1,apt:3,peak:3,bld:4,stop:5};
+  const used=[],f=13*q;g.font=`bold ${f}px "Town Sans","Malgun Gothic","Apple SD Gothic Neo",sans-serif`;g.textAlign='center';g.textBaseline='middle';const pr={school:1,park:2,water:2,public:1,apt:3,peak:3,bld:4,stop:5};
   const put=(p,col)=>{const x=X(p.x),y=Z(p.z);if(x<0||y<0||x>w||y>h)return;const m=g.measureText(p.n).width/2+4*q;if(used.some(u=>Math.abs(u[0]-x)<u[2]+m&&Math.abs(u[1]-y)<f*1.4))return;used.push([x,y,m]);g.lineWidth=4*q;g.strokeStyle='#fffdf7';g.lineJoin='round';g.strokeText(p.n,x,y);g.fillStyle=col;g.fillText(p.n,x,y);};
   put({n:'화성바른초등학교',x:-18,z:20},'#b3470f');for(const p of pois.slice().sort((a,b)=>pr[a.k]-pr[b.k]))if((M.s>.055||pr[p.k]<2)&&(M.s>.16||pr[p.k]<3)&&(M.s>.5||pr[p.k]<4))put(p,TINT[p.k]);
   arrow(g,X(P.x),Z(P.z),13*q,P.face);if(M.t){g.beginPath();g.arc(X(M.t.x),Z(M.t.z),9*q,0,7);g.fillStyle='#1c6fb8';g.strokeStyle='#fff';g.lineWidth=3*q;g.fill();g.stroke();}}
@@ -301,7 +303,21 @@ for(const k of D.key){const b=document.createElement('button');b.type='button';b
 $('goBtn').onclick=()=>{if(!M.t)return;go(M.t.x,M.t.z);closeMap();toast($('goName').textContent+' 쪽으로 왔어요');};
 
 /* 시작 */
-$('btnGo').onclick=()=>{on=true;$('start').hidden=true;document.body.classList.remove('wait');view=0;C.yaw=0;C.pitch=.2;snap=true;tick=0;$('btnGo').blur();};
+let hinted=false;
+$('btnGo').onclick=()=>{on=true;$('start').hidden=true;document.body.classList.remove('wait');view=0;C.yaw=0;C.pitch=.2;snap=true;tick=0;$('btnGo').blur();cam.clearViewOffset();bright(1);cam.fov=FOV();cam.updateProjectionMatrix();
+  if($('view').animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)$('view').animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'});
+  /* 조작 방법은 처음 화면에 늘어놓지 않고, 처음 출발할 때 한 번만 알려 준다(자세한 것은 설정에 있다) */
+  if(!hinted){hinted=true;toast(matchMedia('(pointer:coarse)').matches?'왼쪽 동그라미로 움직이고, 화면을 밀어 둘러보세요':'W A S D로 움직이고, 마우스를 끌어 둘러보세요',5200);}};
+$('btnDeco').onclick=()=>Studio.open();$('btnChar').onclick=()=>{closeSet();Studio.open('char');};
+/* 40.2판: 처음 화면. 교문 건너편 인도에 고른 캐릭터가 서 있고 뒤로 학교가 보인다. 탐험하던 자리(P)는 그대로 두고 이 자리(LOB)만 따로 쓴다 */
+const LOB={x:28,z:-57,y:0,a:3.42,turn:0,fov:34,q:null};addEventListener('resize',()=>{LOB.q=null;});
+Studio.turn($('lbStage'),()=>LOB.turn,v=>{LOB.turn=v;},()=>{if(avatar&&!avatar.acting)avatar.act(Math.random()<.5?'jump':'wave');});
+/* 해를 등진 자리라 얼굴이 어둡다. 등(빛)을 더하면 모든 재질의 셰이더를 다시 만들어야 해서, 처음 화면에서만 캐릭터 색을 조금 밝혀 앞에서 비추는 빛을 흉내 낸다 */
+function bright(v){avatar.root.traverse(o=>{if(o.isMesh&&o.material.vertexColors)o.material.color.setScalar(v);});LOB.lit=v>1?avatar:null;}
+function lobby(t,dt){view=0;if(LOB.lit!==avatar)bright(1.42);const q=LOB.q||(LOB.q=Studio.box($('lbStage')));if(cam.fov!==LOB.fov)cam.fov=LOB.fov;const k=Studio.fit(cam,q),a=LOB.a+Math.sin(t*.00016)*.05,d=1.99/2/Math.tan(LOB.fov*Math.PI/360)/k,cy=LOB.y+.74;
+  cam.position.set(LOB.x+Math.sin(a)*d,cy+d*.07,LOB.z+Math.cos(a)*d);cam.lookAt(LOB.x,cy,LOB.z);
+  hero.visible=true;hero.scale.setScalar(.82);hero.position.set(LOB.x,LOB.y,LOB.z);hero.rotation.y=LOB.a+Math.PI-.12+LOB.turn;avatar.update(dt,false);
+  if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z,cam.position.y-LOB.y);town.update(LOB.x,LOB.z,quality);}scene.userData.sky.position.copy(cam.position);}
 /* 38판(8차, 선생님 말씀): 버전 표시. 지금 열려 있는 화면이 몇 번째 버전인지, 올라와 있는 가장 새 버전과 같은지 알려 준다.
    이 화면의 버전은 index.html 맨 위(<html data-ver data-date>)에 적혀 있고, 올라와 있는 버전은 version.json 을 그때그때 새로 받아 견준다.
    둘 다 tools/set_version.py 가 한 번에 바꾼다. 화면 아래의 출처 글에도 번호를 붙여서, 화면을 찍은 그림만 보고도 어느 버전인지 알 수 있다 */
@@ -309,7 +325,7 @@ const VER=document.documentElement.dataset.ver||'?',VDATE=document.documentEleme
 const vnewer=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0;}return false;};
 function verShow(st){const msg={ok:'최신 버전이에요',new:'새 버전 '+verNew+'이 나왔어요',off:'최신인지 확인하지 못했어요'}[st]||'최신인지 확인하는 중…';
   for(const id of['verStart','verSet']){const el=$(id);el.dataset.st=st;el.querySelector('.vt').textContent='버전 '+VER+(id==='verSet'&&VDATE?' ('+VDATE+')':'');el.querySelector('.vs').textContent=msg;el.querySelector('button').hidden=st!=='new';}
-  $('credit').textContent='© OpenStreetMap · 출처 · 버전 '+VER+(st==='new'?' (새 버전 있음)':'');}
+  $('credit').innerHTML='© OpenStreetMap · 출처<span></span>';$('credit').lastChild.textContent=' · 버전 '+VER+(st==='new'?' (새 버전 있음)':'');}
 function verCheck(){if(location.protocol==='file:'){verShow('off');return;}const t=performance.now();if(t-verT<60000)return;verT=t;
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{verNew=String(j&&j.v||'');verShow(verNew&&vnewer(verNew,VER)?'new':'ok');}).catch(()=>verShow('off'));}
 /* 새 버전 받기: 이 화면(index.html)을 서버에서 새로 받아 다시 연다. 그래도 예전 것이 나오면 두 번째에는 주소 뒤에 ?v=번호 를 붙여 연다 */
@@ -323,27 +339,29 @@ verShow('');verCheck();addEventListener('pageshow',verCheck);document.addEventLi
    무엇이 열릴 때마다 방문 기록에 한 칸을 쌓고(history.pushState), 화면의 단추로 닫으면 그만큼 되돌린다(history.go).
    무엇이 열려 있는지는 따로 적어 두지 않고 화면 상태에서 그때그때 읽는다(LAY). 그래서 열고 닫는 코드는 그대로 두었다 */
 function toStart(){on=false;for(const k in keys)keys[k]=false;jx=jz=0;$('knob').style.transform='';$('start').hidden=false;document.body.classList.add('wait');view=0;$('btnView').dataset.v=0;
-  $('btnGo').textContent='이어서 탐험하기';$('startMsg').textContent='탐험을 잠깐 멈췄어요. 뒤로 가기를 한 번 더 누르면 사이트에서 나가요.';}
-const LAY=[[()=>on,toStart],[()=>photo,()=>setPhoto(false)],[()=>!$('setPanel').hidden,closeSet],[()=>!$('mapPanel').hidden,closeMap],[()=>!$('actMenu').hidden,hideActs],[()=>!$('shotPanel').hidden,closeShot]];
+  $('btnGo').textContent='이어서 탐험하기';$('startMsg').hidden=false;$('startMsg').textContent='뒤로 가기를 한 번 더 누르면 사이트에서 나가요';LOB.q=null;LOB.turn=0;tick=0;}
+const LAY=[[()=>on,toStart],[()=>photo,()=>setPhoto(false)],[()=>!$('setPanel').hidden,closeSet],[()=>!$('mapPanel').hidden,closeMap],[()=>!$('actMenu').hidden,hideActs],[()=>!$('shotPanel').hidden,closeShot],[()=>Studio.on,()=>Studio.close()]];
 let hD=0,hWait=false;const hDepth=()=>LAY.reduce((n,l)=>n+(l[0]()?1:0),0);
 function hSync(){if(hWait)return;const d=hDepth();try{if(d>hD){for(let i=hD+1;i<=d;i++)history.pushState({hs:i},'');hD=d;}
     else if(d<hD){const n=hD-d;hD=d;hWait=true;history.go(-n);setTimeout(()=>{if(hWait){hWait=false;hSync();}},700);}}catch(e){hWait=false;}}
 addEventListener('popstate',e=>{const n=e.state&&e.state.hs||0;hWait=false;hD=n;      /* n: 지금 서 있는 칸의 번호(처음 화면이 0) */
   for(let g=0;g<8&&hDepth()>n;g++)for(let i=LAY.length-1;i>=0;i--)if(LAY[i][0]()){LAY[i][1]();break;}hSync();});
 try{if(history.state&&history.state.hs)history.replaceState(null,'');}catch(e){}      /* 새로 고침 뒤에 남은 예전 칸은 처음 화면으로 본다 */
-{const mo=new MutationObserver(hSync);for(const id of['start','setPanel','mapPanel','actMenu','shotPanel'])mo.observe($(id),{attributes:true,attributeFilter:['hidden']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});}
+{const mo=new MutationObserver(hSync);for(const id of['start','setPanel','mapPanel','actMenu','shotPanel','charPanel'])mo.observe($(id),{attributes:true,attributeFilter:['hidden']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});}
 let last=0;
 /* 39판(검사용): 화면을 그리지 않고 게임 시간을 n걸음(걸음마다 dt초) 흘린다. 앞으로 가기를 누른 채이며 sp를 주면 그 빠르기로 간다.
    실제 프레임과 같은 순서(움직임 → 신호 → 안내 띠 → 차 → 사람)를 그대로 부른다. 탐방 경로를 순간이동 없이 걸어 보는 검사가 쓴다 */
 let simT=0;function sim(n,dt,sp){const s0=speed;if(sp)speed=sp;keys.KeyW=true;simT=Math.max(simT,performance.now());for(let i=0;i<n;i++){simT+=dt*1000;step(dt);if(window.Traffic)Traffic.tick(dt);sigHud();Cars.update(dt,P);Life.update(dt,P,simT);}keys.KeyW=false;speed=s0;}
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden||!$('setPanel').hidden&&0)return;
-  if(!on){C.yaw=.35+Math.sin(t*.00012)*.5;C.pitch=.42;view=0;const s=Math.sin(C.yaw),c=Math.cos(C.yaw);cam.position.set(P.x+s*75,P.y+42,P.z+c*75-30);cam.lookAt(P.x-8,P.y+8,P.z-30);hero.position.set(P.x,P.y,P.z);if(--tick<0){tick=60;town.cull(cam.position.x,cam.position.z,42);town.update(P.x,P.z,quality);}scene.userData.sky.position.copy(cam.position);}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden||!$('setPanel').hidden&&0)return;if(Studio.on){Studio.frame(dt);return;}const A=on?P:LOB;
+  if(!on)lobby(t,dt);
   else{step(dt);if(raw<.5)tune(raw);}
-  {const sky2=view===2;cam.getWorldDirection(sF);const fl=Math.hypot(sF.x,sF.z)||1;sunAt(P.x,P.y,P.z,sky2?Math.min(420,110+sky.h*.9):125,sky2?0:sF.x/fl,sky2?0:sF.z/fl);}if((tick&15)===0)hero.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  {const sky2=view===2;cam.getWorldDirection(sF);const fl=Math.hypot(sF.x,sF.z)||1;sunAt(A.x,A.y,A.z,sky2?Math.min(420,110+sky.h*.9):125,sky2?0:sF.x/fl,sky2?0:sF.z/fl);}if((tick&15)===0)hero.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   shadow.visible=view!==1;
   if(scene.userData.waterU)scene.userData.waterU.value=t/1000;if(beacon.visible){if(performance.now()>beaconT)beacon.visible=false;else beacon.scale.y=.85+.15*Math.sin(t*.006);}
   if(window.Traffic)Traffic.tick(dt);if(on)sigHud();
-  Cars.update(dt,P);Life.update(dt,P,t);Decor.update(P);
+  Cars.update(dt,A);Life.update(dt,A,t);Decor.update(A);
   Gfx.render();}
-setTimeout(()=>{try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={hudId:()=>hudC&&hudC.id,crossStart,sim,P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};$('btnGo').disabled=false;$('btnGo').textContent='교문에서 출발하기';{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
+/* 동네를 짓는 몇 초 동안 보일 첫 화면(캐릭터 그림과 무대)을 먼저 그려 둔다 */
+try{Studio.first((id,hi)=>{pick(id,hi);LOB.turn=0;});}catch(e){console.error(e);}
+setTimeout(()=>{try{const t0=performance.now();W.gl=R;town=W.build(scene,Math.min(4,R.capabilities.getMaxAnisotropy()));window.Explore={hudId:()=>hudC&&hudC.id,crossStart,sim,P,C,R,scene,cam,go,M,setMode,setPhoto,placeName,get lv(){return lv;},get fps(){return scene.userData.fps;},setView:v=>{while(view!==v)$('btnView').click();},ms:performance.now()-t0};{const q=curb([START.x,START.z]);START.x=q[0];START.z=q[1];if(!on){P.x=q[0];P.z=q[1];}}{const q=curb(free(LOB.x,LOB.z));LOB.x=q[0];LOB.z=q[1];LOB.y=W.hillAt(q[0],q[1]);tick=0;}$('btnGo').disabled=$('btnDeco').disabled=false;$('btnGo').textContent='출발하기';if(window.Traffic)Traffic.init(W);Cars.init(scene,W);Life.init(scene,W);Decor.init(scene,W);requestAnimationFrame(loop);}catch(e){console.error(e);fail('동네를 짓다가 문제가 생겼어요. 새로고침해 주세요.');}},60);
 })();

@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="40.1" data-date="2026-12-28">
+<html lang="ko" data-ver="40.2" data-date="2026-12-28">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>우리 동네 3D 탐험 - 화성바른초등학교</title>
-<link rel="stylesheet" href="style.css?v=40.1">
+<link rel="preload" href="assets/font/town-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=40.2">
 </head>
 <body>
 <!-- 아이콘 모음: 모두 같은 굵기의 선으로 그린다 -->
@@ -19,6 +20,11 @@
 <symbol id="i-sp2" viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></symbol>
 <symbol id="i-sp3" viewBox="0 0 24 24"><path d="M3 6l5 6-5 6M9.5 6l5 6-5 6M16 6l5 6-5 6"/></symbol>
 <symbol id="i-photo" viewBox="0 0 24 24"><path d="M4 8h3.2l1.8-3h6l1.8 3H20v11H4z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+<symbol id="i-deco" viewBox="0 0 24 24"><path d="M9 4c.4 1.6 1.5 2.5 3 2.5S14.6 5.6 15 4l5 2.6-1.8 4.4-2.2-.7V20H8v-9.7l-2.2.7L4 6.6z"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4.5 9H14a5 5 0 0 1 0 10h-4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </defs></svg>
 
@@ -57,6 +63,7 @@
   <div class="sheet glass">
     <header><b>설정</b><button type="button" id="setClose" class="ib" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
     <div class="body">
+      <section><h3>캐릭터</h3><button type="button" id="btnChar" class="wide"><svg class="ic"><use href="#i-deco"/></svg>캐릭터 바꾸기와 꾸미기</button></section>
       <section><h3>시간대</h3><div class="seg" id="segTime"><button type="button" data-v="day">오후</button><button type="button" data-v="sunset">노을</button></div></section>
       <section><h3>그래픽 품질</h3><div class="seg" id="segQ"><button type="button" data-v="auto">자동</button><button type="button" data-v="2">높음</button><button type="button" data-v="1">보통</button><button type="button" data-v="0">낮음</button></div><p class="hint" id="qHint"></p></section>
       <section><h3>화면 표시</h3><div class="seg" id="segShow"><button type="button" data-v="label" aria-pressed="true">장소 이름표</button><button type="button" data-v="where" aria-pressed="true">지금 있는 곳</button><button type="button" data-v="decor" aria-pressed="true">꾸민 시설</button></div><p class="hint">꾸민 시설: 단지 안 산울타리, 화단, 벤치, 보안등, 자전거 거치대처럼 지도에 없어 어림으로 놓은 것이에요.</p>
@@ -84,51 +91,61 @@
 </div>
 
 <div id="mapPanel" hidden>
-  <header><b>동네 지도</b><span>가고 싶은 곳을 눌러 보세요</span><button type="button" id="mapClose">닫기</button></header>
+  <header><b>동네 지도</b><span>가고 싶은 곳을 눌러 보세요</span><button type="button" id="mapClose" class="ib" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
   <div id="keys" role="group" aria-label="주요 장소로 바로 가기"></div>
   <div id="mapWrap"><canvas id="big"></canvas>
-    <div id="zoom"><button type="button" id="zIn" aria-label="크게">＋</button><button type="button" id="zOut" aria-label="작게">－</button><button type="button" id="zMe">내 위치</button></div>
+    <div id="zoom"><button type="button" id="zIn" class="ib glass" aria-label="크게"><svg class="ic"><use href="#i-plus"/></svg></button><button type="button" id="zOut" class="ib glass" aria-label="작게"><svg class="ic"><use href="#i-minus"/></svg></button><button type="button" id="zMe" class="ib glass" aria-label="내 위치" title="내 위치"><svg class="ic"><use href="#i-pin"/></svg></button></div>
     <div id="mapCredit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
-    <div id="goBox" hidden><b id="goName"></b><button type="button" id="goBtn">여기로 이동</button></div>
+    <div id="goBox" class="glass" hidden><b id="goName"></b><button type="button" id="goBtn">여기로 이동</button></div>
   </div>
 </div>
 
 <div id="start">
-  <div class="card">
-    <p class="sch"><span>화성바른초등학교</span><span id="verStart" class="ver"><span class="vt"></span><span class="vs"></span><button type="button" hidden>새 버전 받기</button></span></p>
-    <h1>우리 동네 3D 탐험</h1>
-    <p id="startMsg">교문에서 출발해 학교 둘레 2km를 돌아다녀 보세요.</p>
-    <h2>함께 다닐 친구</h2>
-    <div id="chars" role="group" aria-label="캐릭터 고르기"></div>
-    <button type="button" id="btnGo" disabled>동네를 짓는 중이에요…</button>
-    <ul class="how"><li class="touch"><b>왼쪽 동그라미</b> 움직이기</li><li class="touch"><b>화면 밀기</b> 둘러보기</li><li class="pc"><b>W A S D</b> 움직이기</li><li class="pc"><b>마우스 끌기</b> 둘러보기</li><li class="pc"><b>Shift</b> 더 빨리</li></ul>
-    <p class="note">지도에 있는 자리와 모양으로 만들었어요. 건물 색과 창문, 나무는 꾸민 것이라 실제와 달라요.</p>
+  <div id="lbStage" aria-hidden="true"></div>
+  <h1>우리 동네 <span>3D 탐험</span></h1>
+  <div class="lb">
+    <p id="startMsg" hidden></p>
+    <h2>캐릭터 선택 <b id="charName"></b></h2>
+    <div id="chars" role="group" aria-label="캐릭터 선택"></div>
+    <div class="go"><button type="button" id="btnDeco" disabled><svg class="ic"><use href="#i-deco"/></svg>꾸미기</button><button type="button" id="btnGo" disabled>동네를 짓는 중이에요</button></div>
+  </div>
+  <p id="verStart" class="ver"><span class="vt"></span><span class="vs"></span><button type="button" hidden>새 버전 받기</button></p>
+</div>
+
+<div id="charPanel" hidden role="dialog" aria-modal="true" aria-label="캐릭터 꾸미기">
+  <div id="stStage" tabindex="0" role="img" aria-label="캐릭터 미리 보기. 끌면 돌아가요"><b id="stName"></b><span id="stHint">끌어서 돌려 보세요</span></div>
+  <div class="stBox">
+    <header><b>캐릭터 꾸미기</b><button type="button" id="stClose" class="ib" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div id="stTabs" role="tablist" aria-label="꾸밀 곳"></div>
+    <div id="stRows"></div>
+    <footer><button type="button" id="stRandom"><svg class="ic"><use href="#i-dice"/></svg>무작위</button><button type="button" id="stUndo"><svg class="ic"><use href="#i-undo"/></svg>되돌리기</button><button type="button" id="stDone">완료</button></footer>
   </div>
 </div>
 <div id="err" hidden></div>
-<script src="js/three.min.js?v=40.1"></script>
-<script src="data/town-data.js?v=40.1"></script>
-<script src="data/dem.js?v=40.1"></script>
-<script src="data/school.js?v=40.1"></script>
-<script src="data/names.js?v=40.1"></script>
-<script src="js/avatars.js?v=40.1"></script>
-<script src="js/assets.js?v=40.1"></script>
-<script src="js/gfx.js?v=40.1"></script>
-<script src="js/styles.js?v=40.1"></script>
-<script src="js/trees.js?v=40.1"></script>
-<script src="js/treemodels.js?v=40.1"></script>
-<script src="js/vehicles.js?v=40.1"></script>
-<script src="js/landmarks.js?v=40.1"></script>
-<script src="js/playsets.js?v=40.1"></script>
-<script src="js/street.js?v=40.1"></script>
-<script src="js/world.js?v=40.1"></script>
-<script src="js/traffic.js?v=40.1"></script>
-<script src="js/cars.js?v=40.1"></script>
-<script src="js/walkers.js?v=40.1"></script>
-<script src="js/life.js?v=40.1"></script>
-<script src="js/decor.js?v=40.1"></script>
-<script src="js/devcam.js?v=40.1"></script>
-<script src="js/devtools.js?v=40.1"></script>
-<script src="js/main.js?v=40.1"></script>
+<script src="js/three.min.js?v=40.2"></script>
+<script src="data/town-data.js?v=40.2"></script>
+<script src="data/dem.js?v=40.2"></script>
+<script src="data/school.js?v=40.2"></script>
+<script src="data/names.js?v=40.2"></script>
+<script src="js/avatars.js?v=40.2"></script>
+<script src="js/studio.js?v=40.2"></script>
+<script src="js/assets.js?v=40.2"></script>
+<script src="js/gfx.js?v=40.2"></script>
+<script src="js/styles.js?v=40.2"></script>
+<script src="js/trees.js?v=40.2"></script>
+<script src="js/treemodels.js?v=40.2"></script>
+<script src="js/vehicles.js?v=40.2"></script>
+<script src="js/landmarks.js?v=40.2"></script>
+<script src="js/playsets.js?v=40.2"></script>
+<script src="js/street.js?v=40.2"></script>
+<script src="js/world.js?v=40.2"></script>
+<script src="js/traffic.js?v=40.2"></script>
+<script src="js/cars.js?v=40.2"></script>
+<script src="js/walkers.js?v=40.2"></script>
+<script src="js/life.js?v=40.2"></script>
+<script src="js/decor.js?v=40.2"></script>
+<script src="js/devcam.js?v=40.2"></script>
+<script src="js/devtools.js?v=40.2"></script>
+<script src="js/main.js?v=40.2"></script>
 </body>
 </html>
