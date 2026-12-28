@@ -950,7 +950,8 @@ function rampbox(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!F
    선생님이 주신 사진(목동초 로드뷰 2장, 목동중 운동장 사진·하늘 사진·정문 로드뷰, 한율초 로드뷰 4장)을 눈으로만 보고 만들었다(사진은 저장소에 넣지 않음).
    본 것과 어림한 것은 data/overrides/buildings.json 의 mokdong-elem, mokdong-mid, hanyul-elem 에 나눠 적었다. 윤곽은 지도 자료 그대로다 */
 /* 윤곽을 따라 두른 옥상 턱: pts 의 각 변에 높이 y0~y1, 두께 th 의 띠를 두른다. skip 은 두르지 않을 변 번호 */
-function rim(P,pts,y0,y1,th,col,skip){for(let i=0;i<pts.length;i++){if(skip&&skip.indexOf(i)>=0)continue;const a=pts[i],b=pts[(i+1)%pts.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.2)continue;P.box((a[0]+b[0])/2,y0,(a[1]+b[1])/2,l+th*.7,y1-y0,th,col,-Math.atan2(b[1]-a[1],b[0]-a[0]));}}
+function rim(P,pts,y0,y1,th,col,skip){for(let i=0;i<pts.length;i++){if(skip&&skip.indexOf(i)>=0)continue;const a=pts[i],b=pts[(i+1)%pts.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.2)continue;P.box((a[0]+b[0])/2,y0,(a[1]+b[1])/2,l+th*.7,y1-y0,th,col,-Math.atan2(b[1]-a[1],b[0]-a[0]));
+  /* 밑면(상자는 밑면을 그리지 않아, 아래에서 올려다보면 턱 밑으로 하늘이 샌다) */const ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,e=th*.35,q=th/2;quad4(P,[[a[0]-ux*e-uz*q,y0,a[1]-uz*e+ux*q],[b[0]+ux*e-uz*q,y0,b[1]+uz*e+ux*q],[b[0]+ux*e+uz*q,y0,b[1]+uz*e-ux*q],[a[0]-ux*e+uz*q,y0,a[1]-uz*e-ux*q]],[0,-1,0],col);}}
 const flatRoof=(P,pts,y,col)=>{const c=[];for(const v of pts)c.push(v[0],v[1]);P.flat([c],y,col);};
 /* 옥상의 기울어진 태양광 판: 앞쪽(d0)이 낮고 뒤쪽(d1)이 높다. 받침 기둥과 아랫면까지 */
 function tiltsolar(P,C,F,H,a0,a1,d0,d1,h0,h1){const y=[H+h0,H+h0,H+h1,H+h1],q=[F.W(a0,d0),F.W(a1,d0),F.W(a1,d1),F.W(a0,d1)].map((v,i)=>[v[0],y[i],v[1]]),dl=d1-d0,n=Math.hypot(dl,h1-h0),o=F.W(0,0),v=F.W(0,1),vx=v[0]-o[0],vz=v[1]-o[1],nn=[-vx*(h1-h0)/n,dl/n,-vz*(h1-h0)/n],k=F.g('solar'),s=k.p.length/3,U=(a1-a0)*.5,V=n*.5;
@@ -966,7 +967,7 @@ function mokdongE(b,G,A){const K=schoolKit(b,G,A),{C,win,pan,rows,near,P,H,pts}=
   prism(P,pts,0,H,be,{noTop:1});K.roof(H,cap,C('#a9adb0'));
   const N=near(-1320.9,-862),NE=near(-1295.2,-861),NS=near(-1321.3,-839.8),NW=near(-1341.2,-843),NJ=near(-1295,-849.9),E=near(-1278.2,-817.6),EC=near(-1296.3,-842.6),S=near(-1297.7,-778.2),SE1=near(-1270.1,-793.5),SE2=near(-1271.6,-789.4);
   /* 층마다: 창 위의 흰 줄, 창 밑의 짙은 띠 */
-  const bands=(F,a0,a1,k)=>{for(let f=0;f<4;f++){if(f)pan(F,a0,a1,fh*f-.75,fh*f+.92,.05+(k||0),dk);pan(F,a0,a1,fh*f+3.02,fh*f+3.2,.12+(k||0),wl);}pan(F,a0,a1,0,.85,.06+(k||0),dk);};
+  const bands=(F,a0,a1,k)=>{for(let f=0;f<4;f++){if(f)pan(F,a0,a1,fh*f-.5,fh*f+.92,.05+(k||0),dk);pan(F,a0,a1,fh*f+3.02,fh*f+3.2,.12+(k||0),wl);}pan(F,a0,a1,0,.85,.06+(k||0),dk);};
   const PC=[gr,yl,bl,rd];
   /* 본관의 창 줄: 넓은 창 사이사이에 좁은 색 판 */
   const line=(F,a0,a1,o)=>{o=o||{};const m=Math.max(1,Math.round((a1-a0)/4.4)),bw=(a1-a0)/m;for(let f=o.f0||0;f<(o.f1||4);f++)for(let i=0;i<m;i++){const a=a0+i*bw,y=fh*f+1.05;win(F,a+.45,a+bw-1.15,y,y+1.9,o.k||0);const h=(i*7+f*5+(o.s||0))%6;if(h<4&&!o.plain)pan(F,a+bw-.95,a+bw-.2,y-.05,y+1.95,.1+(o.k||0),PC[h]);}};
@@ -992,9 +993,9 @@ function mokdongE(b,G,A){const K=schoolKit(b,G,A),{C,win,pan,rows,near,P,H,pts}=
       {const cs=['#4f9a4f','#4f9a4f','#4f9a4f','#d8743a','#d8743a','#d8743a','#e2c63a','#e2c63a','#e2c63a','#b9bcbc','#b9bcbc','#b9bcbc'].map(C);for(let i=0;i<12;i++)F.box(7.2+i*.76,7.2+(i+1)*.76,-1.5,-.1,3.02,3.14,cs[i]);for(const a of[7.3,11.8,16.2])F.box(a,a+.08,-1.4,-1.32,0,3.02,C('#8d9298'));}}
     else if(e===NE){/* 북쪽 동의 동쪽 끝: 붉은 벽돌과 좁은 유리 세로띠 */pan(F,-.06,L+.18,0,H+.3,.18,rb);F.box(L*.34,L*.34+1.9,-.26,0,2.4,H-.2,C('#c7cccd'));F.quad('glassw','S',L*.34+.12,L*.34+1.78,-.32,2.5,H-.4,[150,190,196],2,9);}
     else if(e===NJ){F.box(0,L,-.12,.02,2.4,H,C('#c7cccd'));F.quad('glassw','S',.2,L-.2,-.18,2.5,H-1.2,[165,200,200],5,8);for(let f=1;f<4;f++)F.box(0,L,-.22,0,fh*f+.6,fh*f+.8,wl);pan(F,0,L,0,2.4,.1,rb);}
-    else if(e===NS||e===NW){pan(F,-.06,L+.06,0,H+.3,.12,rb);if(e===NS)rows(F,1,L-1,{fh,k:.12,bay:4.8,fl:[0,1,2,3]});else rows(F,2,L-2,{fh,k:.12,bay:8,ww:2,fl:[1,2,3]});}
+    else if(e===NS||e===NW){pan(F,-.06,L+.06,0,H,.12,rb);if(e===NS)rows(F,1,L-1,{fh,k:.12,bay:4.8,fl:[0,1,2,3]});else rows(F,2,L-2,{fh,k:.12,bay:8,ww:2,fl:[1,2,3]});}
     else if(e===E){/* 동쪽 면(운동장 쪽): 학교 이름, 시계, 왼쪽(남쪽) 끝은 한 층 낮은 민트빛 덩어리 */
-      const m0=13.4;bands(F,m0,L);line(F,m0+.4,L-.4,{s:1});pan(F,-.05,m0,fh*3+.92,fh*3+3.02,.03,be);pan(F,-.05,m0,fh*3+3.02,fh*3+3.2,.12,wl);line(F,.3,m0,{f0:3});
+      const m0=13.4;bands(F,m0,L);line(F,m0+.4,L-.4,{s:1});pan(F,-.05,m0,fh*3+3.02,fh*3+3.2,.12,wl);line(F,.3,m0,{f0:3});
       F.box(-.3,m0,-.5,.02,0,fh*3+.7,mt);F.box(-.3,m0+.1,-.6,.02,fh*3+.7,fh*3+.95,C('#dfe6e3'));pan(F,m0-2.6,m0,0,fh*3+.7,.6,'#a3b8b2');rows(F,.4,m0-2.8,{fh,k:.5,bay:3.4,ww:1.7,fl:[0,1,2]});rows(F,m0-2.6,m0-.1,{fh,k:.6,bay:2.5,ww:1.5,fl:[0,1,2]});
       F.text('동 탄 목 동 초 등 학 교','S',L*.55,-.06,H-1.3,20,1.75,'#5a2f27','#c2a48f');wallclock(F,m0+2.2,fh*3+.05,.75,.06);}
     else if(e===SE1||e===SE2){pan(F,-.3,L+.3,0,fh*3+.7,.45,mt);}
@@ -1080,7 +1081,7 @@ function hanyul(b,G,A){const K=schoolKit(b,G,A),{C,win,pan,rows,near,P,pts}=K,H=
   const yb=4.2,D0=-.95,out=prof(a0,L+.1,yb,HG,1.5),inn=prof(a0+1.05,L-1,yb+1.05,HG-1.05,.55),n=out.length;
   for(let i=0;i<n;i++){const p=out[i],q=out[(i+1)%n],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>.01)quad4(P,[W3(p[0],p[1],D0),W3(q[0],q[1],D0),W3(q[0],q[1],GD-.05),W3(p[0],p[1],GD-.05)],n3(q[1]-p[1],-(q[0]-p[0])),fr);
     const r=inn[i],s=inn[(i+1)%n];quad4(P,[W3(p[0],p[1],D0),W3(q[0],q[1],D0),W3(s[0],s[1],D0),W3(r[0],r[1],D0)],fw,C('#a7afb8'));if(Math.hypot(s[0]-r[0],s[1]-r[1])>.01)quad4(P,[W3(r[0],r[1],D0),W3(s[0],s[1],D0),W3(s[0],s[1],.02),W3(r[0],r[1],.02)],n3(-(s[1]-r[1]),s[0]-r[0]),fr);}
-  {const c=(L+a0)/2;/* 북쪽 끝 벽 */const k=P.p.length/3,q=out.map(p=>W3(p[0],p[1],GD-.05)),nb=fw.map(v=>-v);q.forEach(v=>P.v(v[0],v[1],v[2],nb[0],0,nb[2],0,0,C('#8d949b')));for(let i=1;i<n-1;i++)P.i.push(k,k+i,k+i+1);
+  {const c=(L+a0)/2;/* 북쪽 끝 벽 */const k=P.p.length/3,q=out.map(p=>W3(p[0],p[1],GD-.05)),nb=fw.map(v=>-v);q.forEach(v=>P.v(v[0],v[1],v[2],nb[0],0,nb[2],0,0,C('#8d949b')));for(let i=1;i<n-1;i++)P.i.push(k,k+i+1,k+i);
     /* 끝 벽 안쪽: 붉은 벽돌 → 짙은 벽돌, 색 판 띠, 세로 살 판 */const x0=a0+1,x1=L-.95,xb=x0+3.1;F.box(x0,xb,0,.3,yb+1,HG-1,C('#bd8a75'));F.box(xb,x1,.05,.3,yb+1,HG-1,bk);
     F.box(xb,x1,-.06,.05,yb+1,8.6,C('#6a7078'));for(let a=xb+.1;a<x1-.1;a+=.42)F.box(a,a+.08,-.12,-.06,yb+1,8.6,C('#858b93'));F.box(xb,x1,-.16,.05,8.6,8.85,wl);win(F,xb+4.2,x1-1,6.1,7.7,.12,7);win(F,xb+2.2,xb+4,6.1,7.7,.12,2);
     F.box(xb,x1,-.16,.05,10.1,10.28,wl);F.quad('glassw','S',xb+.3,x1-.3,-.04,10.35,11.7,[190,200,212],15,1);F.quad('glassw','S',xb+.3,x1-.3,-.04,13.5,14.9,[190,200,212],15,1);F.box(xb,x1,-.16,.05,14.95,15.12,wl);
