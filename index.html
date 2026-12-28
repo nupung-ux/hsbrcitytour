@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="41" data-date="2026-12-28">
+<html lang="ko" data-ver="42" data-date="2026-12-28">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>우리 동네 3D 탐험 - 화성바른초등학교</title>
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 <!-- 아이콘 모음: 모두 같은 굵기의 선으로 그린다 -->
@@ -24,6 +24,8 @@
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4.5 9H14a5 5 0 0 1 0 10h-4"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4M12 5V3"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5.5l9 6.5-9 6.5zM18.5 5.5v13"/></symbol>
 <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.5" y="4" width="15" height="13.5" rx="3"/><path d="M4.5 11.5h15M8 14.6h.01M16 14.6h.01M7.5 17.5V20M16.5 17.5V20"/></symbol>
 <symbol id="i-exit" viewBox="0 0 24 24"><path d="M13 4H6v16h7M10.5 12H20M16.5 8.5L20 12l-3.5 3.5"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -65,7 +67,7 @@
 <div id="rideHud" hidden>
   <div id="rideMap" class="glass"><header><b id="rideNo"></b><span id="rideWay"></span></header><canvas id="rideCv" aria-label="버스가 가는 길 약도"></canvas></div>
   <div id="rideBar" class="glass" role="status"><div><b id="rideTo"></b><span id="rideDist"></span></div><i><u id="rideFill"></u></i></div>
-  <div id="rideBtns"><button type="button" id="rideSkip" class="glass"><svg class="ic"><use href="#i-sp2"/></svg>빨리 가기</button><button type="button" id="rideOff" class="glass"><svg class="ic"><use href="#i-exit"/></svg>여기서 내리기</button></div>
+  <div id="rideBtns"><div id="rideSpd" class="glass" role="group" aria-label="버스 빠르기"><button type="button" data-v="1" aria-pressed="true">1배속</button><button type="button" data-v="2" aria-pressed="false">2배속</button><button type="button" data-v="4" aria-pressed="false">4배속</button></div><button type="button" id="rideSkip" class="glass"><svg class="ic"><use href="#i-skip"/></svg>건너뛰기</button><button type="button" id="rideOff" class="glass"><svg class="ic"><use href="#i-exit"/></svg>여기서 내리기</button></div>
 </div>
 <div id="rideSay" class="glass" role="status" hidden></div>
 <div id="fade" aria-hidden="true"></div>
@@ -138,31 +140,31 @@
   </div>
 </div>
 <div id="err" hidden></div>
-<script src="js/three.min.js?v=41"></script>
-<script src="data/town-data.js?v=41"></script>
-<script src="data/dem.js?v=41"></script>
-<script src="data/school.js?v=41"></script>
-<script src="data/names.js?v=41"></script>
-<script src="js/avatars.js?v=41"></script>
-<script src="js/studio.js?v=41"></script>
-<script src="js/assets.js?v=41"></script>
-<script src="js/gfx.js?v=41"></script>
-<script src="js/styles.js?v=41"></script>
-<script src="js/trees.js?v=41"></script>
-<script src="js/treemodels.js?v=41"></script>
-<script src="js/vehicles.js?v=41"></script>
-<script src="js/landmarks.js?v=41"></script>
-<script src="js/playsets.js?v=41"></script>
-<script src="js/street.js?v=41"></script>
-<script src="js/world.js?v=41"></script>
-<script src="js/traffic.js?v=41"></script>
-<script src="js/cars.js?v=41"></script>
-<script src="js/walkers.js?v=41"></script>
-<script src="js/life.js?v=41"></script>
-<script src="js/decor.js?v=41"></script>
-<script src="js/bus.js?v=41"></script>
-<script src="js/devcam.js?v=41"></script>
-<script src="js/devtools.js?v=41"></script>
-<script src="js/main.js?v=41"></script>
+<script src="js/three.min.js?v=42"></script>
+<script src="data/town-data.js?v=42"></script>
+<script src="data/dem.js?v=42"></script>
+<script src="data/school.js?v=42"></script>
+<script src="data/names.js?v=42"></script>
+<script src="js/avatars.js?v=42"></script>
+<script src="js/studio.js?v=42"></script>
+<script src="js/assets.js?v=42"></script>
+<script src="js/gfx.js?v=42"></script>
+<script src="js/styles.js?v=42"></script>
+<script src="js/trees.js?v=42"></script>
+<script src="js/treemodels.js?v=42"></script>
+<script src="js/vehicles.js?v=42"></script>
+<script src="js/landmarks.js?v=42"></script>
+<script src="js/playsets.js?v=42"></script>
+<script src="js/street.js?v=42"></script>
+<script src="js/world.js?v=42"></script>
+<script src="js/traffic.js?v=42"></script>
+<script src="js/cars.js?v=42"></script>
+<script src="js/walkers.js?v=42"></script>
+<script src="js/life.js?v=42"></script>
+<script src="js/decor.js?v=42"></script>
+<script src="js/bus.js?v=42"></script>
+<script src="js/devcam.js?v=42"></script>
+<script src="js/devtools.js?v=42"></script>
+<script src="js/main.js?v=42"></script>
 </body>
 </html>

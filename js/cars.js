@@ -62,13 +62,15 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
     else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');
     else if(c.push>0&&al<7&&lat<Math.max(2.2,L)&&!(q.push>0&&q.i>c.i))stopAt(al-5,'car');}      /* 오래 기다리다 밀고 나갈 때도 바로 앞의 차와는 겹치지 않는다 */
   /* 41판: 버스가 끼어드는 자리(claim)에서는 설 수 있는 차가 미리 서서 비켜 준다 */
-  for(const q of window.Cars.guests)if(q.claim&&!(c.push>0)){const dx=q.claim.x-c.x,dz=q.claim.z-c.z,al=dx*hx+dz*hz-8.5;if(al>-1&&al<36&&Math.abs(dz*hx-dx*hz)<6&&al>c.v*c.v/6.5-1)stopAt(al,'bus');}
+  for(const q of window.Cars.guests)if(q.claim&&!(c.push>0)){{const ex=c.x-q.x,ez=c.z-q.z;if(q.hx*hx+q.hz*hz>.6&&ex*q.hx+ez*q.hz>0&&Math.abs(ez*q.hx-ex*q.hz)<2.6)continue;}/* 42판: 버스 바로 앞에서 같은 쪽으로 가던 차는 서지 않고 비켜 나간다 */const dx=q.claim.x-c.x,dz=q.claim.z-c.z,al=dx*hx+dz*hz-8.5;if(al>-1&&al<36&&Math.abs(dz*hx-dx*hz)<6&&al>c.v*c.v/6.5-1)stopAt(al,'bus');}
   /* 같은 길목으로 모여드는 다른 길의 차: 길목에 더 가까운 차가 먼저 가고, 나는 길목 6m 앞에서 기다린다(같이 들어가 겹치지 않게) */
   if(c.rest<30&&!(c.push>0))for(const q of cars){if(q===c||!q.r||(q.r===c.r&&q.dir===c.dir)||q.rest>30||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)continue;if(q.rest<c.rest-1||(Math.abs(q.rest-c.rest)<=1&&q.i<c.i)){stopAt(c.rest-7,'cross');break;}}
   /* 내 길이 끝나는 길목(큰길에 붙는 곳)으로 다른 길의 차가 지나가는 중이면 길목 앞에서 기다린다 */
   if(c.rest<26&&c.rest>5&&!(c.push>0))for(const q of seen){const bus=!!q.bus;if(q===c||!q.r||q.r===c.r||(q.v<.5&&!bus))continue;const dx=c.ex-q.x,dz=c.ez-q.z,dd=Math.hypot(dx,dz);if(dd<(bus?11:9)+q.v*(bus?3.4:2.4)&&(bus||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)&&dx*q.hx+dz*q.hz>-4&&Math.abs(dz*q.hx-dx*q.hz)<7){stopAt(c.rest-7,'cross');break;}}
   /* 37판: 길 한가운데에서 다른 길을 가로지를 때: 그 자리에 먼저 닿는 차가 있으면 가로지르기 전에 기다린다(먼저 닿는 차가 먼저, 비슷하면 번호가 빠른 차가 먼저) */
   if(!(c.push>0)){const chk=(k,d)=>{const hw=(k.o.w||7)/2+2.6;if(d<hw-1.5||d>30)return false;const tm=d/Math.max(c.v,2);
+      /* 42판: 가로지르는 길로 버스가 지나가는 중이면 그 앞에서 기다린다(버스는 길 번호가 없어 아래 셈에 들지 않는다) */
+      const bus=window.Cars.guests[1];if(bus){const p=at(k.o,k.so,o2),dx=p.x-bus.x,dz=p.z-bus.z,al=dx*bus.hx+dz*bus.hz;if(Math.abs(dz*bus.hx-dx*bus.hz)<6&&al>-9&&al<(bus.v>.5?14+bus.v*3:5)&&d-hw>c.v*c.v/11-1){stopAt(d-hw,'cross');return true;}}
       for(const q of cars){if(q===c||!q.r)continue;let dq;if(q.r===k.o)dq=(k.so-q.s)*q.dir;else if(q.nx&&q.nx.r===k.o&&q.rest<30)dq=q.rest+(q.nx.dir>0?k.so:k.o.len-k.so);else continue;      /* 그 길에 있거나 곧 그 길로 들어설 차 */
         if(dq<-6||dq>10+q.v*3)continue;const tq=Math.max(0,dq)/Math.max(q.v,2);if(dq<k.hq-1.5||tq<tm-.3||(Math.abs(tq-tm)<=.3&&q.i<c.i)){stopAt(d-hw,'cross');return true;}}return false;};
     let hit=false;if(c.r.ix)for(const k of c.r.ix){k.hq=(c.r.w||7)/2+2.6;if(chk(k,(k.s-c.s)*c.dir)){hit=true;break;}}

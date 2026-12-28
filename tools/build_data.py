@@ -1698,6 +1698,7 @@ for q in PO:
     if q[1] in('동탄3지구대','목동119안전센터'): q[4]=13
     if q[1]=='남동탄우체국': q[4]=19  # 사진으로 3층 건물임을 확인
 BS=[];BSJ=[];SHEL=set(OVI.get('shelter_seen',[]))
+for _q in OVI.get('stops_add',[]): NT[_q['id']]={'highway':'bus_stop','name':_q['name']};N[_q['id']]=(float(_q['at'][0]),float(_q['at'][1]))      # 42판: 지도 자료에 없는 정류장
 for n,t in NT.items():
     if t.get('highway')=='bus_stop' and math.hypot(*N[n])<=RD:
         x,z=N[n];near=min(((L,r) for L,r in roadg if r['k'] in CAR and L.distance(Point(x,z))<30),key=lambda a:a[0].distance(Point(x,z)),default=None)
@@ -1707,13 +1708,13 @@ for n,t in NT.items():
             if l>.3:
                 a=math.degrees(math.atan2(dx,dz))
                 if l<near[1]['w']/2+1.8: k=(near[1]['w']/2+1.8)/l;x,z=q.x+dx*k,q.y+dz*k
-        nm_=(t.get('name') or '버스정류장').replace('(임시)','').strip();sx=sz_=None;hd=None
+        nm_=(t.get('name') or '버스정류장').replace('(임시)','').strip();nm_=OVI.get('stop_names',{}).get(nm_,nm_);sx=sz_=None;hd=None
         if near:
             L_,r_=near;e_=L_.project(Point(x,z));q=L_.interpolate(e_);dx_,dz_=_dir(L_,e_);sd=1 if (x-q.x)*(-dz_)+(z-q.y)*dx_>0 else -1
             sx,sz_=q.x-dz_*sd*(r_['w']/2-1.6),q.y+dx_*sd*(r_['w']/2-1.6);hd=math.degrees(math.atan2(dz_*sd,dx_*sd))
         BS.append([round(x*10),round(z*10),round(a),nm_,t.get('ref') or 0,round(sx*10) if sx is not None else 0,round(sz_*10) if sx is not None else 0,round(hd) if hd is not None else 0,{'booth':2,'open':3,'solo':4}.get(OVI.get('stop_looks',{}).get(str(t.get('ref') or n),OVI.get('stop_looks',{}).get(str(n))),1 if (t.get('shelter')=='yes' or nm_ in SHEL) else 0)])
-        BSJ.append(dict(id='bus-'+(t.get('ref') or n),osm_node=n,name=nm_,ref=t.get('ref'),wait=[round(x,1),round(z,1)],stop=[round(sx,1),round(sz_,1)] if sx is not None else None,heading_deg=round(hd) if hd is not None else None,
-            road=(near[1]['n'] if near else None),shelter_tag=t.get('shelter'),bench_tag=t.get('bench'),source='OpenStreetMap',confidence='mid',needs_check=True))
+        BSJ.append(dict(id='bus-'+(t.get('ref') or n),osm_node=n if not str(n).startswith('add-') else None,name=nm_,ref=t.get('ref'),wait=[round(x,1),round(z,1)],stop=[round(sx,1),round(sz_,1)] if sx is not None else None,heading_deg=round(hd) if hd is not None else None,
+            road=(near[1]['n'] if near else None),shelter_tag=t.get('shelter'),bench_tag=t.get('bench'),source='OpenStreetMap' if not str(n).startswith('add-') else '선생님이 주신 노선 지도',confidence='mid',needs_check=True))
 SG=[[round(N[n][0]*10),round(N[n][1]*10)] for n,t in NT.items() if t.get('highway')=='traffic_signals' and math.hypot(*N[n])<=RD]
 APT_OV=[dict(match=q['match'],**q['style']) for q in _ov('apartments.json').get('complexes',[]) if q.get('style')]
 GRADE=[[q['half_width_m'],q['blend_m'],[v for pt in q['line'] for v in pt]]+([1] if q.get('over_low') else []) for q in _ov('terrain.json').get('road_grades',[])]

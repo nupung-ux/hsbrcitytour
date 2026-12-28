@@ -214,7 +214,7 @@
   {
    "id": "bus-11548615974",
    "osm_node": "11548615974",
-   "name": "호반3차.창의고",
+   "name": "호반써밋포레.창의고",
    "ref": null,
    "wait": [
     -1742.8,
@@ -1453,7 +1453,7 @@
   {
    "id": "bus-55401",
    "osm_node": "12419680499",
-   "name": "호반베르디움3차",
+   "name": "왕배초.호반써밋포레",
    "ref": "55401",
    "wait": [
     -2150.7,
@@ -1474,7 +1474,7 @@
   {
    "id": "bus-55402",
    "osm_node": "12419680498",
-   "name": "호반베르디움3차",
+   "name": "왕배초.호반써밋포레",
    "ref": "55402",
    "wait": [
     -2246.8,
@@ -1495,7 +1495,7 @@
   {
    "id": "bus-55445",
    "osm_node": "11548615975",
-   "name": "호반3차.창의고",
+   "name": "호반써밋포레.창의고",
    "ref": "55445",
    "wait": [
     -1721.4,
@@ -1867,6 +1867,48 @@
    "shelter_tag": null,
    "bench_tag": null,
    "source": "OpenStreetMap",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-add-sinri-ipgu-n",
+   "osm_node": null,
+   "name": "신리입구",
+   "ref": null,
+   "wait": [
+    -1296.6,
+    137.1
+   ],
+   "stop": [
+    -1299.9,
+    136.3
+   ],
+   "heading_deg": -77,
+   "road": "동탄신리천로1길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "선생님이 주신 노선 지도",
+   "confidence": "mid",
+   "needs_check": true
+  },
+  {
+   "id": "bus-add-sinri-ipgu-s",
+   "osm_node": null,
+   "name": "신리입구",
+   "ref": null,
+   "wait": [
+    -1311.5,
+    147.0
+   ],
+   "stop": [
+    -1307.5,
+    147.9
+   ],
+   "heading_deg": 103,
+   "road": "동탄신리천로1길",
+   "shelter_tag": null,
+   "bench_tag": null,
+   "source": "선생님이 주신 노선 지도",
    "confidence": "mid",
    "needs_check": true
   }

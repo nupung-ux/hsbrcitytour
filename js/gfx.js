@@ -115,15 +115,25 @@ function ground(m,multi){if(!m||!m.map)return m;if(multi)m.defines=Object.assign
   vec4 sampledDiffuseColor=vec4(mix(gA,gB,.4)*2.*(1.+.14*gn),1.);diffuseColor*=sampledDiffuseColor;
 #endif`).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a=1.;');};
   m.customProgramCacheKey=()=>'ground'+(multi?1:0);return m;}
+/* 42판: 카메라 바로 앞(uFold 미터 안) 나무의 잎은 화면을 가리지 않게 접는다. 버스 안에서는 창밖 가로수가 늘 그 안으로 지나가 가지만 남아 보였다 → 버스 안에서는 접지 않고(uFold 0),
+   버스 안으로 들어온 잎만 지운다. uBus: 버스 가운데 x·z 와 앞쪽 방향(0,0 이면 쓰지 않음), uBusY: 버스 바닥 높이 */
+const uFold={value:4.2},uBus={value:new T.Vector4(0,0,0,0)},uBusY={value:0};
 /* 나뭇잎: 잎 판의 방향 대신 둥근 덩어리 방향으로 빛을 받고, 해를 등진 쪽도 빛이 비쳐 들며, 바람에 조금 흔들린다 */
-function foliage(m,fold,grass){m.onBeforeCompile=sh=>{sh.uniforms.uT=uTime;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>',`#include <begin_vertex>
+function foliage(m,fold,grass){m.onBeforeCompile=sh=>{sh.uniforms.uT=uTime;if(fold){sh.uniforms.uFold=uFold;sh.uniforms.uBus=uBus;sh.uniforms.uBusY=uBusY;}
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;'+(fold?'uniform float uFold;varying vec3 vLW;':'')).replace('#include <begin_vertex>',`#include <begin_vertex>
   #ifdef USE_INSTANCING
-  vec3 wP=instanceMatrix[3].xyz;${fold?'if(distance(wP,vec3(cameraPosition.x,wP.y,cameraPosition.z))<4.2)transformed*=0.;':''}
+  vec3 wP=instanceMatrix[3].xyz;${fold?'if(distance(wP,vec3(cameraPosition.x,wP.y,cameraPosition.z))<uFold)transformed*=0.;':''}
   #else
   vec3 wP=vec3(0.);
   #endif
-  ${grass?`float dC=distance(wP,cameraPosition);transformed*=smoothstep(1.,2.6,dC)*(1.-smoothstep(${(grass-8).toFixed(1)},${grass.toFixed(1)},dC));float wA=position.y*.1;`:'float wA=max(position.y-1.4,0.)*.014;'}transformed.x+=sin(uT*1.3+wP.x*.31+wP.z*.17+position.y*.7+position.z)*wA;transformed.z+=cos(uT*1.07+wP.z*.29+position.y*.6+position.x)*wA;`);
+  ${grass?`float dC=distance(wP,cameraPosition);transformed*=smoothstep(1.,2.6,dC)*(1.-smoothstep(${(grass-8).toFixed(1)},${grass.toFixed(1)},dC));float wA=position.y*.1;`:'float wA=max(position.y-1.4,0.)*.014;'}transformed.x+=sin(uT*1.3+wP.x*.31+wP.z*.17+position.y*.7+position.z)*wA;transformed.z+=cos(uT*1.07+wP.z*.29+position.y*.6+position.x)*wA;${fold?`
+  #ifdef USE_INSTANCING
+  vLW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+  #else
+  vLW=(modelMatrix*vec4(transformed,1.)).xyz;
+  #endif`:''}`);
+    if(fold)sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uBus;uniform float uBusY;varying vec3 vLW;').replace('#include <map_fragment>',`if(dot(uBus.zw,uBus.zw)>.5){vec2 lb=vLW.xz-uBus.xy;if(abs(dot(lb,uBus.zw))<4.7&&abs(lb.x*uBus.w-lb.y*uBus.z)<1.3&&vLW.y<uBusY+3.2)discard;}
+  #include <map_fragment>`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.split('normal *= faceDirection;').join(''))
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
@@ -189,7 +199,7 @@ function init(r,sc,c,sl,hl){R=r;scene=sc;cam=c;sunL=sl;hemi=hl;try{const s=local
   const t=TIMES[S.time];sun.set(t.sun[0],t.sun[1],t.sun[2]).normalize();drawSky(t);
   skyM=new T.Mesh(new T.SphereGeometry(6000,32,16),new T.MeshBasicMaterial({map:skyT,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}));skyM.renderOrder=1000;      /* 40판: 하늘은 불투명한 것 가운데 맨 나중에, 비어 있는 곳만 칠한다 */skyM.frustumCulled=false;scene.add(skyM);scene.userData.sky=skyM;scene.userData.env=envT;
   R.info.autoReset=false;try{initPost();}catch(e){postOK=false;}if(postOK)initProbe();applyTime();applyQ();}
-return{init,render,size:sizePost,sun,glassy,waterN,refU,tex,ground,foliage,barky,uTime,glassU,S,TIMES,
+return{init,render,size:sizePost,sun,glassy,waterN,refU,tex,ground,foliage,uFold,uBus,uBusY,barky,uTime,glassU,S,TIMES,
   setTime(n){if(!TIMES[n])return;S.time=n;try{localStorage.setItem('gfxt',n);}catch(e){}applyTime();},
   setQ(q,keep){S.q=Math.max(0,Math.min(2,q));if(keep!==false)try{localStorage.setItem('gfxq',S.q);}catch(e){}applyQ();},
   get env(){return envT;},get post(){return S.post;}};

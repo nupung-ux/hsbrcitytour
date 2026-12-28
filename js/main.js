@@ -304,7 +304,7 @@ $('miniBtn').onclick=openMap;$('mapClose').onclick=closeMap;$('zIn').onclick=()=
   c.addEventListener('pointerup',e=>up(e,true));c.addEventListener('pointercancel',e=>up(e,false));c.addEventListener('wheel',e=>{e.preventDefault();zoomTo(Math.exp(-e.deltaY*.0015));},{passive:false});}
 for(const k of D.key){const b=document.createElement('button');b.type='button';b.textContent=k[0];b.onclick=()=>{if(k[1]===null){go(START.x,START.z);C.yaw=0;}else go(k[1],k[2]);closeMap();toast(k[0]+(k[1]===null?'으로 왔어요':' 쪽으로 왔어요'));};$('keys').append(b);}
 /* 41판: 스쿨버스 타는 곳으로 바로 가기 */
-if(window.Bus)for(const R of new Map(Bus.ROUTES.map(r=>[r.from.n+r.way,r])).values()){const b=document.createElement('button');b.type='button';b.className='bus';b.innerHTML='<svg class="ic"><use href="#i-bus"/></svg>';b.append('스쿨버스 타는 곳('+R.from.s+')');b.onclick=()=>{go(...R.from.w);C.yaw=P.face=R.from.yaw||0;closeMap();toast('스쿨버스 타는 곳으로 왔어요');};$('keys').prepend(b);}
+if(window.Bus)for(const R of Bus.ROUTES.filter(r=>r.jump).reverse()){const[i,t,y]=R.jump,b=document.createElement('button');b.type='button';b.className='bus '+R.kind;b.innerHTML='<svg class="ic"><use href="#i-bus"/></svg>';b.append(t);b.onclick=()=>{go(...R.st[i].w);C.yaw=P.face=y;closeMap();toast(t.replace(/\(.*/,'')+'으로 왔어요');};$('keys').prepend(b);}
 $('goBtn').onclick=()=>{if(!M.t)return;go(M.t.x,M.t.z);closeMap();toast($('goName').textContent+' 쪽으로 왔어요');};
 
 /* 시작 */
@@ -357,9 +357,10 @@ let last=0;
 /* 39판(검사용): 화면을 그리지 않고 게임 시간을 n걸음(걸음마다 dt초) 흘린다. 앞으로 가기를 누른 채이며 sp를 주면 그 빠르기로 간다.
    실제 프레임과 같은 순서(움직임 → 신호 → 안내 띠 → 차 → 사람)를 그대로 부른다. 탐방 경로를 순간이동 없이 걸어 보는 검사가 쓴다 */
 let simT=0;function sim(n,dt,sp){const s0=speed;if(sp)speed=sp;keys.KeyW=true;simT=Math.max(simT,performance.now());for(let i=0;i<n;i++){simT+=dt*1000;step(dt);if(window.Traffic)Traffic.tick(dt);sigHud();Cars.update(dt,P);Life.update(dt,P,simT);}keys.KeyW=false;speed=s0;}
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden||!$('setPanel').hidden&&0)return;if(Studio.on){Studio.frame(dt);return;}const A=on?P:LOB;
+function loop(t){requestAnimationFrame(loop);let dt=Math.min(.1,(t-last)/1000||0);const raw=(t-last)/1000;last=t;if(!$('mapPanel').hidden||!$('setPanel').hidden&&0)return;if(Studio.on){Studio.frame(dt);return;}const A=on?P:LOB;
   if(!on)lobby(t,dt);
-  else{if(Bus.update(dt))ride(dt);else step(dt);Bus.button(dt);if(raw<.5)tune(raw);}
+  else{const d0=dt;if(Bus.rate>1){/* 42판: 버스 배속. 걸음 하나가 .1초를 넘지 않게 나눠서, 신호·차·사람까지 함께 빠르게 흘린다(느린 기기에서는 세 걸음까지) */const n=Math.min(3,Math.ceil(dt*Bus.rate/.1-.001));dt=Math.min(.1,dt*Bus.rate/n);for(let i=1;i<n&&Bus.rate>1;i++){Bus.update(dt);if(window.Traffic)Traffic.tick(dt);PB.x=P.x;PB.z=P.z;Cars.update(dt,PB);Life.update(dt,A,t);}}
+    if(Bus.update(dt))ride(d0);else step(d0);Bus.button(dt);if(raw<.5)tune(raw);}
   {const sky2=view===2;cam.getWorldDirection(sF);const fl=Math.hypot(sF.x,sF.z)||1;sunAt(A.x,A.y,A.z,sky2?Math.min(420,110+sky.h*.9):125,sky2?0:sF.x/fl,sky2?0:sF.z/fl);}if((tick&15)===0)hero.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   shadow.visible=view!==1;
   if(scene.userData.waterU)scene.userData.waterU.value=t/1000;if(beacon.visible){if(performance.now()>beaconT)beacon.visible=false;else beacon.scale.y=.85+.15*Math.sin(t*.006);}
