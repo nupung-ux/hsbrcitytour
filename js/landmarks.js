@@ -10,7 +10,9 @@ const FONT='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 function frame(b,G,A,ox,oz,ux,uz,ns){const T=A.T,C=A.C,cx=(b.b[0]+b.b[2])/2,cz=(b.b[1]+b.b[3])/2,g=n=>G(n,cx,cz),P=g('plain'),vx=uz,vz=-ux,yaw=-Math.atan2(uz,ux),base=P.base||0;
   const W=(a,d)=>[ox+a*ux+d*vx,oz+a*uz+d*vz];
   const F={P,g,W,C,base,yaw,
-    box(a0,a1,d0,d1,y0,y1,col,n){const c=W((a0+a1)/2,(d0+d1)/2);(n?g(n):P).box(c[0],y0,c[1],Math.abs(a1-a0),y1-y0,Math.abs(d1-d0),col,yaw);},
+    box(a0,a1,d0,d1,y0,y1,col,n){const c=W((a0+a1)/2,(d0+d1)/2);const w=Math.abs(a1-a0),d=Math.abs(d1-d0),Q=n?g(n):P;Q.box(c[0],y0,c[1],w,y1-y0,d,col,yaw);
+      /* 40.2판: 머리 위에 떠 있는 상자(처마, 천장, 내민 2층)는 밑면도 그린다. 상자에는 밑면이 없어서 올려다보면 하늘이나 뒤쪽 건물이 비쳐 지붕이 떠 보였다 */
+      if(y0>=1.9&&Math.min(w,d)>=.3&&w*d>=.6)quad4(Q,[[a0,d0],[a1,d0],[a1,d1],[a0,d1]].map(q=>{const t=W(q[0],q[1]);return[t[0],y0,t[1]];}),[0,-1,0],col);},
     /* 한 면의 네모: S 앞, N 뒤, W 왼쪽, E 오른쪽. p0~p1은 그 면을 따라가는 범위, k는 면의 자리 */
     quad(n,side,p0,p1,k,y0,y1,col,u1=1,v1=1){let s,e;if(side==='S'){s=W(p0,k);e=W(p1,k);}else if(side==='N'){s=W(p1,k);e=W(p0,k);}else if(side==='E'){s=W(k,p0);e=W(k,p1);}else{s=W(k,p1);e=W(k,p0);}
       const l=Math.hypot(e[0]-s[0],e[1]-s[1])||1;g(n).wall(s[0],s[1],e[0],e[1],y0,y1,-(e[1]-s[1])/l,(e[0]-s[0])/l,0,u1,0,v1,col);},
@@ -370,7 +372,8 @@ function post(b,G,A){const p=b.g[0],n=p.length/2;if(n!==8)return false;const C=A
   const LB=[NB,add(NE,uz9,DS),Fe.W(CW0,DS),Fe.W(CW0,0),...ARC,D0,X];
   const Fw=frame(b,G,A,NW[0],NW[1],uw[0],uw[1]),P=Fw.P,Fd=frame(b,G,A,D0[0],D0[1],ud[0],ud[1],1),Fn=edgeFrame(b,G,A,NE,NB,1),Fx=edgeFrame(b,G,A,NB,NA,1),Fb=edgeFrame(b,G,A,X,NA,1);
   const flat=(pts,y,c)=>{const f=[];for(const q of pts)f.push(q[0],q[1]);P.flat([f],y,c);};
-  prism(P,TWp,0,HT+.4,gs,{noTop:1});flat(TWp,HT,rfc);prism(P,TB0,0,4,wl,{noTop:1});prism(P,TB,4,H+.5,wl,{noTop:1});flat(TB,H,rfc);prism(P,LB,0,YT,g2,{noTop:1,skip:ARC.slice(1).map((_,i)=>4+i-1)});for(let i=0;i<16;i++){const a=ARC[i],c=ARC[i+1],o=q=>[(q[0]-CC[0])/R8,(q[1]-CC[1])/R8],k=P.v(a[0],0,a[1],o(a)[0],0,o(a)[1],0,0,g2);P.v(c[0],0,c[1],o(c)[0],0,o(c)[1],0,0,g2);P.v(c[0],YT,c[1],o(c)[0],0,o(c)[1],0,0,g2);P.v(a[0],YT,a[1],o(a)[0],0,o(a)[1],0,0,g2);if((c[0]-a[0])*o(a)[1]-(c[1]-a[1])*o(a)[0]>0)P.i.push(k,k+1,k+2,k,k+2,k+3);else P.i.push(k,k+2,k+1,k,k+3,k+2);}flat(LB,YD,C('#8f8d88'));parapetRing(P,LB,YD,YT,.32,C('#9b9c9a'),C('#cfcec9'),[LB.length-1]);parapetRing(P,TB,H,H+.5,.3,C('#cfcec8'),C('#dcdbd6'));
+  prism(P,TWp,0,HT+.4,gs,{noTop:1});flat(TWp,HT,rfc);prism(P,TB0,0,4,wl,{noTop:1});prism(P,TB,4,H+.5,wl,{noTop:1});flat(TB,H,rfc);prism(P,LB,0,YT,g2,{noTop:1,skip:ARC.slice(1).map((_,i)=>4+i)});      /* 40.2판: 건너뛸 변 번호가 하나 밀려 휜 지붕과 둥근 끝 사이의 곧은 벽이 통째로 빠져 있었다(LB 의 0~3번이 앞의 네 점, 4~19번이 둥근 끝) */
+  for(let i=0;i<16;i++){const a=ARC[i],c=ARC[i+1],o=q=>[(q[0]-CC[0])/R8,(q[1]-CC[1])/R8],k=P.v(a[0],0,a[1],o(a)[0],0,o(a)[1],0,0,g2);P.v(c[0],0,c[1],o(c)[0],0,o(c)[1],0,0,g2);P.v(c[0],YT,c[1],o(c)[0],0,o(c)[1],0,0,g2);P.v(a[0],YT,a[1],o(a)[0],0,o(a)[1],0,0,g2);if((c[0]-a[0])*o(a)[1]-(c[1]-a[1])*o(a)[0]>0)P.i.push(k,k+1,k+2,k,k+2,k+3);else P.i.push(k,k+2,k+1,k,k+3,k+2);}flat(LB,YD,C('#8f8d88'));parapetRing(P,LB,YD,YT,.32,C('#9b9c9a'),C('#cfcec9'),[LB.length-1]);parapetRing(P,TB,H,H+.5,.3,C('#cfcec8'),C('#dcdbd6'));
   const tri=(q,w,h)=>{const cs=['#cfd89a','#f2f1ea','#d9dad6','#bfcf88'],m=Math.max(4,Math.round(w/h*5)),cw=w/m,ch=h/5;for(let j=0;j<5;j++)for(let i=0;i<m;i++){const x=i*cw,y=j*ch,kk=(i+j)%2,r=(i*7+j*13)%4;q.fillStyle=cs[r];q.beginPath();if(kk){q.moveTo(x,y);q.lineTo(x+cw,y);q.lineTo(x,y+ch);}else{q.moveTo(x,y);q.lineTo(x+cw,y);q.lineTo(x+cw,y+ch);}q.fill();q.fillStyle=cs[(r+1+j)%4];q.beginPath();if(kk){q.moveTo(x+cw,y);q.lineTo(x+cw,y+ch);q.lineTo(x,y+ch);}else{q.moveTo(x,y);q.lineTo(x+cw,y+ch);q.lineTo(x,y+ch);}q.fill();}
       q.strokeStyle='rgba(60,70,60,.18)';q.lineWidth=2;for(let i=0;i<=m;i++){q.beginPath();q.moveTo(i*cw,0);q.lineTo(i*cw,h);q.stroke();}for(let j=0;j<=5;j++){q.beginPath();q.moveTo(0,j*ch);q.lineTo(w,j*ch);q.stroke();}};
   /* 큰길 쪽(서쪽) 면. 길에서 볼 때 왼쪽(북)부터: 탑, 세로 유리, 무늬 벽 */
@@ -665,7 +668,9 @@ function sindongE(b,G,A){const K=schoolKit(b,G,A),{C,win,pan,rows,near,P,H}=K,pc
 /* 신동초 강당 앞의 회색 벽돌 낮은 벽: 왼쪽은 높고 비스듬히 내려가는 계단 길의 지붕에 무지개색 띠 */
 function brickramp(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[0,1]);if(!F)return false;const C=A.C,P=F.P,L=F.L,D=F.Dp,bk=C('#8d8c8b'),b2=C('#7d7c7b'),wh=C('#e9e8e4'),dk=C('#35322f'),A1=L*.26,A2=L*.5,h0=7,h1=3,Y=a=>a<A1?h0:a<A2?h0+(h1-h0)*(a-A1)/(A2-A1):h1,n=[...F.W(0,-1),...F.W(0,0)],nr=[n[0]-n[2],0,n[1]-n[3]],
   V=(a,d,y)=>{const c=F.W(a,d);return[c[0],y,c[1]];},SQ=(a0,a1,d,ya0,ya1,yb0,yb1,col)=>quad4(P,[V(a0,d,ya0),V(a1,d,ya1),V(a1,d,yb1),V(a0,d,yb0)],nr,col),UP=(a0,a1,d0,d1,y0,y1,col,s)=>quad4(P,[V(a0,d0,y0),V(a1,d0,y1),V(a1,d1,y1),V(a0,d1,y0)],[0,s||1,0],col);
-  for(const[a0,a1]of[[0,A1],[A1,A2],[A2,L]]){SQ(a0,a1,0,-1,-1,Y(a0),Y(a1),bk);SQ(a0,a1,-.06,Y(a0)-.02,Y(a1)-.02,Y(a0)+.2,Y(a1)+.2,wh);UP(a0,a1,-.06,D,Y(a0)+.2,Y(a1)+.2,wh);SQ(a0,a1,1.6,Y(a0)+.2,Y(a1)+.2,Y(a0)+1.5,Y(a1)+1.5,dk);}
+  for(const[a0,a1]of[[0,A1],[A1,A2],[A2,L]]){SQ(a0,a1,0,-1,-1,Y(a0),Y(a1),bk);SQ(a0,a1,-.06,Y(a0)-.02,Y(a1)-.02,Y(a0)+.2,Y(a1)+.2,wh);UP(a0,a1,-.06,D,Y(a0)+.2,Y(a1)+.2,wh);
+    /* 40.2판: 앞벽의 뒷면과 지붕 밑면(운동장 쪽에서 보면 비어 있었다) */quad4(P,[V(a0,.25,-1),V(a1,.25,-1),V(a1,.25,Y(a1)),V(a0,.25,Y(a0))],[-nr[0],0,-nr[2]],b2);UP(a0,a1,0,D,Y(a0)+.18,Y(a1)+.18,b2,-1);
+    SQ(a0,a1,1.6,Y(a0)+.2,Y(a1)+.2,Y(a0)+1.5,Y(a1)+1.5,dk);}
   F.box(A1+2,L*.93,D-.4,D,0,6.5,b2);F.box(0,.3,0,D,-1,h0,bk);F.box(L-.3,L,0,D,-1,h1,bk);F.box(A1+1.9,L*.93+.1,D-.5,D,6.5,6.68,wh);
   /* 무지개색 띠 */
   const R=[[0,A1*.4,'#3c5fb8'],[A1*.4,A1*.72,'#f0c630'],[A1*.72,A1,'#7cc04a'],[A1,A1+(A2-A1)*.33,'#e2664a'],[A1+(A2-A1)*.33,A1+(A2-A1)*.66,'#a47cc0'],[A1+(A2-A1)*.66,A2,'#3c5fb8'],[A2,A2+(L-A2)*.25,'#f0c630'],[A2+(L-A2)*.25,A2+(L-A2)*.5,'#7cc04a'],[A2+(L-A2)*.5,A2+(L-A2)*.75,'#e2664a'],[A2+(L-A2)*.75,L*.96,'#a47cc0']];
