@@ -373,7 +373,7 @@ function post(b,G,A){const p=b.g[0],n=p.length/2;if(n!==8)return false;const C=A
   const R8=8,dS=[-Fe.W(1,0)[0]+Fe.W(0,0)[0],-Fe.W(1,0)[1]+Fe.W(0,0)[1]],vi=[Fe.W(0,1)[0]-Fe.W(0,0)[0],Fe.W(0,1)[1]-Fe.W(0,0)[1]],dt=dS[0]*-ud[1]+dS[1]*ud[0],tA=((D1[0]-EA[0])*-ud[1]+(D1[1]-EA[1])*ud[0])/dt,AP=add(EA,dS,tA),th=Math.PI-Math.acos(dS[0]*ud[0]+dS[1]*ud[1]),tl=R8*Math.tan(th/2),A1=add(AP,dS,-tl),A2=add(AP,ud,-tl),CC=add(A1,vi,R8),
     rot=t=>{const x=-vi[0]*R8,z=-vi[1]*R8,c=Math.cos(t),q=Math.sin(t);return[CC[0]+x*c-z*q,CC[1]+x*q+z*c];},sgn=Math.hypot(rot(th)[0]-A2[0],rot(th)[1]-A2[1])<Math.hypot(rot(-th)[0]-A2[0],rot(-th)[1]-A2[1])?1:-1,ARC=[];for(let i=0;i<=16;i++)ARC.push(rot(sgn*th*i/16));
   const LB=[NB,add(NE,uz9,DS),Fe.W(CW0,DS),Fe.W(CW0,0),...ARC,D0,X];
-  const Fw=frame(b,G,A,NW[0],NW[1],uw[0],uw[1]),P=Fw.P,Fd=frame(b,G,A,D0[0],D0[1],ud[0],ud[1],1),Fn=edgeFrame(b,G,A,NE,NB,1),Fx=edgeFrame(b,G,A,NB,NA,1),Fb=edgeFrame(b,G,A,X,NA,1);
+  const Fw=frame(b,G,A,NW[0],NW[1],uw[0],uw[1]),P=Fw.P,Fd=frame(b,G,A,D0[0],D0[1],ud[0],ud[1],1),Fn=edgeFrame(b,G,A,NE,NB,1),Fb=edgeFrame(b,G,A,X,NA,1);
   const flat=(pts,y,c)=>{const f=[];for(const q of pts)f.push(q[0],q[1]);P.flat([f],y,c);};
   prism(P,TWp,0,HT+.4,gs,{noTop:1});flat(TWp,HT,rfc);prism(P,TB0,0,4,wl,{noTop:1});prism(P,TB,4,H+.5,wl,{noTop:1});flat(TB,H,rfc);prism(P,LB,0,YT,g2,{noTop:1,skip:ARC.slice(1).map((_,i)=>4+i)});      /* 40.2판: 건너뛸 변 번호가 하나 밀려 휜 지붕과 둥근 끝 사이의 곧은 벽이 통째로 빠져 있었다(LB 의 0~3번이 앞의 네 점, 4~19번이 둥근 끝) */
   for(let i=0;i<16;i++){const a=ARC[i],c=ARC[i+1],o=q=>[(q[0]-CC[0])/R8,(q[1]-CC[1])/R8],k=P.v(a[0],0,a[1],o(a)[0],0,o(a)[1],0,0,g2);P.v(c[0],0,c[1],o(c)[0],0,o(c)[1],0,0,g2);P.v(c[0],YT,c[1],o(c)[0],0,o(c)[1],0,0,g2);P.v(a[0],YT,a[1],o(a)[0],0,o(a)[1],0,0,g2);if((c[0]-a[0])*o(a)[1]-(c[1]-a[1])*o(a)[0]>0)P.i.push(k,k+1,k+2,k,k+2,k+3);else P.i.push(k,k+2,k+1,k,k+3,k+2);}flat(LB,YD,C('#8f8d88'));parapetRing(P,LB,YD,YT,.32,C('#9b9c9a'),C('#cfcec9'),[LB.length-1]);parapetRing(P,TB,H,H+.5,.3,C('#cfcec8'),C('#dcdbd6'));
@@ -395,8 +395,8 @@ function post(b,G,A){const p=b.g[0],n=p.length/2;if(n!==8)return false;const C=A
     const nx=-uw[1],nz=uw[0],O=add(NW,uw,a0),f={x:O[0]+uw[0]*bw/2,z:O[1]+uw[1]*bw/2,nx,nz,ux:uw[0],uz:uw[1],L:bw,ox:O[0],oz:O[1],bl:bw,wa:sa-a0};f.dr=reach(A,f.ox+f.ux*f.wa,f.oz+f.uz*f.wa,nx,nz,40);fronts.post=f;
     if(A.clear){A.clear.push({x:f.x,z:f.z,ux:f.ux,uz:f.uz,nx,nz,hw:bw/2-.6,d:3});if(f.dr)A.clear.push({x:f.ox+f.ux*f.wa,z:f.oz+f.uz*f.wa,ux:f.ux,uz:f.uz,nx,nz,hw:2.4,d:f.dr+.5});}}
   /* 높은 동의 뒷면(마당 쪽): 낮은 동 지붕 위로 두 짝 창 셋과 작은 창, 옥상으로 나가는 문. 북쪽 끝의 마당에 드러난 아래 벽에는 좁은 창 셋 */
-  for(const a of[3.2,5.9,8.6])Fb.win('S',a-.65,a+.65,0,12.1,13.5,dk,.08);Fb.win('S',11.6,12.3,0,12.2,13.3,dk,.08);Fb.box(13.2,14.3,-.05,.1,YD,YD+2.2,dk);
-  for(let i=0;i<3;i++)Fx.win('S',Fx.L/2-1.3+i*1.05,Fx.L/2-.8+i*1.05,0,6.1,8.9,dk,.08);
+  for(const a of[3.2,5.9,8.6])Fb.win('S',a-.65,a+.65,0,12.1,13.5,dk,.08);Fb.win('S',11.6,12.3,0,12.2,13.3,dk,.08);/* 낮은 동의 지붕은 이 벽의 aN(꺾인 자리 NB)에서 끝난다. 문은 그 안쪽 지붕 위에, 좁은 창은 그 너머 벽에 단다(NB 가 이 벽보다 26cm 안쪽이라 NB-NA 선에 달면 창이 벽에 묻힌다) */const ub=un(sub(X,NA)),aN=(NB[0]-X[0])*ub[0]+(NB[1]-X[1])*ub[1],aM=(aN+len(sub(X,NA)))/2;Fb.box(aN-1.28,aN-.4,-.05,.1,YD,YD+2.1,dk);
+  for(let i=0;i<3;i++)Fb.win('S',aM-1.3+i*1.05,aM-.8+i*1.05,0,6.1,8.9,dk,.08);
   /* 비스듬한 남서 면: 낮은 회색 동. 가로로 긴 유리 띠 두 줄(짙은 틀), 1층은 작은 창. 둥근 끝 앞에서 끝난다 */
   {const e1=ld-tl+Math.hypot(AP[0]-D1[0],AP[1]-D1[1])-.8;for(const[y0,y1]of[[4.5,6.5],[7.9,9.9]]){Fd.glass('S',5,e1,-.03,y0,y1,1.15,y1-y0,[70,88,108]);Fd.slab('S',4.9,e1+.1,0,y0-.14,y0,.12,ev);Fd.slab('S',4.9,e1+.1,0,y1,y1+.14,.12,ev);Fd.slab('S',e1,e1+.12,0,y0,y1,.12,ev);}
     for(let a=7;a<e1-1;a+=4.6)Fd.win('S',a,a+1.3,0,1.3,2.9,dk,.06);}
