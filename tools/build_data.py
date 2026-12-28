@@ -860,7 +860,9 @@ for wid,(ids,tt) in W.items():
         _xc.append((q.x,q.y,r,sig,None,L,'w%s_%s'%(wid,r['id']),1))
 # 조사해서 더한 건널목(data/overrides/crosswalks.json 의 add, 예전 intersections.json 의 add_crossings)
 for o in list(OVI.get('add_crossings',[]))+list(OVX.get('add',[])):
-    P_=Point(o['at']);c_=[(L,r) for L,r in _car if str(r['id']).split('_')[0]==str(o.get('osm_way'))] or [min(_car,key=lambda q:q[0].distance(P_))]
+    P_=Point(o['at']);c_=[(L,r) for L,r in _car if str(r['id']).split('_')[0]==str(o.get('osm_way'))]
+    if not c_ and o.get('on_service'): c_=[min(((L,r) for L,r in roadg if r['k']=='service'),key=lambda q:q[0].distance(P_))]      # 43판: 단지 들머리 길(자료에서는 '안쪽 길')을 건너는 횡단보도는 적어 준 것만 놓는다
+    if not c_: c_=[min(_car,key=lambda q:q[0].distance(P_))]
     if c_:
         L,r=min(c_,key=lambda q:q[0].distance(P_));q=L.interpolate(L.project(P_));_xc.append((q.x,q.y,r,bool(o.get('signal')),None,L,o['id'],2))
 _xrm=OVX.get('remove',[]);_xset={o['id']:o for o in OVX.get('set',[])}
@@ -1618,7 +1620,7 @@ def _yel(c):
 SGV=[];SGP=[]
 for k_,c in enumerate(XWR):
     if not c['sig']: continue
-    r=c['r'];w=r['w'];ux,uz=c['ux'],c['uz'];rx,rz=-uz,ux;lw=w/r['nl'];sz=2 if (c['sz'] and _yel(c)) else 0
+    r=c['r'];w=r['w'];ux,uz=c['ux'],c['uz'];rx,rz=-uz,ux;lw=w/r['nl'];sz=2 if (c['sz'] and _yel(c) and _xset.get(c['id'],{}).get('yellow')is not False) else 0      # 43판: 노랑이 아니라고 본 곳(set 의 yellow:false)은 신호등 기둥도 노랗게 하지 않는다
     for sgn,o0,o1 in ([(1,-w/2,w/2)] if r['one'] else [(1,r['c'],w/2),(-1,-w/2,r['c'])]):
         # sgn=1: 길 방향으로 다가오는 차. 기둥은 그 차의 오른쪽
         px,pz=c['x']-ux*sgn*(c['dep']/2+1.2)+rx*sgn*(w/2+.9),c['z']-uz*sgn*(c['dep']/2+1.2)+rz*sgn*(w/2+.9)
@@ -1699,6 +1701,8 @@ for q in PO:
     if q[1]=='남동탄우체국': q[4]=19  # 사진으로 3층 건물임을 확인
 BS=[];BSJ=[];SHEL=set(OVI.get('shelter_seen',[]))
 for _q in OVI.get('stops_add',[]): NT[_q['id']]={'highway':'bus_stop','name':_q['name']};N[_q['id']]=(float(_q['at'][0]),float(_q['at'][1]))      # 42판: 지도 자료에 없는 정류장
+for _k,_q in OVI.get('stops_move',{}).items():
+    if _k in N: N[_k]=(float(_q[0]),float(_q[1]))      # 43판: 자리를 바로잡은 정류장
 for n,t in NT.items():
     if t.get('highway')=='bus_stop' and math.hypot(*N[n])<=RD:
         x,z=N[n];near=min(((L,r) for L,r in roadg if r['k'] in CAR and L.distance(Point(x,z))<30),key=lambda a:a[0].distance(Point(x,z)),default=None)

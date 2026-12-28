@@ -869,6 +869,9 @@ function build(scene,ani,onStep){
       for(const sd of[-1,1]){if((sd<0?(ml?0:r.sl):(mr?0:r.sr))<=0)continue;
         for(let i=0;i+3<p.length;i+=2){const a=p[i],b=p[i+1],l=Math.hypot(p[i+2]-a,p[i+3]-b);if(l<.6)continue;const ux=(p[i+2]-a)/l,uz=(p[i+3]-b)/l,nx=-uz*sd,nz=ux*sd,n=Math.ceil(l/4);
           const hit=d=>onDrawn(a+ux*d+nx*(o+.1),b+uz*d+nz*(o+.1)),cut=[];for(let k=0;k<n;k++){const d0=l*k/n,d1=l*(k+1)/n,h=hit(d0)+hit((d0+d1)/2)+hit(d1),nc=RCOR.length&&RCOR.some(q=>Math.hypot(a+ux*(d0+d1)/2-q[0],b+uz*(d0+d1)/2-q[1])<q[6]+14)||CLEAR.some(q=>Math.hypot(a+ux*(d0+d1)/2-q.x,b+uz*(d0+d1)/2-q.z)<q.d+q.hw+4);if(h===3)continue;if(!h&&!nc)cut.push([d0,d1]);else{const m=Math.max(2,Math.ceil((d1-d0)/.2));let s0=-1;for(let j=0;j<=m;j++){const e0=d0+(d1-d0)*j/m,e=e0+(d1-d0)/m/2,X=a+ux*e+nx*(o+.1),Z=b+uz*e+nz*(o+.1),ok=j<m&&!hit(e)&&!inClear(X,Z)&&!nearCW(X,Z)&&!(RCOR.length&&inCor(X,Z));if(ok&&s0<0)s0=e0;else if(!ok&&s0>=0){if(e0-s0>.15)cut.push([s0,e0]);s0=-1;}}}}
+          /* 43판: 길이 꺾이는 점에서는 바깥쪽 턱이 벌어지고(0.3~0.6m 틈) 안쪽은 겹쳤다. 꺾인 만큼 끝을 늘이거나 줄여 맞물리게 한다 */
+          const miter=(vx,vz,s)=>{const t=Math.atan2((ux*vz-uz*vx)*s,ux*vx+uz*vz);return Math.abs(t)<.6?Math.max(-l*.4,-sd*o*Math.tan(t/2)):0;};
+          if(cut.length){const c0=cut[0],c1=cut[cut.length-1];if(i>0&&c0[0]<1e-6)c0[0]-=miter(a-p[i-2],b-p[i-1],-1);if(i+5<p.length&&c1[1]>l-1e-6)c1[1]+=miter(p[i+4]-p[i+2],p[i+5]-p[i+3],1);}
           for(const[d0,d1]of cut){const dm=(d0+d1)/2,mx=a+ux*dm+nx*(o+.1),mz=b+uz*dm+nz*(o+.1);if(inClear(mx,mz)||nearCW(mx,mz)||RCOR.length&&inCor(mx,mz))continue;
             const g=G('plainN',mx,mz),P=(d,off)=>[a+ux*d+nx*off,b+uz*d+nz*off],A0=P(d0,o),B0=P(d1,o),A1=P(d0,o+.14),B1=P(d1,o+.14),A2=P(d0,o+.36),B2=P(d1,o+.36);
             let q=g.v(A0[0],0,A0[1],-nx,0,-nz,0,0,kc2);g.v(B0[0],0,B0[1],-nx,0,-nz,0,0,kc2);g.v(B0[0],H,B0[1],-nx,0,-nz,0,0,kc2);g.v(A0[0],H,A0[1],-nx,0,-nz,0,0,kc2);if(sd<0)g.i.push(q,q+1,q+2,q,q+2,q+3);else g.i.push(q,q+2,q+1,q,q+3,q+2);      /* 한쪽 면만 그린다(길의 왼쪽·오른쪽에 따라 도는 방향이 반대) */
@@ -1890,7 +1893,9 @@ function scenery(scene,X){
   /* 33판: 나무 유형(data/overrides/tree-types.json). 가로수는 유형마다 키와 잎 폭이 다르고, 숲과 공원의 큰 나무는 32판 크기 그대로 둔다 */
   const TT=D.treeTypes||[],tIdx=k=>TT.findIndex(t=>t.key===k),TY=TT.map(t=>({h:t.h,cr:t.crown,stake:!!t.stake,mods:Object.entries(t.models||{}),keep:t.key==='forest'||t.key==='park_big'}));
   const tPath=tIdx('park_path'),CLS2=[tIdx('forest'),tIdx('park_big'),tIdx('apt'),tIdx('civic')],KB=D.treeK?Uint8Array.from(atob(D.treeK),c=>c.charCodeAt(0)):null,M3=D.treeKN||0;
-  const st=new Map();{const put=(x,z,t)=>{const k=Math.floor(x/100)*1000+Math.floor(z/100);let a=st.get(k);if(!a)st.set(k,a=[]);if(Math.hypot(x-gate.x,z-gate.z)>11&&!inClear(x,z))a.push(x,z,t);};
+  /* 43판: 승차대(모양 4) 바로 앞뒤 4.6m 에는 가로수를 세우지 않는다(타는 사람을 가리고 승차대와 겹친다) */
+  const SOLO=(D.stops||[]).filter(s=>s[8]===4);
+  const st=new Map();{const put=(x,z,t)=>{const k=Math.floor(x/100)*1000+Math.floor(z/100);let a=st.get(k);if(!a)st.set(k,a=[]);if(Math.hypot(x-gate.x,z-gate.z)>11&&!inClear(x,z)&&!SOLO.some(s=>Math.hypot(s[0]/10-x,s[1]/10-z)<4.6))a.push(x,z,t);};
     if(D.street.length&&Array.isArray(D.street[0]))for(const[t,fl]of D.street){let x=0,z=0;for(let i=0;i<fl.length;i+=2){x+=fl[i];z+=fl[i+1];put(x,z,t);}}
     else{let x=0,z=0;for(let i=0;i<D.street.length;i+=2){x+=D.street[i];z+=D.street[i+1];put(x,z,-1);}}}
   const tg=new Geo();{const br=C('#7a5f48');tg.box(0,0,0,.24,2,.24,br);const s=new T.IcosahedronGeometry(1,1),p=s.attributes.position;for(const[x,y,z,r,c]of[[0,3.6,0,1.75,'#7fae56'],[.7,2.9,.4,1.2,'#6c9c4a'],[-.6,3,-.5,1.25,'#729f4d']]){const col=C(c);for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),d=p.getZ(i),k=tg.v(x+a*r,y+b*r*1.08,z+d*r,a,b,d,0,0,col.map(q=>q*(.78+.22*b)));tg.i.push(k);}}}

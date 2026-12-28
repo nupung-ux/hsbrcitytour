@@ -303,8 +303,8 @@ $('miniBtn').onclick=openMap;$('mapClose').onclick=closeMap;$('zIn').onclick=()=
   const up=(e,tap)=>{if(!pt.delete(e.pointerId))return;pin=0;if(tap&&mv<=8){const r=c.getBoundingClientRect(),x=M.x+(e.clientX-r.left-r.width/2)/M.s,z=M.z+(e.clientY-r.top-r.height/2)/M.s;if(Math.hypot(x,z)>D.r-10){toast('빨간 점선 안쪽을 눌러 주세요');return;}M.t={x,z};let b=null,bd=Math.max(60,22/M.s);for(const p of pois){const d=Math.hypot(p.x-x,p.z-z);if(d<bd){bd=d;b=p;}}const n=W.nearRoad(x,z,30,o=>o.name);$('goName').textContent=b?b.n:n?n.r.name:'고른 곳';$('goBox').hidden=false;reBig();}};
   c.addEventListener('pointerup',e=>up(e,true));c.addEventListener('pointercancel',e=>up(e,false));c.addEventListener('wheel',e=>{e.preventDefault();zoomTo(Math.exp(-e.deltaY*.0015));},{passive:false});}
 for(const k of D.key){const b=document.createElement('button');b.type='button';b.textContent=k[0];b.onclick=()=>{if(k[1]===null){go(START.x,START.z);C.yaw=0;}else go(k[1],k[2]);closeMap();toast(k[0]+(k[1]===null?'으로 왔어요':' 쪽으로 왔어요'));};$('keys').append(b);}
-/* 41판: 스쿨버스 타는 곳으로 바로 가기 */
-if(window.Bus)for(const R of Bus.ROUTES.filter(r=>r.jump).reverse()){const[i,t,y]=R.jump,b=document.createElement('button');b.type='button';b.className='bus '+R.kind;b.innerHTML='<svg class="ic"><use href="#i-bus"/></svg>';b.append(t);b.onclick=()=>{go(...R.st[i].w);C.yaw=P.face=y;closeMap();toast(t.replace(/\(.*/,'')+'으로 왔어요');};$('keys').prepend(b);}
+/* 41판: 스쿨버스 타는 곳으로 바로 가기(43판: 학교 교문 단추 바로 뒤에 놓는다) */
+if(window.Bus)for(const R of Bus.ROUTES.filter(r=>r.jump).reverse()){const[i,t,y]=R.jump,b=document.createElement('button');b.type='button';b.className='bus '+R.kind;b.innerHTML='<svg class="ic"><use href="#i-bus"/></svg>';b.append(t);b.onclick=()=>{go(...R.st[i].w);C.yaw=P.face=y;closeMap();toast(t.replace(/\(.*/,'')+'으로 왔어요');};$('keys').firstChild.after(b);}
 $('goBtn').onclick=()=>{if(!M.t)return;go(M.t.x,M.t.z);closeMap();toast($('goName').textContent+' 쪽으로 왔어요');};
 
 /* 시작 */

@@ -68,30 +68,32 @@ function put(m,j,lx,ly,lz,th,ph,sx,sy,sz,C,S){const a=m.instanceMatrix.array,k=j
 /* ---- 걸음 ----
    u: 한 다리의 한 바퀴(0 뒤꿈치가 닿음 → D 발끝이 떨어짐 → 1 다시 닿음). 두 걸음이 한 바퀴다.
    F 에 발목의 앞쪽 거리·땅에서의 높이·발의 기울기(+ 발끝 들림)를 적는다. 높이는 신발에서 가장 낮은 곳이 땅에 닿도록 셈하므로 신발이 땅에 묻히지 않는다 */
-const g0={step:.6,D:.6,up:.6,dn:.3,lift:.05,run:0},F={x:0,y:0,p:0,on:true},ss=t=>t*t*(3-2*t);
+const g0={step:.6,D:.6,up:.6,dn:.3,lift:.05,run:0},F={x:0,y:0,p:0,on:true,fr:0},ss=t=>t*t*(3-2*t);
 /* 빠르기 v(m/s), 키 H 로 걸음을 정한다. 한 걸음의 길이는 빠를수록 길고 키가 작을수록 짧다 */
 function gait(v,H,jog){const w=v/Math.sqrt(H),r=jog?Math.min(1,Math.max(0,(w-.9)/.5)):Math.min(1,Math.max(0,(w-1.95)/.6));
-  g0.run=r;g0.step=(.27+.27*Math.min(w,2.1))*(1-r)+Math.max(.3,w/2.75)*r;      /* 키 1 기준 길이 */
+  g0.run=r;g0.step=(.27+.27*Math.min(w,1.35)+.12*Math.max(0,Math.min(w,2.1)-1.35))*(1-r)+Math.max(.3,w/2.75)*r;      /* 키 1 기준 길이 */
   const k=Math.min(1,w/1.2);g0.D=.61-.2*r;g0.up=(.35+.45*k)*(1-r)+1.05*r;g0.dn=.32*k*(1-r)+.1*r;g0.lift=.022+.03*k+.075*r;return g0;}
 const clearY=p=>p>=0?HEEL*Math.sin(p)+HA*Math.cos(p):TOE*Math.sin(-p)+HA*Math.cos(p);
 function foot(u,g){const D=g.D,tr=2*g.step*D,xf=tr*(.42+.03*g.run);
-  if(u<D){const X0=xf-2*g.step*u,h1=.14,h2=D*.52;F.on=true;
+  if(u<D){const X0=xf-2*g.step*u,h1=.14,h2=D*.52;F.on=true;F.fr=0;
     if(u<h1){const k=1-u/h1,p=g.dn*k*k;F.p=p;F.x=X0-HEEL+HEEL*Math.cos(p)-HA*Math.sin(p);F.y=clearY(p);}
     else if(u>h2){const k=(u-h2)/(D-h2),p=g.up*Math.pow(k,1.7);F.p=-p;F.x=X0+TOE-TOE*Math.cos(p)+HA*Math.sin(p);F.y=clearY(-p);}
     else{F.p=0;F.x=X0;F.y=HA;}return;}
-  F.on=false;const t=(u-D)/(1-D),e=ss(t),x0=xf-tr+TOE-TOE*Math.cos(g.up)+HA*Math.sin(g.up),x1=xf-HEEL+HEEL*Math.cos(g.dn)-HA*Math.sin(g.dn),q=Math.min(1,t*1.15);
+  F.on=false;const t=(u-D)/(1-D);F.fr=ss(Math.min(1,t/.35))*ss(Math.min(1,(1-t)/.8));const e=ss(t),x0=xf-tr+TOE-TOE*Math.cos(g.up)+HA*Math.sin(g.up),x1=xf-HEEL+HEEL*Math.cos(g.dn)-HA*Math.sin(g.dn),q=Math.min(1,t*1.15);
   F.p=-g.up*(1-ss(Math.min(1,q*1.25)))*(1+g.run*.35*Math.sin(PI*q))+g.dn*ss(Math.max(0,(t-.45)/.55));F.x=x0+(x1-x0)*e;F.y=clearY(F.p)+g.lift*Math.pow(Math.sin(PI*t),1.3)*(1+g.run*.7*(1-t));}
 /* 한 사람. c: life.js 의 사람, j: 몇 번째로 그리나, now: 초 */
 const leg=[{x:0,y:0,p:0},{x:0,y:0,p:0}];
 function draw(j,c,now){const H=c.h,b=c.look2,fat=b.fat*H,am=ss(Math.max(0,Math.min(1,c.am))),g=gait(c.gs,H,c.ty===3),u=((c.ph/(2*PI))%1+1)%1,run=g.run*am;
   X=c.px;Z=c.pz;Y=c.y;const C=Math.cos(c.yaw),S=Math.sin(c.yaw);
   /* 발 자리 */
-  let hip=HIP-.004;for(let k=0;k<2;k++){foot((u+k*.5)%1,g);const f=leg[k],gd=(k?c.gR:c.gL)/H;
+  /* 43판: 골반 높이는 '다리가 닿는 데까지'로 정하는데, 전에는 땅을 디딘 다리만 보아서 앞발이 닿는 순간 몸이 한 장 사이에 4~6cm 뚝 떨어졌다(걸음마다 한 번).
+     이제 허공에 있는 다리도 본다. 발이 땅에서 멀어질수록 여유(fr)를 주었다가 닿기 전에 천천히 거두므로 몸이 미리 부드럽게 내려간다. 두 다리의 값은 둥글게 이어 고른다 */
+  const SOFT=.0015+.0135*am;let e0=0;for(let k=0;k<2;k++){foot((u+k*.5)%1,g);const f=leg[k],gd=(k?c.gR:c.gL)/H;
       /* 멈추거나 떼기 시작할 때: 한 발씩 살짝 들어 가운데로 모은다 */
-      const lift=am>0&&am<1?.05*4*am*(1-am)*(F.x*(c.mv?1:-1)>0?1:0):0;
+      const lift=am>0&&am<1?.05*4*am*(1-am)*Math.max(0,Math.min(1,.5+F.x*(c.mv?6:-6))):0;
       f.x=F.x*am;f.p=F.p*am+c.slope*(F.on?1:.5);f.y=gd+HA+(F.y-HA)*am+lift;
-      if(F.on||am<1){const m=f.y+Math.sqrt(Math.max(.05,(L1+L2-.003)**2-f.x*f.x));if(m<hip)hip=m;}}
-  hip-=run*.035-run*.045*Math.max(0,Math.cos(4*PI*(u-.46)));
+      {const m=f.y+Math.sqrt(Math.max(.05,(L1+L2-.003)**2-f.x*f.x))+.035*F.fr*am;e0+=Math.exp((HIP-.004-m)/SOFT);}}
+  let hip=HIP-.004-SOFT*Math.log(1+e0);  hip-=run*.035-run*.045*Math.max(0,Math.cos(4*PI*(u-.46)));
   /* 골반과 다리 */
   const tw=.07*Math.cos(2*PI*u)*am,hx=.082*fat;
   for(let k=0;k<2;k++){const sd=k?1:-1,f=leg[k];let dx=f.x,dy=hip-f.y,d=Math.hypot(dx,dy);const m=L1+L2-.0015;if(d>m){dx*=m/d;dy*=m/d;d=m;}

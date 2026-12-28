@@ -25,6 +25,11 @@ function prep(r){if(r.cum)return;r.cum=[0];for(let i=0;i+3<r.p.length;i+=2)r.cum
 /* 38판(3차): 다리 밑으로 지나는 산책길을 걷는 사람은 골짜기 바닥을, 다리 위의 길을 걷는 사람은 다리 바닥을 딛는다 */
 const HY=(r,x,z)=>{if(!r||r.span||r.top||!W.groundAt)return W.hillAt(x,z);const g=W.groundAt(x,z),s=W.spanAt&&W.spanAt(x,z);return s!==undefined&&s-g<2?W.hillAt(x,z):g;};      /* 40판: 다리 끝처럼 밑이 2m 도 안 되는 자리에서는 다리 위를 걷는다 */
 function at(r,s,o){const c=r.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=(i-1)*2,l=c[i]-c[i-1]||1,t=Math.max(0,Math.min(1,(s-c[i-1])/l)),p=r.p;o.x=p[a]+(p[a+2]-p[a])*t;o.z=p[a+1]+(p[a+3]-p[a+1])*t;o.dx=(p[a+2]-p[a])/l;o.dz=(p[a+3]-p[a+1])/l;return o;}
+/* 43판(선생님 말씀: "사람들 걸을 때 한번 씩 뚝 뚝 끊기는 느낌이 들어"): 걷는 자리를 셈할 때 쓰는 at. 길이 꺾이는 점의 앞뒤 1.4m 에서 방향을 조금씩 돌려,
+   길 가운데에서 비켜 걷는 사람이 꺾이는 점에서 옆으로 뛰지 않게 한다. k 는 굽은 정도(안쪽으로 비켜 걸으면 짧게, 바깥쪽이면 길게 걷는 것을 맞추는 데 쓴다) */
+function atS(r,s,o){const c=r.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const p=r.p,a=(i-1)*2,l=c[i]-c[i-1]||1,q=s-c[i-1],t=Math.max(0,Math.min(1,q/l)),dx=(p[a+2]-p[a])/l,dz=(p[a+3]-p[a+1])/l;o.x=p[a]+(p[a+2]-p[a])*t;o.z=p[a+1]+(p[a+3]-p[a+1])*t;o.dx=dx;o.dz=dz;o.k=0;
+  const e=q>l/2?1:-1,j=i+e;if(j<1||j>=c.length)return o;const l2=c[j]-c[j-1];if(!(l2>.01))return o;const w=Math.min(1.4,l/2,l2/2),d=e>0?l-q:q;if(d>=w)return o;const b=(j-1)*2,ex=(p[b+2]-p[b])/l2,ez=(p[b+3]-p[b+1])/l2,u=.5*(1-Math.max(0,d)/w),x=dx+(ex-dx)*u,z=dz+(ez-dz)*u,m=Math.hypot(x,z);if(m<.3)return o;
+  o.dx=x/m;o.dz=z/m;o.k=e*Math.atan2(dx*ez-dz*ex,dx*ex+dz*ez)/(2*w);return o;}
 /* ---- 걷는 길 살피기(40판) ----
    길을 1m 칸으로 나누고, 칸마다 무엇인지와 옆으로 비켜 걸을 수 있는 폭을 적어 둔다(처음 쓸 때 한 번만 셈한다).
    t: 0 걸을 수 있는 곳, 1 횡단보도(w 가 그 건널목), 2 횡단보도 표시가 없는 골목길을 건너는 자리(살펴보고 건넌다), 3 못 가는 곳(횡단보도 아닌 찻길, 담, 난간, 건물, 물)
@@ -52,33 +57,40 @@ function sm(r,i){const n=cnt(r);i=Math.max(0,Math.min(n,i));if(r.sm[i])return r.
   return r.sm[i]={t,w,lo:l[0],hi:l[1],y};}
 const cap=r=>Math.max(1,Math.round(r.len/20)),many=(r,c)=>{let n=0;for(const q of people)if(q!==c&&q.r===r)n++;return n;};
 /* 나타날 자리: 앞뒤로 25m 넘게 걸을 수 있고, 그 길에 사람이 이미 많지 않으며, 다른 사람과 떨어진 곳(39.5판은 짧은 토막이나 외딴길에 스물여섯 명이 몰렸다) */
-function spawn(c,P){const near=paths.filter(r=>P.x>r.b[0]-170&&P.x<r.b[2]+170&&P.z>r.b[1]-170&&P.z<r.b[3]+170);if(!near.length){c.r=null;return;}
+/* 43판: 길 칸을 처음 살피는 셈이 한 장에 몰리면 화면이 멈칫한다. 그래서 칸을 하나 새로 살필 때마다 쉬어 가며(yield) 여러 장에 나눠 찾는다 */
+function* spawn(c,P){const near=paths.filter(r=>P.x>r.b[0]-170&&P.x<r.b[2]+170&&P.z>r.b[1]-170&&P.z<r.b[3]+170);if(!near.length)return;yield;
   for(let k=0;k<10;k++){const r=near[Math.floor(Math.random()*near.length)],s=Math.random()*r.len,q=at(r,s,{}),d=Math.hypot(q.x-P.x,q.z-P.z);if(d<(c.first?12:55)||d>180||many(r,c)>=cap(r))continue;
-    const i=Math.round(s);if(mid(r,i)!==0||sm(r,i).t!==0)continue;let a=i,b=i;while(a>0&&i-a<25&&mid(r,a-1)!==3)a--;while(b<r.sn&&b-i<25&&mid(r,b+1)!==3)b++;if(b-a<25&&!(a===0&&b===r.sn))continue;
-    if(people.some(e=>e!==c&&e.vis&&Math.hypot(e.px-q.x,e.pz-q.z)<4))continue;
-    c.r=r;c.s=s;c.dir=Math.random()<.5?1:-1;const m=sm(r,i);c.off=Math.max(m.lo,Math.min(m.hi,c.dir*c.lane));c.first=false;return;}c.r=null;}
+    const i=Math.round(s);cnt(r);if(r.sc[i]===undefined){mid(r,i);yield;}if(mid(r,i)!==0)continue;if(!r.sm[i]){sm(r,i);yield;}if(sm(r,i).t!==0)continue;let a=i,b=i;
+    while(a>0&&i-a<25){if(r.sc[a-1]===undefined){mid(r,a-1);yield;}if(mid(r,a-1)===3)break;a--;}while(b<r.sn&&b-i<25){if(r.sc[b+1]===undefined){mid(r,b+1);yield;}if(mid(r,b+1)===3)break;b++;}if(b-a<25&&!(a===0&&b===r.sn))continue;
+    if(Math.hypot(q.x-P.x,q.z-P.z)<(c.first?12:40)||people.some(e=>e!==c&&e.vis&&Math.hypot(e.px-q.x,e.pz-q.z)<4))continue;
+    c.r=r;c.s=s;c.dir=Math.random()<.5?1:-1;const m=sm(r,i);c.off=Math.max(m.lo,Math.min(m.hi,c.dir*c.lane));c.first=false;return;}}
 /* 길 끝에서 이어지는 길을 고른다. 들어서자마자 막히는 길은 고르지 않는다. 끝점끼리 만나는 길이 없으면 다른 길의 중간에 닿는 자리(ㅜ자 갈림길)도 찾는다.
    갈 곳이 없으면 돌아선다. 39.5판은 끝점만 보아서 갈림길마다 돌아섰다 */
 const okWay=(r,i,dir)=>{const n=cnt(r);for(let j=0;j<=10;j++){const k=i+dir*j;if(k<0||k>n)return j>0;if(mid(r,k)===3)return false;}return true;};
-function links(r,end){const K=end?'l1':'l0';if(r[K])return r[K];const i=end?r.p.length-2:0,x=r.p[i],z=r.p[i+1],l=[];for(const e of ends.get(ek(x,z))||[])if(e.r!==r||e.end!==(end?1:0)){cnt(e.r);const s=e.end?e.r.len:0;l.push({r:e.r,s,d:e.end?[-1]:[1]});}
+function links(r,end){const g=linkG(r,end);let q;do q=g.next();while(!q.done);return q.value;}
+function* linkG(r,end){const K=end?'l1':'l0';if(r[K])return r[K];const i=end?r.p.length-2:0,x=r.p[i],z=r.p[i+1],l=[];for(const e of ends.get(ek(x,z))||[])if(e.r!==r||e.end!==(end?1:0)){cnt(e.r);const s=e.end?e.r.len:0;l.push({r:e.r,s,d:e.end?[-1]:[1]});}
   for(const q of walks){if(q===r||l.some(e=>e.r===q)||x<q.b[0]-3||x>q.b[2]+3||z<q.b[1]-3||z>q.b[3]+3)continue;prep(q);let m=2.7,s=-1;for(let j=0;j+3<q.p.length;j+=2){const ax=q.p[j],az=q.p[j+1],ux=q.p[j+2]-ax,uz=q.p[j+3]-az,L2=ux*ux+uz*uz||1,t=Math.max(0,Math.min(1,((x-ax)*ux+(z-az)*uz)/L2)),d=Math.hypot(ax+ux*t-x,az+uz*t-z);if(d<m){m=d;s=q.cum[j/2]+Math.sqrt(L2)*t;}}
     if(s>=0)l.push({r:q,s,d:s<3?[1]:s>q.len-3?[-1]:[1,-1]});}
-  const o=[];for(const e of l)for(const d of e.d)if(okWay(e.r,Math.round(e.s),d))o.push({r:e.r,s:e.s,d});return r[K]=o;}
+  yield;const o=[];for(const e of l)for(const d of e.d){cnt(e.r);const i=Math.round(e.s);for(let j=0;j<=10;j++){const k=i+d*j;if(k<0||k>e.r.sn)break;if(e.r.sc[k]===undefined){mid(e.r,k);yield;}if(e.r.sc[k]===3)break;}if(okWay(e.r,i,d))o.push({r:e.r,s:e.s,d});}return r[K]=o;}
 function next(c){const r=c.r,l=links(r,c.dir>0).filter(e=>many(e.r,c)<cap(e.r)*1.6+1);
-  if(!l.length){c.dir=-c.dir;c.sp=0;c.s=Math.max(0,Math.min(r.len,c.s));Life.stat.dead++;return;}const e=l[Math.floor(Math.random()*l.length)];c.r=e.r;c.dir=e.d;c.s=e.s;
-  at(e.r,c.s,o3);const k=(c.px-o3.x)*-o3.dz+(c.pz-o3.z)*o3.dx;c.off=Math.max(-1.4,Math.min(1.4,k||0));}
+  if(!l.length||c.px===undefined){c.dir=-c.dir;c.sp=0;c.s=Math.max(0,Math.min(r.len,c.s));Life.stat.dead++;return;}const e=l[Math.floor(Math.random()*l.length)];c.r=e.r;c.dir=e.d;c.s=e.s;
+  /* 43판: 새 길에서는 지금 보이는 자리의 바로 옆에서 이어 걷는다(앞뒤로 밀리거나 당겨지지 않게) */
+  at(e.r,c.s,o3);c.s=Math.max(0,Math.min(e.r.len,c.s+Math.max(-1.6,Math.min(1.6,(c.px-o3.x)*o3.dx+(c.pz-o3.z)*o3.dz))));at(e.r,c.s,o3);const k=(c.px-o3.x)*-o3.dz+(c.pz-o3.z)*o3.dx;c.off=Math.max(-1.4,Math.min(1.4,k||0));}
 const mt=new T.Matrix4(),q=new T.Quaternion(),q2=new T.Quaternion(),ps=new T.Vector3(),sc=new T.Vector3(),up=new T.Vector3(0,1,0),col=new T.Color(),o={},o2={},nv=new T.Vector3();
 /* ---- 사람의 자세(40판) ----
-   (x,z) 는 길에서 셈한 '있어야 할 자리'다. 돌아서거나 다른 길로 갈아타면 이 자리가 옆으로 훌쩍 뛰는데,
+   (x,z) 는 길에서 셈한 '있어야 할 자리'다(43판부터는 이번 장에 움직인 뒤의 자리). 돌아서거나 다른 길로 갈아타면 이 자리가 옆으로 훌쩍 뛰는데,
    뛴 만큼을 ex,ez 에 담아 두고 걸어서 옮기는 빠르기로 줄인다. 그래서 보이는 자리는 늘 이어지고, 몸은 실제로 나아가는 쪽을 천천히 돌아본다.
    걸음의 바퀴(ph)는 보이는 자리가 나아간 거리로 돌리므로 발이 미끄러지지 않는다 */
 const wrap=a=>{a%=2*Math.PI;return a>Math.PI?a-2*Math.PI:a<-Math.PI?a+2*Math.PI:a;};
-function pose(c,dt,x,z,hx,hz,go,now,P){const fresh=c.tx===undefined,r=c.r;if(fresh){c.ex=c.ez=0;c.px=x;c.pz=z;c.yaw=Math.atan2(-hx,-hz);c.y=HY(r,x,z);c.gs=c.am=0;c.gL=c.gR=0;c.slope=0;c.hd=0;}
-  else{const jx=c.tx-x,jz=c.tz-z,j=Math.hypot(jx,jz);if(j>c.sp*dt*1.5+.04){c.ex+=jx+hx*c.sp*dt;c.ez+=jz+hz*c.sp*dt;}}
-  c.tx=x;c.tz=z;const l=Math.hypot(c.ex,c.ez);if(l>0){const k=Math.max(0,1-Math.min(1.7,1.05+l*.5)*dt/l);c.ex*=k;c.ez*=k;}
-  const ox=c.px,oz=c.pz;c.px=x+c.ex;c.pz=z+c.ez;const mx=c.px-ox,mz=c.pz-oz,mv=dt>1e-4?Math.hypot(mx,mz)/dt:0;
+/* 43판: 보이는 자리(px,pz)는 '있어야 할 자리'를 그대로 베끼지 않고, 속도(vx,vz)를 이어 가며 따라간다(굼뜨지도 튀지도 않는 용수철, FOL 이 클수록 바짝 따라간다).
+   전에는 비켜 걷기를 시작하고 멈추는 순간, 길이 꺾이는 점, 길을 갈아타는 순간마다 한 장 사이에 빠르기가 0.5~6m/s 씩 튀었다 */
+const FOL=7;
+function pose(c,dt,x,z,hx,hz,go,now,P){const fresh=c.tx===undefined,r=c.r;let ux=hx*c.sp,uz=hz*c.sp;if(fresh){c.ex=c.ez=c.eu=0;c.px=x;c.pz=z;c.vx=c.vz=0;c.yaw=Math.atan2(-hx,-hz);c.y=HY(r,x,z);c.gs=c.am=0;c.gL=c.gR=0;c.slope=0;c.hd=0;}
+  else{const jx=c.tx-x,jz=c.tz-z,j=Math.hypot(jx,jz);if(j>c.sp*dt*1.9+1.4*dt+.015){c.ex+=jx+ux*dt;c.ez+=jz+uz*dt;}else if(dt>1e-4){ux=-jx/dt;uz=-jz/dt;}}
+  c.tx=x;c.tz=z;const l=Math.hypot(c.ex,c.ez);if(l>0){const u=c.eu=Math.min(c.eu+2.5*dt,.9+l*.5,l*3.5+.03),k=Math.max(0,1-u*dt/l);if(dt>1e-4){ux+=c.ex*(k-1)/dt;uz+=c.ez*(k-1)/dt;}c.ex*=k;c.ez*=k;}else c.eu=0;
+  const ox=c.px,oz=c.pz;if(dt>1e-4){const a=2*FOL*dt,b=FOL*FOL*dt,m=1/(1+a+b*dt);c.vx=(c.vx+a*ux+b*(x+c.ex-ox))*m;c.vz=(c.vz+a*uz+b*(z+c.ez-oz))*m;c.px+=c.vx*dt;c.pz+=c.vz*dt;}const mx=c.px-ox,mz=c.pz-oz,mv=dt>1e-4?Math.hypot(mx,mz)/dt:0;
   /* 걸음의 빠르기와 시작·멈춤 */
-  if(!fresh)c.gs+=(Math.min(4,mv)-c.gs)*Math.min(1,dt*9);const on=mv>.12;if(on&&!c.mv&&c.am<=0)c.ph=2*Math.PI*(c.id&1?.3:.8);c.mv=on;
+  if(!fresh)c.gs+=(Math.min(4,mv)-c.gs)*Math.min(1,dt*9);const on=mv>(c.mv?.09:.16);if(on&&!c.mv&&c.am<=0)c.ph=2*Math.PI*(c.id&1?.3:.8);c.mv=on;
   c.am=Math.max(0,Math.min(1,c.am+(on?dt/.22:-dt/.34)));
   if(on||c.am>0){const g=Walkers.gait(Math.max(.35,c.gs),c.h,c.ty===3);c.ph+=2*Math.PI*(on?mv*dt:0)/(2*g.step*c.h);}
   /* 몸의 방향: 나아가는 쪽. 서 있으면 길의 방향 */
@@ -88,7 +100,7 @@ function pose(c,dt,x,z,hx,hz,go,now,P){const fresh=c.tx===undefined,r=c.r;if(fre
   /* 높이: 가까운 사람은 두 발이 놓이는 곳의 땅을 따로 잰다(턱과 비탈에서 발이 묻히거나 뜨지 않게) */
   const y=HY(r,c.px,c.pz);c.y=fresh||Math.abs(y-c.y)>.6?y:c.y+(y-c.y)*Math.min(1,dt*11);
   if(Math.hypot(c.px-P.x,c.pz-P.z)<60){const g=Walkers.gait(c.gs,c.h,c.ty===3),u=((c.ph/(2*Math.PI))%1+1)%1,fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw),q=.082*c.h;let sl=0;
-    for(let k=0;k<2;k++){Walkers.foot((u+k*.5)%1,g);const f=(Walkers.F.x*c.am+.04)*c.h,sd=k?q:-q,gx=c.px+fx*f-fz*sd,gz=c.pz+fz*f+fx*sd,h=HY(r,gx,gz)-c.y,t=Math.max(-.3,Math.min(.3,h));if(k)c.gR+=(t-c.gR)*Math.min(1,dt*22+(fresh?1:0));else c.gL+=(t-c.gL)*Math.min(1,dt*22+(fresh?1:0));}
+    for(let k=0;k<2;k++){Walkers.foot((u+k*.5)%1,g);const f=(Walkers.F.x*c.am+.04)*c.h,sd=k?q:-q,gx=c.px+fx*f-fz*sd,gz=c.pz+fz*f+fx*sd,h=HY(r,gx,gz)-c.y,t=Math.max(-.3,Math.min(.3,h));if(k)c.gR+=(t-c.gR)*Math.min(1,dt*15+(fresh?1:0));else c.gL+=(t-c.gL)*Math.min(1,dt*15+(fresh?1:0));}
     sl=Math.atan2(HY(r,c.px+fx*.45,c.pz+fz*.45)-HY(r,c.px-fx*.45,c.pz-fz*.45),.9);c.slope+=((Math.abs(sl)<.3?sl:0)-c.slope)*Math.min(1,dt*6+(fresh?1:0));}
   else{c.gL*=.9;c.gR*=.9;c.slope*=.9;}
   c.vis=true;}
@@ -113,6 +125,15 @@ function plantAt(x,z,gx,gz,h){if(W.blocked(x,z))return null;if(W.rawRoad(x,z))re
   /* 색: 무리마다 누런 풀, 짙은 풀, 푸른 풀로 조금씩 다르다 */
   const l=.84+.26*rnd(gx,gz+9),tone=vn(x*.047+3,z*.047),dry=tone>.62?.16:0,blue=tone<.3?.08:0;
   return{k:'grass',s,r:l*(1+dry-blue),g:l,b:l*(.9-dry+blue*.6)};}
+/* ---- 미리 살피기(43판) ----
+   사람마다 앞으로 14m 의 길 칸과 곧 닿을 갈림길을 미리 조금씩 살펴 둔다. 한 장에 쓰는 시간을 0.7ms 로 묶어서 화면이 멈칫하지 않게 한다(새 사람이 나타날 자리를 찾는 일도 여기서 나눠 한다) */
+let job=null,lk=null,wi=0;const LAP=.7;
+function work(P){const t0=performance.now(),late=()=>performance.now()-t0>LAP;
+  if(lk){do{if(lk.next().done){lk=null;break;}}while(!late());if(late())return;}
+  for(let n=0;n<NP;n++){const c=people[wi=(wi+1)%NP],r=c.r;if(!r)continue;const N=cnt(r),i=Math.round(c.s);for(let j=0;j<15;j++){const k=i+c.dir*j;if(k<0||k>N){const end=c.dir>0,l=r[end?'l1':'l0'];if(!l){lk=linkG(r,end);wi=(wi+NP-1)%NP;do{if(lk.next().done){lk=null;break;}}while(!late());return;}
+        for(const e of l)for(let h=0;h<=5;h++){const q=Math.round(e.s)+e.d*h;if(q<0||q>cnt(e.r))break;if(!e.r.sm[q]){sm(e.r,q);if(late())return;}}break;}
+      if(!r.sm[k]){sm(r,k);if(late())return;}}}
+  if(job){const c=job.c;for(;;){if(c.r||job.g.next().done){if(!c.r)c.wait=.5+Math.random()*2;job=null;break;}if(late())break;}}}
 window.Life={
   init(scene,w){W=w;const keys=W.D.groundKeys;for(const a of W.areas){for(let x=Math.floor(a.b[0]/CELL);x<=Math.floor(a.b[2]/CELL);x++)for(let z=Math.floor(a.b[1]/CELL);z<=Math.floor(a.b[3]/CELL);z++){const k=x+','+z;(grid.get(k)||grid.set(k,[]).get(k)).push(a);}}
     for(const l of grid.values())l.sort((a,b)=>keys.indexOf(a.k)-keys.indexOf(b.k));
@@ -146,12 +167,12 @@ window.Life={
         else if(pl.k==='flower'){if(b<FN)flower.setMatrixAt(b++,mt);}else if(a<GN){grass.setMatrixAt(a,mt);grass.setColorAt(a++,col.setRGB(pl.r,pl.g,pl.b));}}
       grass.count=a;flower.count=b;grass.instanceMatrix.needsUpdate=flower.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
       if(reed){reed.count=c;reed.instanceMatrix.needsUpdate=true;if(reed.instanceColor)reed.instanceColor.needsUpdate=true;}}
-    const TR=window.Traffic,CL=window.Cars?Cars.all:[],py=P.y;
+    work(P);const TR=window.Traffic,CL=window.Cars?Cars.all:[],py=P.y;
     for(let i=0;i<NP;i++){const c=people[i];c.vis=false;c.onRoad=false;const r0=c.r,d0=c.dir;
-      if(!c.r){c.tx=undefined;c.sp=0;c.wait-=dt;if(c.wait<=0){c.wait=.5+Math.random()*2;spawn(c,P);}if(!c.r)continue;}
-      const r=c.r;at(r,c.s,o);const hx=o.dx*c.dir,hz=o.dz*c.dir,nx=-o.dz,nz=o.dx,x=o.x+nx*c.off,z=o.z+nz*c.off;if(Math.hypot(x-P.x,z-P.z)>210){c.r=null;c.tx=undefined;continue;}
+      if(!c.r){c.tx=undefined;c.sp=0;c.wait-=dt;if(c.wait<=0&&!job){job={c,g:spawn(c,P)};}continue;}
+      const r=c.r;atS(r,c.s,o);const kv=o.k,hx=o.dx*c.dir,hz=o.dz*c.dir,nx=-o.dz,nz=o.dx,x=o.x+nx*c.off,z=o.z+nz*c.off;if(Math.hypot(x-P.x,z-P.z)>210){c.r=null;c.tx=undefined;continue;}
       const n=cnt(r),i0=Math.round(c.s),a0=sm(r,i0),fi=Math.round(c.s+c.dir*1.45),a1=fi<0||fi>n?a0:sm(r,fi),fj=Math.round(c.s+c.dir*3.6),a2=fj<0||fj>n?a1:sm(r,fj);
-      let go=true,vv=c.v;c.onRoad=(a0.t===1||a0.t===2)&&W.carRoad(x,z)>0;
+      let go=true,vv=c.v,br=.75;c.onRoad=(a0.t===1||a0.t===2)&&W.carRoad(x,z)>0;
       if(a0.t===1&&TR)TR.occupy(a0.w);
       /* 있으면 안 되는 곳(지도 자료가 겹친 자리)에 서 있게 되면 그대로 지나 나오고, 오래 걸리면 거둔다 */
       if(a0.t===3){c.esc=(c.esc||0)+dt;if(c.esc>4){c.esc=0;c.wait=1;c.r=null;c.tx=undefined;Life.stat.esc++;continue;}}else c.esc=0;
@@ -162,7 +183,9 @@ window.Life={
         if(w&&w.sig){if(TR&&!TR.canEnter(w))go=false;}
         else{if(c.lookW!==key){c.look=(w?1.2:.9)+Math.random()*(w?1:.6);c.lookW=key;}if(w&&TR)TR.want(w);if(c.look>0){c.look-=dt;go=false;}}
         /* 차가 가까이 달려오고 있으면 들어서지 않는다 */
-        if(go)for(const q of CL){if(!q.r)continue;const u=w?w.x:o2.x,v=w?w.z:o2.z,al=(u-q.x)*q.hx+(v-q.z)*q.hz,la=Math.abs((v-q.z)*q.hx-(u-q.x)*q.hz);if(w?(q.v>1.5&&Math.hypot(q.x-u,q.z-v)<16&&al>0):(la<5&&al>-3&&al<(q.v>.3?4+q.v*4:3.2))){go=false;break;}}}
+        if(go)for(const q of CL){if(!q.r)continue;const u=w?w.x:o2.x,v=w?w.z:o2.z,al=(u-q.x)*q.hx+(v-q.z)*q.hz,la=Math.abs((v-q.z)*q.hx-(u-q.x)*q.hz);if(w?(q.v>1.5&&Math.hypot(q.x-u,q.z-v)<16&&al>0):(la<5&&al>-3&&al<(q.v>.3?4+q.v*4:3.2))){go=false;break;}}
+        /* 43판: 턱까지 남은 거리. 걸음을 빨리한 참에 빨간불이 되어도 턱을 넘어서지 않고 선다 */
+        if(!go){const e=sm(r,i0+c.dir).t;br=Math.max(.06,(i0+c.dir*(e===1||e===2?.5:1.5)-c.s)*c.dir-.35);}}
       else if(a0.t===0&&a1.t===0)c.lookW=null;
       if(!go)vv=0;else{
         /* 38판: 신호 횡단보도 위에서는 9초 안에 건너도록 걸음을 재촉한다(보행 초록을 짧게 줄였으므로, 넓은 길에서 차가 오래 기다리지 않게) */
@@ -179,9 +202,11 @@ window.Life={
       {const cl=(v,m)=>Math.max(m.lo,Math.min(m.hi,v));let tg=av?c.off+av:c.dir*c.lane;if(a2.t!==3)tg=cl(tg,a2);if(a1.t!==3)tg=cl(tg,a1);if(a0.t!==3&&Math.max(a0.lo,a1.lo)<=Math.min(a0.hi,a1.hi))tg=cl(tg,a0);
         const k=(av||c.off<a0.lo||c.off>a0.hi||c.off<a1.lo||c.off>a1.hi?1.2:.75)*dt*(c.sp>.2?1:.5);c.off+=Math.max(-k,Math.min(k,tg-c.off));
         if(!c.onRoad&&a1.t!==3&&(c.off<a1.lo-.3||c.off>a1.hi+.3))vv=Math.min(vv,.5);}      /* 난간 끝처럼 갑자기 좁아지는 자리에서는 옆으로 다 옮길 때까지 늦춘다 */
-      /* 빠르기를 한 번에 바꾸지 않는다. 멈출 때는 28cm 안에서 선다(1.4m 앞에서 살피므로 찻길로 넘어가지 않는다) */
-      if(c.dir===d0)c.sp+=Math.max(-6.5*dt,Math.min(4.5*dt,vv-c.sp));if(c.sp<.02&&!vv)c.sp=0;
-      c.s+=c.sp*dt*c.dir;c.hx=hx;c.hz=hz;pose(c,dt,x,z,hx,hz,go,now,P);if(c.s>r.len||c.s<0)next(c);
+      /* 빠르기를 한 번에 바꾸지 않는다. 43판: 0.2초 만에 뚝 서던 것을 0.6초쯤에 걸쳐 서게 했다. 찻길 앞에서는 턱까지 남은 거리(br) 안에 서도록 셈한다 */
+      if(c.dir===d0)c.sp+=Math.max(-Math.max(2.4,c.sp*c.sp/(2*br))*dt,Math.min(2.8*dt,vv-c.sp));if(c.sp<.02&&!vv)c.sp=0;
+      /* 먼저 움직이고, 움직인 자리를 그린다. 전에는 움직이기 전 자리를 그려서 화면이 한 번 밀리면 사람이 한 장 늦게 따라 뛰었다 */
+      c.s+=c.sp*dt*c.dir/Math.max(.55,Math.min(1.7,1-c.off*kv));if(c.s>r.len||c.s<0)next(c);c.hx=hx;c.hz=hz;
+      atS(c.r,c.s,o);pose(c,dt,o.x-o.dz*c.off,o.z+o.dx*c.off,o.dx*c.dir,o.dz*c.dir,go,now,P);
       /* 39판: 같은 길에서 5초 안에 세 번 돌아서는 사람은 거둔다(다른 곳에 다시 나타난다). 40판에서는 나타날 때와 길을 고를 때 막힌 토막을 미리 거르므로 거의 쓰이지 않는다 */
       if(c.r===r0&&c.dir!==d0){const t=now/1000;if(t-(c.fT||-99)<5){if((c.fN=(c.fN||0)+1)>=2){c.fN=0;c.fT=-99;c.wait=1+Math.random()*2;c.r=null;c.vis=false;c.tx=undefined;Life.stat.gone++;}}else c.fN=0;if(c.r)c.fT=t;}}
     for(const c of people)c.vis2=c.vis;

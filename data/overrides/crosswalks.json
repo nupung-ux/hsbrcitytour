@@ -1,7 +1,7 @@
 {
  "note": "건널목(횡단보도) 보정 자료. tools/build_data.py 가 읽는다. 건널목마다 고유 이름(id)이 있다: OSM 건널목 점은 n<점 번호>, 인도 선에서 온 것은 n<점>_<길> 또는 w<선>_<길>, 조사해서 더한 것은 여기 적은 id. 신호등은 이 id 로 건널목과 이어진다(순번이 바뀌어도 끊기지 않는다).",
  "how": {
-  "add": "없는데 실제로 있는 건널목을 더한다: id, at[x,z], osm_way(놓일 찻길, 없으면 가장 가까운 찻길), signal(신호등 있음), source, observed, estimated, confidence, needs_check",
+  "add": "없는데 실제로 있는 건널목을 더한다: id, at[x,z], osm_way(놓일 찻길, 없으면 가장 가까운 찻길), signal(신호등 있음), on_service(단지 안쪽 길 위에 놓음), source, observed, estimated, confidence, needs_check",
   "remove": "자료에는 있지만 실제로 없는 건널목을 지운다: id 또는 at+radius_m, reason, source",
   "set": "자리나 모양을 고친다: id, at(옮길 자리), angle_deg(찻길 방향), width_m(건너는 길이), depth_m(줄무늬 깊이), signal, yellow, island(가운데 대기 자리), bike_side(옆에 붙은 붉은 자전거 횡단도가 있는 쪽: north/south/east/west)",
   "no_auto": "후보 목록(crosswalk-candidates.json)에서 빼 둘 자리: at, radius_m, reason",
@@ -10,6 +10,10 @@
   "checked": "조사해서 지도 자료와 같다고 확인한 것(값을 바꾸지 않은 것)의 기록"
  },
  "add": [
+  {"id": "xw-5gil-55gate-s", "at": [149.2, -150.4], "signal": true, "source": "선생님이 주신 네거리 사진 1장(남쪽 차로에서 북쪽을 봄. 눈으로만 보고 저장소에 넣지 않음)과 게임 화면, 말씀(\"이쪽에 횡단보도\")", "observed": "네거리 남쪽, 큰길을 건너는 흰 줄 횡단보도와 그 앞 정지선, 차량 신호등(좌회전 포함)과 보행 신호등", "estimated": "자리와 줄무늬 폭(사진에서 어림), 신호등 기둥 자리, 신호 시간", "confidence": "high", "needs_check": false},
+  {"id": "xw-5gil-55gate-n", "at": [150.9, -170.2], "signal": true, "source": "선생님이 주신 네거리 사진 1장(남쪽 차로에서 북쪽을 봄. 눈으로만 보고 저장소에 넣지 않음)과 게임 화면, 말씀(\"이쪽에 횡단보도\")", "observed": "네거리 북쪽, 큰길을 건너는 흰 줄 횡단보도", "estimated": "자리와 줄무늬 폭(사진에서 어림), 신호등 기둥 자리, 신호 시간", "confidence": "high", "needs_check": false},
+  {"id": "xw-5gil-55gate-w", "at": [140.4, -160.9], "on_service": true, "signal": true, "source": "선생님이 주신 네거리 사진 1장(남쪽 차로에서 북쪽을 봄. 눈으로만 보고 저장소에 넣지 않음)과 게임 화면, 말씀(\"이쪽에 횡단보도\")", "observed": "네거리 서쪽(파크릭스 문 앞), 들머리 길을 건너는 흰 줄 횡단보도", "estimated": "자리와 줄무늬 폭(사진에서 어림), 신호등 기둥 자리, 신호 시간", "confidence": "high", "needs_check": false},
+  {"id": "xw-5gil-55gate-e", "at": [161.0, -159.5], "signal": true, "source": "선생님이 주신 네거리 사진 1장(남쪽 차로에서 북쪽을 봄. 눈으로만 보고 저장소에 넣지 않음)과 게임 화면, 말씀(\"이쪽에 횡단보도\")", "observed": "네거리 동쪽(다리 앞), 다리로 가는 길을 건너는 흰 줄 횡단보도", "estimated": "자리와 줄무늬 폭(사진에서 어림), 신호등 기둥 자리, 신호 시간", "confidence": "high", "needs_check": false},
   {"id": "xw-mokdong-inner-w-north", "at": [-1391.1, -143.1], "signal": false, "source": "선생님이 주신 하늘 사진 1장·지도 화면 2장·로드뷰 화면 14장(2026년 6월 촬영이라고 적힘. 눈으로만 보고 저장소에 넣지 않음)과 말씀(\"지도에 나온 상가 안쪽 모습이야. 파란길을 따라서 찍은 모습이야. 주차장도 만들어주고 안쪽 상가 모습도 수정해줘\")", "streetview_date": "2026-06", "observed": "서쪽 길 북쪽 끝의 붉은 바탕 흰 줄 횡단보도", "estimated": "자리(하늘 사진에서 잰 어림값)", "confidence": "mid", "needs_check": false},
   {"id": "xw-mokdong-inner-n-west", "at": [-1376.2, -148.9], "signal": false, "source": "선생님이 주신 하늘 사진 1장·지도 화면 2장·로드뷰 화면 14장(2026년 6월 촬영이라고 적힘. 눈으로만 보고 저장소에 넣지 않음)과 말씀(\"지도에 나온 상가 안쪽 모습이야. 파란길을 따라서 찍은 모습이야. 주차장도 만들어주고 안쪽 상가 모습도 수정해줘\")", "streetview_date": "2026-06", "observed": "북쪽 길, 서쪽 갈림길 바로 동쪽의 흰 줄 횡단보도", "estimated": "자리(하늘 사진에서 잰 어림값)", "confidence": "mid", "needs_check": false},
   {"id": "xw-mokdong-inner-n-east", "at": [-1305.0, -130.5], "signal": false, "source": "선생님이 주신 하늘 사진 1장·지도 화면 2장·로드뷰 화면 14장(2026년 6월 촬영이라고 적힘. 눈으로만 보고 저장소에 넣지 않음)과 말씀(\"지도에 나온 상가 안쪽 모습이야. 파란길을 따라서 찍은 모습이야. 주차장도 만들어주고 안쪽 상가 모습도 수정해줘\")", "streetview_date": "2026-06", "observed": "북쪽 길, 동쪽 갈림길 바로 서쪽의 흰 줄 횡단보도", "estimated": "자리(하늘 사진에서 잰 어림값)", "confidence": "mid", "needs_check": false},
@@ -154,6 +158,8 @@
     {"id": "w1361339660_1265930833", "reason": "한 횡단보도 선이 세 찻길이 만나는 자리에 걸쳐 있다. 39.5판까지 그려 온 w1361339660_516005131(동서로 건너는 방향)만 남긴다. 현장은 확인하지 못함", "source": "OSM 선 자료의 겹침 정리"},
     {"id": "w1361339660_520735995", "reason": "한 횡단보도 선이 세 찻길이 만나는 자리에 걸쳐 있다. 39.5판까지 그려 온 w1361339660_516005131(동서로 건너는 방향)만 남긴다. 현장은 확인하지 못함", "source": "OSM 선 자료의 겹침 정리"}],
  "set": [
+  {"id": "xw-5gil-55gate-s", "yellow": false, "source": "선생님이 주신 네거리 사진 1장(눈으로만 보고 저장소에 넣지 않음)", "observed": "횡단보도 줄은 흰색, 신호등은 검은 틀과 회색 기둥", "confidence": "high"},
+  {"id": "xw-5gil-55gate-w", "yellow": false, "source": "선생님이 주신 네거리 사진 1장(눈으로만 보고 저장소에 넣지 않음)", "observed": "횡단보도 줄은 흰색, 신호등은 검은 틀과 회색 기둥", "confidence": "high"},
   {
    "id": "n13208827341",
    "signal": true,
@@ -250,14 +256,7 @@
     {"id": "loren-axis-free-1", "at": [475, 92], "radius_m": 6, "reason": "39.5판: 배치도에 남북 보행로가 단지 안 찻길을 같은 포장으로 가로지른다. 횡단보도 줄은 확인하지 못해 그리지 않고 건너갈 수만 있게 둔다", "needs_check": true},
     {"id": "loren-axis-free-2", "at": [466.5, 25], "radius_m": 6, "reason": "39.5판: 배치도에 남북 보행로가 단지 안 찻길을 같은 포장으로 가로지른다. 횡단보도 줄은 확인하지 못해 그리지 않고 건너갈 수만 있게 둔다", "needs_check": true},
     {"id": "loren-axis-free-3", "at": [459.7, -29.7], "radius_m": 6, "reason": "39.5판: 배치도에 남북 보행로가 단지 안 찻길을 같은 포장으로 가로지른다. 횡단보도 줄은 확인하지 못해 그리지 않고 건너갈 수만 있게 둔다", "needs_check": true},
-    {"id": "loren-axis-free-4", "at": [480.6, 139], "radius_m": 6, "reason": "39.5판: 배치도에 남북 보행로가 단지 안 찻길을 같은 포장으로 가로지른다. 횡단보도 줄은 확인하지 못해 그리지 않고 건너갈 수만 있게 둔다", "needs_check": true},
-  {
-   "id": "free-5gil-55gate-junction",
-   "at": [150.6, -160.6],
-   "radius_m": 9.5,
-   "reason": "39.1판: 5길(4차로)을 횡단보도로만 건너게 막으면서, 55단지 들머리 네거리에는 건널 자리를 남겨 둔다. 이 네거리는 신호등 네거리로 조사되었으나(docs/v38-survey.md E2, 로드뷰 2026년 9월) 횡단보도 줄을 직접 보지 못해 줄무늬와 신호는 그리지 않았다",
-   "needs_check": true
-  }
+    {"id": "loren-axis-free-4", "at": [480.6, 139], "radius_m": 6, "reason": "39.5판: 배치도에 남북 보행로가 단지 안 찻길을 같은 포장으로 가로지른다. 횡단보도 줄은 확인하지 못해 그리지 않고 건너갈 수만 있게 둔다", "needs_check": true}
  ],
  "speed_bumps": [
   {
