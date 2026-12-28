@@ -468,4 +468,6 @@ SET[96]=o=>{const{g,C,bx,lb,quad,L,groundAt,at,rand,x,z}=o,Y=groundAt(x,z),h=.75
 SET[97]=o=>{const{g,C,lb,bx,groundAt,at}=o,wh=C('#e6e0d6'),br=C('#5e4335'),b2=C('#745443'),H=(u,v)=>{const q=at(u,v);return groundAt(q[0],q[1]);};g.base=0;const n=112,LU=17;o.solid(0,0,2*LU,.3,H(0,0),2.6);
   for(let i=0;i<n;i++){const u=-LU+(i+.5)*2*LU/n,y=H(u,0),w=2.15+.35*Math.sin(u*.42+1)+.2*Math.sin(u*1.1),t=.75+.3*Math.sin(u*.33);lb(u,y-.3,0,u,y+w,0,.17,i%2?wh:br,.1);lb(u,y+w,0,u,y+w+.62,t,.17,i%2?b2:br,.1);}
   for(let i=0;i<12;i++){const u0=-LU+i*2*LU/12,u1=u0+2*LU/12;lb(u0,H(u0,0)+.3,-.1,u1,H(u1,0)+.3,-.1,.08,br,.1);lb(u0,H(u0,0)+1.7,-.1,u1,H(u1,0)+1.7,-.1,.08,br,.1);}g.base=null;};
+/* 98(40.2판): 진분홍 철쭉 화단. u 길이는 4, 둥근 포기 다섯(목동중 운동장 돌 계단 자리 위, 운동장 사진). 포기 셋 가운데 하나쯤은 잎이 더 보인다 */
+SET[98]=o=>{const{g,C,ball,hillAt,rand,x,z,at}=o,az=['#d0407f','#dc5f97','#c93a76','#5f8f45'].map(C);g.base=0;for(let i=0;i<5;i++){const u=-1.6+i*.8,v=(rand(x+i,z)-.5)*.5,q=at(u,v),r=.5+rand(z,x+i)*.16;ball(u,hillAt(q[0],q[1])+r*.45,v,r,r*.72,r,az[Math.floor(rand(x+i*3,z+i)*4)]);}g.base=null;};
 })();
