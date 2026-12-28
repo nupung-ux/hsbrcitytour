@@ -1,8 +1,9 @@
-/* 버스 타기(41판 스쿨버스, 42판 시내버스 205번). 선생님 말씀: "버스 정류장에서 버스타기를 하면 버스타는 모습이 나오고 안에서 바깥 풍경이 보이고 한쪽에는 약도에 버스가 이동하는 동선이 보이고"
+/* 버스 타기(41판 스쿨버스, 42판 시내버스 205번, 44판 208번과 동탄2순환(D)). 선생님 말씀: "버스 정류장에서 버스타기를 하면 버스타는 모습이 나오고 안에서 바깥 풍경이 보이고 한쪽에는 약도에 버스가 이동하는 동선이 보이고"
    - 자리: 선생님이 주신 학교 안내장과 답을 보고 정했다. 안내장의 출발 시각·학년별 시간표·연락처는 누구나 보는 사이트라서 넣지 않는다.
    - 길: 지도 자료의 찻길(World.roads)을 이어서 그때그때 찾는다. 노선(ROUTES)에는 거쳐 갈 자리만 적는다.
    - 신호·횡단보도·앞차는 다른 차와 똑같이 지킨다(js/traffic.js, js/cars.js). 다른 차와 보행자에게는 Cars.guests 로 버스가 있다고 알린다.
    - 205번: 선생님이 주신 노선 지도 화면을 눈으로 보고 정류장 차례와 지나는 길을 맞췄다. 우리 지도 안(파크릭스~호반써밋포레.창의고)만 다닌다. 시각은 넣지 않는다.
+   - 208번, 동탄2순환(D)(44판): 서는 곳과 차례는 웹에서 찾은 글에 적힌 것만 넣었다(docs/v44-city-bus.md). 그 사이에 어느 길로 가는지는 어림이다. 시각은 넣지 않는다.
    - 버스 모양(색·크기·좌석)과 빠르기(시속 30km)는 꾸민 것이다. 실제 차와 운행 정보가 아니다.
    버스 자리틀: x 앞(+), y 위, z 오른쪽(문 쪽). 그릴 때는 앞이 +z 가 되게 돌린다(js/vehicles.js 와 같다) */
 window.Bus=(function(){
@@ -12,7 +13,7 @@ let W,scene,cam,A,ready=false;      /* A: main.js 가 건네는 것(P, C, hero, 
 
 /* ---------- 노선. st: 서는 곳(n 이름, s 짧은 이름, w 기다리는 인도, v 그 자리에 가까운 via 의 번호, eye 카메라 자리), via: 버스가 차례로 지날 자리,
    yield: 끼어들 때 양보받는 자리, see: 창밖 안내(SEE 의 열쇠), jump: 지도의 바로 가기 단추(서는 곳 번호, 글, 바라볼 쪽),
-   turn: 왼쪽 돌기와 큰길 가로지르기를 양보 자리로 저절로 더한다(시내버스는 늘 더한다) ---------- */
+   turn: 왼쪽 돌기와 큰길 가로지르기를 양보 자리로 저절로 더한다(시내버스는 늘 더한다), num: 버스 앞뒤 글과 표지에 적는 번호 ---------- */
 const ROUTES=[
   /* 43판: 노선 1 등교·하교와 노선 2 하교. 도는 곳은 학교 안내장과 선생님 말씀대로 했고(등교 노선 1 은 3840동과 3822동 사이 둥근 길에서, 하교 노선 2 는 "아파트 끝에 가서 돌아"),
      출발 시각과 시간표는 넣지 않는다.
@@ -30,14 +31,31 @@ const ROUTES=[
   {id:'s2out',kind:'school',no:'노선 2',way:'하교',title:'학교에서 파크릭스로',who:'실제로는 파크릭스 51-1·51-2블록 친구들이 타요. 여기서는 누구나 탈 수 있어요.',
     st:[{n:'화성바른초등학교',v:1,w:[66.8,56.8],also:[61.6,37.2],sg:2.2,eye:[3.2,3.2],tip:'학교 앞 횡단보도 건너편에서 타요. '},{n:'동탄파크릭스',v:2,w:[260.7,-964.8]}],
     via:[[2,167],[66,46],[261,-956],[243.7,-1044.7],[209,-700]],yield:[[226.4,-1055.9]],see:['px','38'],end:'동탄파크릭스에 도착했어요. 버스는 앞쪽 둥근 길을 돌아 학교로 돌아가요.'},
-  {id:'c205w',kind:'city',no:'205번',way:'창의고 방면',title:'파크릭스 → 창의고',sign:'창의고·병점역',
+  {id:'c205w',kind:'city',no:'205번',num:'205',way:'창의고 방면',title:'파크릭스 → 창의고',sign:'창의고·병점역',
     st:[{n:'동탄파크릭스',v:3,w:[242,-963.9]},{n:'행복주택',v:4,w:[190.6,-534.1]},{n:'55단지',v:5,w:[141.3,-187.3]},{n:'동탄9동행정복지센터',s:'행정복지센터',v:6,w:[-132.6,207.6]},{n:'동탄숨마데시앙',s:'숨마데시앙',v:7,w:[-450,42.5]},{n:'동탄아테라파밀리에',s:'아테라',v:8,w:[-557.6,-158]},{n:'현민초등학교',s:'현민초',v:9,w:[-930,62.3]},{n:'신리입구',v:11,w:[-1311.5,147]},{n:'호반써밋포레·창의고',s:'창의고',v:13,w:[-1721.4,269.8]}],
     via:[[209,-700],[261,-956],[243.7,-1044.7],[250,-960],[194,-534],[144,-173],[-133,208],[-455,45],[-558,-152],[-937,77],[-1268,1],[-1297,114],[-1330,244],[-1720,272],[-2210,298]],yield:[[226.4,-1055.9]],
-    see:['px','38','sch','daol','fly','mok','wang','river'],jump:[3,'205번 버스 타는 곳(행정복지센터)',0],end:'205번은 여기서 동탄역과 병점역 쪽으로 더 가요. 우리 지도는 여기까지예요!'},
-  {id:'c205e',kind:'city',no:'205번',way:'동탄파크릭스 방면',title:'창의고 → 파크릭스',sign:'동탄파크릭스',
+    see:['px','38','sch','daol','fly','mok','wang','river'],jump:[3,'시내버스 타는 곳(행정복지센터)',0],end:'205번은 여기서 동탄역과 병점역 쪽으로 더 가요. 우리 지도는 여기까지예요!'},
+  {id:'c205e',kind:'city',no:'205번',num:'205',way:'동탄파크릭스 방면',title:'창의고 → 파크릭스',sign:'동탄파크릭스',
     st:[{n:'호반써밋포레·창의고',s:'창의고',v:1,w:[-1742.8,284]},{n:'신리입구',v:3,w:[-1296.9,137]},{n:'현민초등학교',s:'현민초',v:5,w:[-959.2,93.1]},{n:'동탄아테라파밀리에',s:'아테라',v:6,w:[-635.3,-160.3]},{n:'동탄숨마데시앙',s:'숨마데시앙',v:7,w:[-469.5,87]},{n:'동탄9동행정복지센터',s:'행정복지센터',v:8,w:[-109.7,239.8]},{n:'55단지',v:9,w:[156.6,-137.8]},{n:'행복주택',v:10,w:[221.4,-582.7]},{n:'동탄파크릭스',v:11,w:[264.2,-962.4]}],
     via:[[-2210,298],[-1743,276],[-1330,244],[-1297,114],[-1268,1],[-959,86],[-635,-166],[-462,87],[-112,232],[150,-138],[216,-583],[252,-958],[243.7,-1044.7],[209,-700]],yield:[[226.4,-1055.9]],
-    see:['river','wang','mok','fly','daol','sch','px','38'],end:'205번의 끝 정류장이에요. 걸어서 탐험을 이어 가요!'}];
+    see:['river','wang','mok','fly','daol','sch','px','38'],end:'205번의 끝 정류장이에요. 걸어서 탐험을 이어 가요!'},
+  /* 44판: 208번과 동탄2순환(D). 파크아너스에서는 앞쪽 둥근 길을 한 바퀴 돌아 나온다. 동탄2순환(D)은 55단지에서 파크릭스로 올라갔다가 돌아 내려온다(55단지에 두 번 선다) */
+  {id:'c208w',kind:'city',no:'208번',num:'208',way:'동탄역 방면',title:'파크아너스 → 힐스테이트동탄',sign:'동탄역',
+    st:[{n:'동탄파크아너스',s:'파크아너스',v:1,w:[574.6,637]},{n:'동탄9동행정복지센터',s:'행정복지센터',v:4,w:[-132.6,207.6]},{n:'힐스테이트동탄',v:5,w:[-1642.5,-109.8]}],
+    via:[[433,526],[574,632],[601,664],[433,526],[-133,208],[-1794,-133],[-1932,-156]],
+    see:['ring2','daol','fly','mok2'],jump:[0,'시내버스 타는 곳(파크아너스)',1.1],end:'208번은 여기서 동탄역 쪽으로 더 가요. 우리 지도는 여기까지예요!'},
+  {id:'c208e',kind:'city',no:'208번',num:'208',way:'파크아너스 방면',title:'힐스테이트동탄 → 파크아너스',sign:'파크아너스',
+    st:[{n:'힐스테이트동탄',v:1,w:[-1663.3,-82.2]},{n:'동탄9동행정복지센터',s:'행정복지센터',v:2,w:[-109.7,239.8]},{n:'동탄파크아너스',s:'파크아너스',v:3,w:[574.6,637]}],
+    via:[[-1820,-125],[-1591,-74],[-112,232],[574,632],[601,664],[433,526]],
+    see:['srp','mok2','fly','daol','ha'],end:'208번의 끝 정류장이에요. 걸어서 탐험을 이어 가요!'},
+  {id:'d2n',kind:'city',no:'동탄2순환(D)',num:'동탄2순환(D)',way:'동탄역 방면',title:'쎈트럴써밋 → 호반5차.르파비스',sign:'동탄역',
+    st:[{n:'쎈트럴써밋',v:1,w:[-1583.4,932.1]},{n:'호반써밋동탄',s:'호반써밋',v:2,w:[-490.1,1015.1]},{n:'제일풍경채.행복주택40단지',s:'40단지',v:3,w:[212.1,603.8]},{n:'동탄파크아너스',s:'파크아너스',v:5,w:[574.6,637]},{n:'55단지',v:8,w:[157.1,-137.8]},{n:'동탄파크릭스',s:'파크릭스',v:9,w:[264.2,-962.4]},{n:'55단지',v:12,w:[141.3,-187.3]},{n:'동탄9동행정복지센터',s:'행정복지센터',v:13,w:[-132.6,207.6]},{n:'C10',v:14,w:[-551.9,270.6]},{n:'호반5차.르파비스',s:'호반5차',v:15,w:[-1401,-53.3]}],
+    via:[[-1692,884],[-1592,916],[-434,993],[205,602],[433,526],[574,632],[601,664],[433,526],[153,-138],[261,-956],[243.7,-1044.7],[209,-700],[147,-187],[-133,208],[-553,274],[-1425,-51],[-1794,-134],[-1904,-154]],yield:[[226.4,-1055.9]],
+    see:['sd','dc','lh40','ha','ring2','sch','px','38','n2','daol','fly','mok2'],end:'동탄2순환(D)은 여기서 동탄역 쪽으로 더 가요. 우리 지도는 여기까지예요!'},
+  {id:'d2s',kind:'city',no:'동탄2순환(D)',num:'동탄2순환(D)',way:'쎈트럴써밋 방면',title:'호반5차.르파비스 → 쎈트럴써밋',sign:'쎈트럴써밋',
+    st:[{n:'호반5차.르파비스',s:'호반5차',v:2,w:[-1385.6,-19.6]},{n:'C10',v:3,w:[-564.1,296.2]},{n:'동탄9동행정복지센터',s:'행정복지센터',v:4,w:[-109.7,239.8]},{n:'55단지',v:5,w:[157.1,-137.8]},{n:'동탄파크릭스',s:'파크릭스',v:6,w:[264.2,-962.4]},{n:'55단지',v:9,w:[141.3,-187.3]},{n:'동탄파크아너스',s:'파크아너스',v:11,w:[574.6,637]},{n:'제일풍경채.행복주택40단지',s:'40단지',v:14,w:[193.7,539.7]},{n:'호반써밋동탄',s:'호반써밋',v:15,w:[-529.7,983.4]},{n:'쎈트럴써밋',v:16,w:[-1583.7,888.9]}],
+    via:[[-1820,-125],[-1518,-57],[-1385,-23],[-563,293],[-112,232],[153,-138],[261,-956],[243.7,-1044.7],[209,-700],[147,-187],[433,526],[574,632],[601,664],[433,526],[206,536],[-602,1011],[-1595,899],[-1669,884]],yield:[[226.4,-1055.9]],
+    see:['mok2','fly','daol','sch','px','38','n2','ha','ring2','lh40','dc','sd'],end:'동탄2순환(D)의 끝 정류장이에요. 걸어서 탐험을 이어 가요!'}];
 for(const R of ROUTES){R.from=R.st[0];R.to=R.st[R.st.length-1];}
 const city=R=>R.kind==='city';
 
@@ -57,13 +75,16 @@ function leg(s,t){const{G}=net(),D=new Map([[s,0]]),pv=new Map(),hp=[[0,s]],push
   if(!D.has(t))return null;const out=[];for(let c=t;c!==s;){const[u,e]=pv.get(c);out.push([u,c,e]);c=u;}return out.reverse();}
 
 /* 노선 하나를 1m 간격의 점으로 편다. X,Z 는 버스 한가운데가 지나는 자리(오른쪽 차로), lim 은 그 자리에서 낼 수 있는 빠르기 */
-function build(R){if(R.X)return R;const{P}=net(),cx=[],cz=[],of=[],wd=[],mark=[];let k=near(...R.via[0]),rest=0;
+/* 44판: 노선이 열로 늘어 여는 시간이 길어지지 않게, 처음에는 길과 서는 자리(line)만 셈하고 빠르기·건널목·양보 자리는 그 버스를 처음 부를 때 셈한다 */
+function build(R){return line(R)&&(R.lim?R:rules(R));}
+function line(R){if(R.X)return R;const{P}=net(),cx=[],cz=[],of=[],wd=[],mark=[];let k=near(...R.via[0]),rest=0;
   for(let v=1;v<R.via.length;v++){const t=near(...R.via[v]),L=leg(k,t);if(!L){console.warn('버스 길이 이어지지 않아요',R.id,v);return null;}
     for(const[a,b,e]of L){const[x0,z0]=P[a],[x1,z1]=P[b],l=Math.hypot(x1-x0,z1-z0);let s=rest;for(;s<l;s+=1){cx.push(x0+(x1-x0)*s/l);cz.push(z0+(z1-z0)*s/l);of.push(e.off);wd.push(e.w);}rest=s-l;}
     mark[v]=cx.length-1;k=t;}
   const n=cx.length,avg=(a,m)=>{const o=new Float64Array(n);let s=0,c=0;const q=Float64Array.from(a);for(let i=-m;i<n;i++){if(i+m<n){s+=q[i+m];c++;}if(i-m-1>=0){s-=q[i-m-1];c--;}if(i>=0)o[i]=s/c;}return o;};
   /* 기다리는 자리와 나란한 곳에 문이 오게 선다. 정류장 앞뒤에서는 인도 쪽으로 바짝 붙는다 */
-  const at0=(w,m)=>{let b=0,bd=1e9;for(let i=Math.max(0,m-110);i<Math.min(n,m+110);i++){const d=Math.hypot(cx[i]-w[0],cz[i]-w[1]);if(d<bd){bd=d;b=i;}}return b;};
+  const lf=(A,C,i,w,n)=>{const a=Math.max(0,i-2),b=Math.min(n-1,i+2);/* 44판: 갔던 길로 되돌아 나오는 곳(파크아너스)에서는 인도가 오른쪽에 오는 쪽에 선다 */return(w[1]-C[i])*(A[b]-A[a])-(w[0]-A[i])*(C[b]-C[a])<0?6:0;};
+  const at0=(w,m)=>{let b=0,bd=1e9;for(let i=Math.max(0,m-110);i<Math.min(n,m+110);i++){const d=Math.hypot(cx[i]-w[0],cz[i]-w[1]);if(d<bd+6&&d+lf(cx,cz,i,w,n)<bd){bd=d+lf(cx,cz,i,w,n);b=i;}}return b;};
   const I0=R.st.map(k=>at0(k.w,mark[k.v])),sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   for(const c of I0)for(let i=Math.max(0,c-34);i<Math.min(n,c+35);i++){const d=Math.abs(i-c),q=1-sm((d-13)/20);if(q>0)of[i]+=(wd[i]/2-HW-.45-of[i])*q;}
   let X=new Float64Array(n),Z=new Float64Array(n);const o=avg(avg(of,6),4),sx=avg(cx,3),sz=avg(cz,3);
@@ -72,8 +93,9 @@ function build(R){if(R.X)return R;const{P}=net(),cx=[],cz=[],of=[],wd=[],mark=[]
   /* 다시 1m 간격으로 고르게 */
   const cum=[0];for(let i=1;i<n;i++)cum.push(cum[i-1]+Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1]));const m=Math.floor(cum[n-1]),X2=new Float64Array(m+1),Z2=new Float64Array(m+1);for(let s=0,i=0;s<=m;s++){while(i<n-2&&cum[i+1]<s)i++;const t=(s-cum[i])/((cum[i+1]-cum[i])||1);X2[s]=X[i]+(X[i+1]-X[i])*t;Z2[s]=Z[i]+(Z[i+1]-Z[i])*t;}
   R.X=X2;R.Z=Z2;R.n=m;
-  const pj=(w,g)=>{let b=0,bd=1e9;for(let s=Math.max(0,g-90);s<=Math.min(m,g+90);s++){const d=Math.hypot(X2[s]-w[0],Z2[s]-w[1]);if(d<bd){bd=d;b=s;}}return b;};
-  R.st.forEach((k,j)=>{k.at=pj(k.w,Math.round(cum[I0[j]]))-DOOR;});R.s0=R.from.at;R.s1=R.to.at;
+  const pj=(w,g)=>{let b=0,bd=1e9;for(let s=Math.max(0,g-90);s<=Math.min(m,g+90);s++){const d=Math.hypot(X2[s]-w[0],Z2[s]-w[1])+lf(X2,Z2,s,w,m+1);if(d<bd){bd=d;b=s;}}return b;};
+  R.st.forEach((k,j)=>{k.at=pj(k.w,Math.round(cum[I0[j]]))-DOOR;});R.s0=R.from.at;R.s1=R.to.at;return R;}
+function rules(R){const X2=R.X,Z2=R.Z,m=R.n;
   /* 굽은 곳에서는 천천히: 옆으로 쏠리는 힘이 1.5m/s² 를 넘지 않게, 그리고 미리 줄이게 뒤에서부터 셈한다 */
   const lim=R.lim=new Float32Array(m+1).fill(VMAX),h=s=>{const a=Math.max(0,s-3),b=Math.min(m,s+3);return Math.atan2(X2[b]-X2[a],Z2[b]-Z2[a]);};
   for(let s=4;s<m-4;s++){let d=h(s+3)-h(s-3);d=Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))/6;if(d>.004)lim[s]=Math.max(2.8,Math.min(VMAX,Math.sqrt(1.5/d)));}
@@ -84,15 +106,24 @@ function build(R){if(R.X)return R;const{P}=net(),cx=[],cz=[],of=[],wd=[],mark=[]
   R.xw.sort((a,b)=>a.s-b.s);
   /* 교차로를 나가는 쪽 건널목이라도, 들어올 때 같은 방향의 신호를 만나지 않았으면(세 갈래 길) 그 신호를 지킨다 */
   R.xw.forEach((k,i)=>{const g=k.c.grp;k.obey=!!g&&!R.xw.slice(0,i).some(j=>j.c.grp===g&&j.c.cls===k.c.cls&&k.s-j.s<80);});
+  /* 44판: 건너편까지 먼 큰 네거리에서는, 들어가는 건널목마다 나가는 쪽 건널목(out)을 적어 둔다 */
+  R.xw.forEach((k,i)=>{if(k.c.sig)k.out=R.xw.slice(i+1).find(j=>j.c.sig&&j.c.grp===k.c.grp&&j.c.cls===k.c.cls&&!j.obey&&j.s-k.s>30&&j.s-k.s<90);});
   /* 양보 자리(ROUTES 의 yield): 옆에서 큰 줄기로 끼어드는 곳. 차들이 멈춰 준 뒤에 나간다 */
   R.yl=(R.yield||[]).map(p=>({s:q(p[0],p[1]),x:p[0],z:p[1]}));R.bp=[];
   /* 42판: 시내버스가 왼쪽으로 도는 곳은 모두 양보 자리로 둔다(마주 오는 차, 안쪽 차로로 곧장 가는 차와 부딪치지 않게). a: 신호나 사람을 기다리는 동안에는 자리를 맡지 않는다 */
+  /* 44판: 오른쪽으로 돌아 큰길에 들어설 때. 큰길 차에게 신호가 없는 곳(앞뒤 45m 안에 큰길을 건너는 신호 건널목이 없는 곳)에서는 뒤에서 오는 큰길 차가 지나간 다음에 들어간다(전에는 시속 44km로 오던 차 앞으로 그대로 돌았다).
+     hx, hz: 큰길 차가 가는 쪽(이쪽으로 가는 차에게만 양보하고, 설 수 있는 차는 버스를 기다려 준다). l: 횡단보도 위에 서지 않게 정지선으로 당긴 자리 */
+  {const dr=s=>{const d=h(s+11)-h(s-11);return Math.atan2(Math.sin(d),Math.cos(d));};
+    for(let s=20;s<m-20;s++){if(dr(s)>-.9)continue;let b=s,e=s;for(;e<m-20&&dr(e)<-.7;e++)if(dr(e)<dr(b))b=e;s=e+10;const c=Math.min(m-3,b+7),nh=h(Math.min(m-3,b+13)),hx=Math.sin(nh),hz=Math.cos(nh),x=X2[c],z=Z2[c];
+      const main=W.roads.some(r=>{if(!(r.k>=1&&r.k<=3))return false;let up=0;for(let i=0;i+3<r.p.length;i+=2){const ax=r.p[i],az=r.p[i+1],ux=r.p[i+2]-ax,uz=r.p[i+3]-az,l=Math.hypot(ux,uz)||1,dt=(ux*hx+uz*hz)/l;if(r.one?dt<.8:Math.abs(dt)<.8)continue;for(const d of[14,26]){const px=x-hx*d-ax,pz=z-hz*d-az,t=(px*ux+pz*uz)/l;if(t>-1&&t<l+1&&Math.abs(px*uz-pz*ux)/l<r.w/2+2.5)up|=d<20?1:2;}}return up===3;});
+      if(!main||W.CW.some(q=>{const dx=q.x-x,dz=q.z-z,al=dx*hx+dz*hz;return q.sig&&Math.abs(al)<45&&Math.abs(dx*hz-dz*hx)<8&&Math.abs(q.ux*hx+q.uz*hz)>.75;})||R.yl.some(y=>Math.abs(y.s-b)<12))continue;
+      let f=b-3;for(const k of R.xw)if(k.s+k.c.dep/2>f-2*HL&&k.s-k.c.dep/2-1<f)f=Math.min(f,k.s-k.c.dep/2-2.2);R.yl.push({s:b+7,l:f+5,x,z,hx,hz,a:1});}}
   if(city(R)||R.turn){/* 둘레 20m 에서 만나는 찻길이 셋 이상이면 갈림길, 둘이면 그냥 굽은 길 */const arms=(x,z)=>{let n=0,p=W.carRoad(x+20,z);for(let i=1;i<=72;i++){const a=i/72*6.2832,c=W.carRoad(x+Math.cos(a)*20,z+Math.sin(a)*20);if(c&&!p)n++;p=c;}return n;};const dh=s=>{const d=h(s+11)-h(s-11);return Math.atan2(Math.sin(d),Math.cos(d));};for(let s=20;s<m-20;s++){if(dh(s)<.9)continue;let b=s,e=s;for(;e<m-20&&dh(e)>.7;e++)if(dh(e)>dh(b))b=e;if(arms(X2[b],Z2[b])>2)R.yl.push({s:b+2,x:X2[b+2],z:Z2[b+2],a:1});s=e+10;}
     /* 신호 없이 다른 길의 차로를 가로지르는 자리(나뉜 큰길의 앞쪽 차로)도 양보 자리다 */
     for(const r of W.roads){if(!r.one||r.k<1||r.k>2||r.br)continue;for(let i=0;i+3<r.p.length;i+=2){const ax=r.p[i],az=r.p[i+1],bx=r.p[i+2],bz=r.p[i+3],l=Math.hypot(bx-ax,bz-az)||1,ux=(bx-ax)/l,uz=(bz-az)/l;if(l<1)continue;
       for(let s=30;s<m-30;s++){const e0=(X2[s]-ax)*uz-(Z2[s]-az)*ux,e1=(X2[s+1]-ax)*uz-(Z2[s+1]-az)*ux;if(e0*e1>0||e0===e1)continue;const t=(X2[s]-ax)*ux+(Z2[s]-az)*uz;if(t<0||t>l||Math.abs(Math.sin(h(s))*ux+Math.cos(h(s))*uz)>.6||W.CW.some(c=>c.sig&&Math.hypot(c.x-X2[s],c.z-Z2[s])<34&&R.xw.some(k=>k.c===c&&k.s<s)))continue;if(!R.yl.some(y=>Math.abs(y.s-s)<9))R.yl.push({s,x:X2[s],z:Z2[s],a:1});}}}
     /* 가까이 붙은 양보 자리는 첫 자리 앞에서 한꺼번에 살핀다(차로를 막고 서지 않게). l: 기다리는 선의 기준 */
-    R.yl.sort((a,b)=>a.s-b.s);R.yl.forEach((y,i)=>{const p=R.yl[i-1];if(y.a)y.l=p&&p.a&&y.s-p.s<32?p.l:y.s;});}
+    R.yl.sort((a,b)=>a.s-b.s);R.yl.forEach((y,i)=>{const p=R.yl[i-1];if(y.a){const l=y.l||y.s;y.l=p&&p.a&&y.s-p.s<32?Math.min(p.l,l):l;}});}
   for(const b of W.D.bumps||[]){const s=q(b[0]/10,b[1]/10);if(Math.hypot(X2[s]-b[0]/10,Z2[s]-b[1]/10)<6)R.bp.push(s);}
   return R;}
 function pt(R,s,o){s=Math.max(0,Math.min(R.n-.001,s));const i=Math.floor(s),t=s-i;o.x=R.X[i]+(R.X[i+1]-R.X[i])*t;o.z=R.Z[i]+(R.Z[i+1]-R.Z[i])*t;return o;}
@@ -202,8 +233,11 @@ function make(kind){const K=KIND[kind],TW=kind==='city',g=B.g=new T.Group();g.vi
   /* 글자: 우리 글씨체로만 쓴다 */
   const tm=t=>new T.MeshLambertMaterial({map:t,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),put=(w,h,t,x,y,z,ry)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),tm(t));m.position.set(-z,y,x);m.rotation.y=ry;ex.add(m);return m;};
   if(TW){/* 시내버스: 번호와 가는 쪽. 앞의 글은 방향마다 바꿔 쓴다(sign) */
-    const num=text(512,150,(c,w,h)=>{c.fillStyle='#fff';c.font='800 128px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('205번',w/2,h/2+5);}),fc=document.createElement('canvas');fc.width=768;fc.height=118;const ft=new T.CanvasTexture(fc);ft.colorSpace=T.SRGBColorSpace;ft.anisotropy=4;
-    B.sign=t=>{const c=fc.getContext('2d');c.fillStyle='#14181d';c.fillRect(0,0,768,118);c.textBaseline='middle';c.textAlign='left';/* 번호와 가는 쪽을 가운데로 모은다(가장자리는 거울에 가린다) */let f=60,w;do{c.font='800 '+f+'px '+FONT;f-=3;w=c.measureText(t).width;}while(w>370);const F=c.font;c.font='800 80px '+FONT;const n=c.measureText('205').width,x=(768-n-w-26)/2;c.fillStyle='#7fe08f';c.fillText('205',x,63);c.font=F;c.fillStyle='#ffd34d';c.fillText(t,x+n+26,63);ft.needsUpdate=true;};
+    const nc=document.createElement('canvas');nc.width=512;nc.height=150;const num=new T.CanvasTexture(nc);num.colorSpace=T.SRGBColorSpace;num.anisotropy=4;const fc=document.createElement('canvas');fc.width=768;fc.height=118;const ft=new T.CanvasTexture(fc);ft.colorSpace=T.SRGBColorSpace;ft.anisotropy=4;
+    B.sign=R=>{/* 옆: 노선 번호 */{const c=nc.getContext('2d');let f=131;c.clearRect(0,0,512,150);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';do{f-=3;c.font='800 '+f+'px '+FONT;}while(c.measureText(R.no).width>488);c.fillText(R.no,256,80);num.needsUpdate=true;}
+      /* 앞뒤: 번호와 가는 쪽을 가운데로 모은다(가장자리는 거울에 가린다). 번호가 길면 번호만 크게 */
+      const c=fc.getContext('2d'),fit=(t,f,m)=>{do{c.font='800 '+f+'px '+FONT;f-=3;}while(c.measureText(t).width>m);return[c.font,c.measureText(t).width];};c.fillStyle='#14181d';c.fillRect(0,0,768,118);c.textBaseline='middle';c.textAlign='left';
+      if(R.num.length>4){const[F,n]=fit(R.num,80,470);c.font=F;c.fillStyle='#7fe08f';c.fillText(R.num,(768-n)/2,63);}else{const[G,w]=fit(R.sign,60,370),[F,n]=fit(R.num,80,300),x=(768-n-w-26)/2;c.font=F;c.fillStyle='#7fe08f';c.fillText(R.num,x,63);c.font=G;c.fillStyle='#ffd34d';c.fillText(R.sign,x+n+26,63);}ft.needsUpdate=true;};
     put(1.5,.44,num,.72,.98,HW+.012,-Math.PI/2);put(1.5,.44,num,.6,.93,-HW-.012,Math.PI/2);put(1.9,.292,ft,XF-.19,2.8,0,0).rotation.x=-.24;put(1.5,.23,ft,XB-.02,2.74,0,Math.PI);}
   else{const side=text(1024,150,(c,w,h)=>{c.fillStyle='#23262a';c.font='800 118px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('어린이 보호  스쿨버스',w/2,h/2+4);}),fr=text(512,84,(c,w,h)=>{c.fillStyle='#23262a';c.fillRect(0,0,w,h);c.fillStyle='#ffd34d';c.font='800 62px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('어린이 보호',w/2,h/2+3);});
   put(3.1,.45,side,-.2,.86,HW+.012,-Math.PI/2);put(3.1,.45,side,-.2,.86,-HW-.012,Math.PI/2);put(1.5,.25,fr,XF-.19,2.8,0,0).rotation.x=-.24;put(1.5,.25,fr,XB-.02,2.74,0,Math.PI);}
@@ -235,16 +269,18 @@ function show(v){B.vis=v;B.g.visible=v;if(window.Cars)Cars.guests=v?gh:[];}
 function leaves(v){const G=window.Gfx;if(!G||!G.uFold)return;G.uFold.value=v?0:ST.on?1.4:4.2;if(v){G.uBus.value.set(B.x,B.z,B.hx,B.hz);G.uBusY.value=B.y;}else G.uBus.value.set(0,0,0,0);}
 function inside(v){B.ex.visible=!v;B.ig.visible=v;leaves(v);if(v)B.im.color.set(window.Gfx&&Gfx.S.time==='sunset'?0xffd9bd:0xffffff);}
 
+/* 44판: 지금 들어가면 나가는 쪽 건널목에 닿을 때 이미 보행자 초록불인가. 그러면 정지선에서 다음 신호를 기다린다(막 초록이 되었을 때는 늘 간다) */
+function late(k,line){const TR=window.Traffic,v=B.v,a=1.25;if(line<v*v/6||TR.stateAt(k.c,TR.now-2.5).v!=='G'&&TR.get(k.c).v==='G')return false;const d=k.out.s-k.out.c.dep/2-HL-B.s,ta=(VMAX-v)/a,da=(v+VMAX)/2*ta,t=d<da?(Math.sqrt(v*v+2*a*d)-v)/a:ta+(d-da)/VMAX;return TR.stateAt(k.out.c,TR.now+t+.3).p>0;}
 /* 지금 낼 수 있는 가장 큰 빠르기: 굽은 길, 정류장, 신호, 횡단보도, 앞차, 사람 */
 function plan(stop){const R=B.R,TR=window.Traffic,s=B.s;B.hq=null;B.jam=false;let v=R.lim[Math.max(0,Math.min(R.n,Math.round(s)))],why='';
   const at=(d,a,tag)=>{const q=d<=.12?0:Math.sqrt(2*a*(d-.05));if(q<v){v=q;why=tag;}};
   if(stop!==undefined)at(stop-s,1.15,'stop');
   for(const k of R.xw){const d=k.s-s,c=k.c;if(d<-9||d>60)continue;const line=d-(c.dep/2+2.2)-HL;if(line<-1.2){if(d>-c.dep/2-HL&&TR.isBusy(c)&&B.v<1.5){v=0;why='ped';}continue;}
     const g=c.grp,toward=k.obey||!g||g.list.length<2||((g.x-c.x)*B.hx+(g.z-c.z)*B.hz)>-2;const busy=TR.isBusy(c);if(busy||(!c.sig&&TR.isWanted(c)&&!(B.push>0))){if(busy)B.jam=true;at(line,2.2,busy?'ped':'want');continue;}
-    if(c.sig&&toward){const t=TR.get(c);if(t.v!=='G')B.jam=true;if(t.v==='R')at(line,2.2,'red');else if(t.v==='Y'&&(line>B.v*B.v/6||line/Math.max(B.v,.5)>t.vr-.2))at(line,2.2,'red');}else if(!c.sig&&d<24&&d>0)v=Math.min(v,5.5);}
+    if(c.sig&&toward){const t=TR.get(c);if(t.v!=='G')B.jam=true;if(t.v==='R')at(line,2.2,'red');else if(t.v==='Y'&&(line>B.v*B.v/6||line/Math.max(B.v,.5)>t.vr-.2))at(line,2.2,'red');else if(k.out&&late(k,line))at(line,2.2,'red');}else if(!c.sig&&d<24&&d>0)v=Math.min(v,5.5);}
   for(const b of R.bp){const d=b-s;if(d>-4&&d<14)v=Math.min(v,3.8);}
   for(const g of gh)g.claim=null;let nc=0;for(const y of R.yl){const f=(y.l||y.s)-s-HL-5;if(f>14||s-HL-2>y.s||y.a&&f>-1.5&&(why==='red'||why==='ped'||why==='want'))continue;if(nc<3)gh[nc++].claim=y;if(f<-1.5||B.push>0)continue;
-    for(const q of window.Cars?Cars.list:[]){if(!q.r)continue;const dx=y.x-q.x,dz=y.z-q.z,d=Math.hypot(dx,dz);if(q.why==='bus'&&q.v<.3&&d>5.5)continue;/* 43판: 이미 버스를 기다려 주려고 선 차에게는 다시 양보하지 않는다 */const to=dx*q.hx+dz*q.hz;if(d<7.5&&(to>-4||q.v<1)||to>0&&d<34&&d-8.5<q.v*q.v/5){at(f,1.6,'yield');break;}}}
+    for(const q of window.Cars?Cars.list:[]){if(!q.r)continue;const dx=y.x-q.x,dz=y.z-q.z,d=Math.hypot(dx,dz);if(y.hx!==undefined&&q.hx*y.hx+q.hz*y.hz<.5)continue;if(q.why==='bus'&&q.v<.3&&d>5.5)continue;/* 43판: 이미 버스를 기다려 주려고 선 차에게는 다시 양보하지 않는다 */const to=dx*q.hx+dz*q.hz;if(d<7.5&&(to>-4||q.v<1)||to>0&&d<34&&d-8.5<q.v*q.v/5){at(f,1.6,'yield');break;}}}
   /* 앞차: 버스가 지나갈 길(앞 30m) 위에 있는 차까지의 거리를 잰다. 오래 막히면 천천히 비집고 나간다 */
   for(const q of window.Cars?Cars.list:[]){if(!q.r||B.push>0&&q.hx*B.hx+q.hz*B.hz<.35)continue;const dx=q.x-B.x,dz=q.z-B.z;if(Math.abs(dx)>36||Math.abs(dz)>36||dx*B.hx+dz*B.hz<0)continue;for(let d=HL+.5;d<32;d+=1.5){pt(R,s+d,q0);const e=Math.hypot(q.x-q0.x,q.z-q0.z),same=q.hx*B.hx+q.hz*B.hz;if(e<(same>.35?2:2.4)){if(same<-.5&&e>1.4)break;const w=why,v0=v;at(d-HL-3.4,2.4,'car');if(v<v0||w!=='car'&&why==='car')B.hq=q;break;}}}
   /* 사람: 찻길을 건너는 보행자와 걸어 다니는 주인공 */
@@ -263,7 +299,7 @@ function doors(dt){B.door+=Math.max(-dt/.9,Math.min(dt/.9,B.want-B.door));const 
 
 /* ---------- 화면(단추, 약도, 안내 글) ---------- */
 let fadeT=0,sayT=0,mapS=null,mapC=null,mapL=null,hudT=0;
-const ye=n=>{const c=n.charCodeAt(n.length-1)-0xac00;return n+(c>=0&&c%28?'이에요':'예요');},stA=()=>B.R.st[ST.a],stB=()=>B.R.st[ST.b],isEnd=()=>ST.b===B.R.st.length-1;
+const ye=n=>{const c=n.charCodeAt(n.length-1)-0xac00;return n+(c>=0&&c%28?'이에요':'예요');},stA=()=>B.R.st[ST.a],stB=()=>B.R.st[ST.b],isEnd=()=>ST.b===B.R.st.length-1,nm=k=>k.n.length>10&&k.s?k.s:k.n;      /* nm: 아래 칸에는 긴 이름을 줄여 적는다 */
 function fade(f){const e=$('fade');e.classList.add('on');clearTimeout(fadeT);ST.fading=true;fadeT=setTimeout(()=>{ST.fading=false;f();requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.remove('on')));},300);}
 function say(t,ms){const e=$('rideSay');e.textContent=t;e.hidden=false;clearTimeout(sayT);sayT=setTimeout(()=>{e.hidden=true;},ms||4800);}
 /* 약도: 노선이 다 들어오게 맞춘 지도 한 장을 한 번만 그려 두고, 지나온 길과 버스 자리만 다시 그린다 */
@@ -284,7 +320,7 @@ function names(g,R,X,Z,w,h,s,q,i1){if(city(R)){names2(g,R,X,Z,w,h,s,q);return;}
 function mapDraw(){if(!mapS)return;const{s,q,w,h,i1}=mapS,R=B.R,c=$('rideCv').getContext('2d'),X=x=>w/2+(x-mapS.x)*s,Z=z=>h/2+(z-mapS.z)*s,i0=Math.max(mapS.i0,Math.round(stA().at)),b=Math.max(i0,Math.min(i1,Math.round(B.s)));c.drawImage(mapC,0,0);
   c.lineCap=c.lineJoin='round';c.strokeStyle='#f0a818';c.lineWidth=5.5*q;c.beginPath();for(let i=i0;i<=b;i+=2)c[i===i0?'moveTo':'lineTo'](X(R.X[i]),Z(R.Z[i]));c.lineTo(X(B.x),Z(B.z));c.stroke();c.drawImage(mapL,0,0);
   const x=X(B.x),y=Z(B.z);c.save();c.translate(x,y);c.rotate(Math.PI-Math.atan2(B.hx,B.hz));c.fillStyle=city(R)?'#34a862':'#f6b91c';c.strokeStyle='#23262a';c.lineWidth=2*q;c.beginPath();const bk=city(R)?.8:1,bw=6*q*bk,bh=10*q*bk;c.roundRect?c.roundRect(-bw,-bh,bw*2,bh*2,3*q):c.rect(-bw,-bh,bw*2,bh*2);c.fill();c.stroke();c.fillStyle='#23262a';c.fillRect(-bw+2*q,-bh+3*q,bw*2-4*q,3.6*q);c.restore();}
-function hud(dt){hudT-=dt;if(hudT>0)return;hudT=.12;mapDraw();const T1=stB(),a0=ST.b>0?B.R.st[ST.b-1].at:0,l=Math.max(0,T1.at-B.s),t=Math.max(0,Math.min(1,(B.s-a0)/(T1.at-a0))),set=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v;};$('rideFill').style.transform='scaleX('+t.toFixed(3)+')';set('rideTo',ST.k==='call'?stA().n:T1.n);
+function hud(dt){hudT-=dt;if(hudT>0)return;hudT=.12;mapDraw();const T1=stB(),a0=ST.b>0?B.R.st[ST.b-1].at:0,l=Math.max(0,T1.at-B.s),t=Math.max(0,Math.min(1,(B.s-a0)/(T1.at-a0))),set=(i,v)=>{const e=$(i);if(e.textContent!==v)e.textContent=v;};$('rideFill').style.transform='scaleX('+t.toFixed(3)+')';set('rideTo',nm(ST.k==='call'?stA():T1));
   set('rideDist',ST.k==='ride'?(l>30?(l>=1000?(l/1000).toFixed(1)+'km':Math.round(l/10)*10+'m')+' 남았어요':'곧 도착해요'):ST.k==='call'?'버스가 오고 있어요':ST.k==='out'?'도착했어요':ST.k==='dwell'||ST.k==='stop'?'문이 열렸어요':'곧 출발해요');}
 /* 배속(1·2·4): 버스가 오고 가는 동안에만 동네의 시간을 함께 빠르게 한다(신호·차·사람도 같이. js/main.js 의 loop) */
 function rate(n){ST.rate=n;for(const b of $('rideSpd').children)b.setAttribute('aria-pressed',+b.dataset.v===n);}
@@ -297,8 +333,11 @@ const SEE={ha:{x:470,z:700,al:60,t:s=>s+'에 파크아너스 아파트가 있어
   n:{x:236,z:-1040,go:1,t:()=>'여기는 북쪽 끝이에요. 둥근 길을 한 바퀴 돌아 학교로 가요'},
   38:{x:297,z:-620,map:'38단지',t:s=>s+'에 38단지 아파트가 보여요'},px:{x:90,z:-401,map:'파크릭스',t:s=>s+'은 파크릭스예요. 우리 학교 친구들이 많이 살아요'},sch:{x:0,z:0,map:'우리 학교',map2:'우리 학교',al:40,t:s=>s+'에 우리 학교가 보여요!'},
   daol:{x:-300,z:330,t:s=>s+'에 다올공원이 있어요'},fly:{x:-1096,z:20,go:1,t:()=>'머리 위로 지나가는 길은 고가도로예요'},mok:{x:-1262,z:-30,go:1,t:()=>'여기는 목동 상가예요. 가게가 아주 많아요'},
-  wang:{x:-1267,z:329,t:s=>s+'에 왕배산체육공원이 있어요'},river:{x:-1434,z:294,go:1,t:()=>'다리를 건너요. 아래로 신리천이 흘러요'}};
-function see(){const R=B.R;for(const p of R.see){if(p.done)continue;const dx=p.x-B.x,dz=p.z-B.z,al=dx*B.hx+dz*B.hz,la=dz*B.hx-dx*B.hz;if(p.go?Math.hypot(dx,dz)<34:(al>0&&al<(p.al||26)&&Math.abs(la)<150)){p.done=true;say(p.t(la>0?'오른쪽':'왼쪽'));return;}}}
+  wang:{x:-1267,z:329,t:s=>s+'에 왕배산체육공원이 있어요'},river:{x:-1434,z:294,go:1,t:()=>'다리를 건너요. 아래로 신리천이 흘러요'},
+  /* 44판: 208번, 동탄2순환(D) */
+  ring2:{x:600,z:655,go:1,t:()=>'둥근 길을 한 바퀴 돌아 나가요'},n2:{x:236,z:-1040,go:1,t:()=>'여기는 북쪽 끝이에요. 둥근 길을 한 바퀴 돌아 나와요'},mok2:{x:-1262,z:-6,go:1,t:()=>'목동 상가 옆을 지나요. 가게가 아주 많아요'},srp:{x:-1545,z:60,t:s=>s+'에 신리천 공원이 있어요'},
+  lh40:{x:260,z:706,la:190,t:s=>s+'에 40단지 행복주택이 있어요'},dc:{x:-150,z:750,la:190,t:s=>s+'에 신동고등학교와 다올초등학교가 있어요'},sd:{x:-740,z:845,la:220,t:s=>s+'에 신동초등학교와 신동중학교가 있어요'}};
+function see(){const R=B.R;for(const p of R.see){if(p.done)continue;const dx=p.x-B.x,dz=p.z-B.z,al=dx*B.hx+dz*B.hz,la=dz*B.hx-dx*B.hz;if(p.go?Math.hypot(dx,dz)<34:(al>0&&al<(p.al||26)&&Math.abs(la)<(p.la||150))){p.done=true;say(p.t(la>0?'오른쪽':'왼쪽'));return;}}}
 
 /* ---------- 타고 내리는 차례 ----------
    call 버스가 온다 → open 문이 열린다 → walk 걸어가 오른다 → in 통로를 지나 자리에 앉는다 → ride 간다 → stop 문이 열린다 → out 내려서 인도로 → 끝(버스는 떠난다)
@@ -310,10 +349,11 @@ const door={},stand={},sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 function side(R,s,d,o,along=0){pt(R,s+DOOR-1.5+along,q0);pt(R,s+DOOR+1.5+along,q1);const l=Math.hypot(q1.x-q0.x,q1.z-q0.z)||1,hx=(q1.x-q0.x)/l,hz=(q1.z-q0.z)/l;o.x=(q0.x+q1.x)/2-hz*(HW+d);o.z=(q0.z+q1.z)/2+hx*(HW+d);o.hx=hx;o.hz=hz;o.y=W.hillAt(o.x,o.z);return o;}
 function heroAt(x,y,z,yaw,mv,dt){const h=A.hero;A.P.x=x;A.P.z=z;A.P.y=y;A.P.face=yaw;h.position.set(x,y,z);h.rotation.y=yaw;h.scale.setScalar(.82);h.visible=true;const a=A.avatar();if(a)a.update(dt,mv);}
 function start(R,i=0){if(!build(R)){A.toast('버스 길을 찾지 못했어요');return;}if(B.vis)show(false);R.see=(R.seeKeys||(R.seeKeys=R.see)).map(k=>({...SEE[k]}));
-  fade(()=>{use(R.kind);ST.on=true;ST.slow=true;A.enter();B.R=R;ST.a=i;ST.b=i+1;const s0=R.st[i].at;B.s=Math.max(4,s0-46);if(B.sign)B.sign(R.sign);B.v=VMAX;B.door=B.want=0;B.push=B.stuck=0;inside(false);show(true);clear();place();standAt(R,s0,0,1.9);side(R,s0,.05,door);ST.seat=0;ring(false);rate(1);hudOn(R);panel(city(R)?R.way:R.to.n+' 방면');go('call');exCam(s0,true);});}
+  fade(()=>{use(R.kind);ST.on=true;ST.slow=true;A.enter();B.R=R;ST.a=i;ST.b=i+1;const s0=R.st[i].at;B.s=Math.max(4,s0-46);if(B.sign)B.sign(R);B.v=VMAX;B.door=B.want=0;B.push=B.stuck=0;inside(false);show(true);clear();place();standAt(R,s0,0,1.9);side(R,s0,.05,door);ST.seat=0;ring(false);rate(1);hudOn(R);panel(city(R)?R.way:R.to.n+' 방면');go('call');exCam(s0,true);});}
 /* 버스가 갑자기 나타날 자리 둘레의 다른 차는 화면이 까만 동안 치운다 */
 function clear(){if(!window.Cars)return;place();for(const c of Cars.list)if(c.r&&Math.hypot(c.x-B.x,c.z-B.z)<26){c.r=null;c.g.visible=false;c.wait=3;}}
-function hudOn(R){document.body.classList.add('ride');$('rideHud').hidden=false;$('rideHud').classList.toggle('city',city(R));$('rideNo').textContent=R.no;$('rideWay').textContent=city(R)?R.way:R.title;$('rideSay').hidden=true;mapS=null;mapInit();hudT=0;}
+function hudOn(R){document.body.classList.add('ride');$('rideHud').hidden=false;$('rideHud').classList.toggle('city',city(R));/* 위아래로도 긴 노선은 약도를 조금 키운다 */$('rideHud').classList.toggle('tall',city(R)&&tall(R));$('rideNo').textContent=R.no;$('rideWay').textContent=city(R)?R.way:R.title;$('rideSay').hidden=true;mapS=null;mapInit();hudT=0;}
+const tall=R=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<=R.n;i+=20){a=Math.min(a,R.X[i]);b=Math.max(b,R.X[i]);c=Math.min(c,R.Z[i]);d=Math.max(d,R.Z[i]);}return(d-c)/(b-a)>.8;};
 function hudOff(){document.body.classList.remove('ride');$('rideHud').hidden=true;$('rideSay').hidden=true;}
 /* 정류장 장면의 카메라: 인도 쪽 조금 앞에서 버스 문과 캐릭터를 함께 본다 */
 const cp=new T.Vector3(),cl=new T.Vector3(),ca={};
@@ -373,11 +413,15 @@ function openPanel(){const L=near1();if(!L.length)return;const l=$('busList'),el
     d.append(el('b',R.no+' · '+R.way),el('span',R.st[i].n+' → '+R.to.n),el('p',TW?'서는 곳: '+R.st.slice(i+1).map(k=>k.s||k.n).join(' → ')+'. 하차벨을 누르면 어디서든 내릴 수 있어요.':(R.st[i].tip||'')+R.who),b);l.append(d);}
   $('busPanel').hidden=false;}
 function closePanel(){$('busPanel').hidden=true;}
-/* 타는 곳 표지: 학교 버스는 노란 둥근 판, 205번은 초록 둥근 판(게임에서 찾기 쉽게 세운 꾸밈 표지) */
-function signs(kind){const TW=kind==='city',col=TW?'#23814a':'#f6b91c',ink=TW?'#fff':'#23262a',win=TW?col:'#fff6d8',t=text(256,256,(c)=>{c.fillStyle=col;c.beginPath();c.arc(128,128,124,0,7);c.fill();c.lineWidth=10;c.strokeStyle=ink;c.beginPath();c.arc(128,128,117,0,7);c.stroke();c.fillStyle=ink;c.beginPath();c.roundRect?c.roundRect(62,58,132,106,18):c.rect(62,58,132,106);c.fill();c.fillStyle=win;c.fillRect(74,72,50,36);c.fillRect(132,72,50,36);c.fillStyle=TW?col:'#f6b91c';c.fillRect(74,130,24,14);c.fillRect(158,130,24,14);c.fillStyle=ink;c.beginPath();c.arc(92,166,14,0,7);c.arc(164,166,14,0,7);c.fill();c.font='800 '+(TW?46:34)+'px '+FONT;c.textAlign='center';c.fillText(TW?'205':'스쿨버스',128,TW?218:214);});
-  const L=[];for(const R of ROUTES){if(R.kind!==kind||!build(R))continue;R.st.forEach((k,i)=>{if(TW&&i===R.st.length-1)return;const o=side(R,k.at,.4,{},k.sg||3.2);if(!L.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<4))L.push(o);/* 한 자리에는 하나만 */});}
+/* 타는 곳 표지: 학교 버스는 노란 둥근 판, 시내버스는 초록 둥근 판과 그 아래 노선 번호판(게임에서 찾기 쉽게 세운 꾸밈 표지) */
+function signs(kind){const TW=kind==='city',col=TW?'#23814a':'#f6b91c',ink=TW?'#fff':'#23262a',win=TW?col:'#fff6d8',t=text(256,256,(c)=>{c.fillStyle=col;c.beginPath();c.arc(128,128,124,0,7);c.fill();c.lineWidth=10;c.strokeStyle=ink;c.beginPath();c.arc(128,128,117,0,7);c.stroke();c.fillStyle=ink;c.beginPath();c.roundRect?c.roundRect(62,58,132,106,18):c.rect(62,58,132,106);c.fill();c.fillStyle=win;c.fillRect(74,72,50,36);c.fillRect(132,72,50,36);c.fillStyle=TW?col:'#f6b91c';c.fillRect(74,130,24,14);c.fillRect(158,130,24,14);c.fillStyle=ink;c.beginPath();c.arc(92,166,14,0,7);c.arc(164,166,14,0,7);c.fill();c.font='800 34px '+FONT;c.textAlign='center';c.fillText(TW?'시내버스':'스쿨버스',128,214);});
+  const L=[];for(const R of ROUTES){if(R.kind!==kind||!line(R))continue;R.st.forEach((k,i)=>{if(TW&&i===R.st.length-1)return;const o=side(R,k.at,.4,{},k.sg||3.2);let p=L.find(p=>Math.hypot(p.x-o.x,p.z-o.z)<4);/* 한 자리에는 하나만 */if(!p){o.nums=[];L.push(p=o);}if(R.num&&!p.nums.includes(R.num))p.nums.push(R.num);});}
   const mk=(g,m,n)=>{const q=new T.InstancedMesh(g,m,n);q.castShadow=true;scene.add(q);return q;},po=mk(new T.CylinderGeometry(.035,.035,2.5,8),new T.MeshLambertMaterial({color:0x7c848b}),L.length),di=mk(new T.CircleGeometry(.36,28),new T.MeshLambertMaterial({map:t,alphaTest:.5}),L.length*2),m=new T.Object3D();
-  L.forEach((o,i)=>{const yaw=Math.atan2(o.hx,o.hz);m.position.set(o.x,o.y+1.25,o.z);m.rotation.set(0,0,0);m.updateMatrix();po.setMatrixAt(i,m.matrix);for(const k of[0,1]){const a=yaw+k*Math.PI;m.position.set(o.x+Math.sin(a)*.042,o.y+2.35,o.z+Math.cos(a)*.042);m.rotation.y=a;m.updateMatrix();di.setMatrixAt(i*2+k,m.matrix);}});for(const q of[po,di])q.computeBoundingSphere();}
+  L.forEach((o,i)=>{const yaw=Math.atan2(o.hx,o.hz);m.position.set(o.x,o.y+1.25,o.z);m.rotation.set(0,0,0);m.updateMatrix();po.setMatrixAt(i,m.matrix);for(const k of[0,1]){const a=yaw+k*Math.PI;m.position.set(o.x+Math.sin(a)*.042,o.y+2.35,o.z+Math.cos(a)*.042);m.rotation.y=a;m.updateMatrix();di.setMatrixAt(i*2+k,m.matrix);}});for(const q of[po,di])q.computeBoundingSphere();
+  if(!TW)return;/* 번호판: 이 자리에 서는 노선 번호를 한 줄씩. 그림 한 장(같은 번호 묶음은 한 번만)과 판 한 덩어리로 그린다 */
+  const RH=44,key=o=>o.nums.join('|'),K=new Map();let h=0;for(const o of L)if(!K.has(key(o))){K.set(key(o),h);h+=o.nums.length*RH;}const H2=T.MathUtils.ceilPowerOfTwo(h),nt=text(256,H2,c=>{c.textAlign='center';c.textBaseline='middle';for(const[k,y]of K)k.split('|').forEach((n,i,a)=>{c.fillStyle='#fff';c.fillRect(0,y+i*RH,256,RH);c.fillStyle='#d3dbd6';if(i)c.fillRect(14,y+i*RH-1,228,2);c.fillStyle='#17553a';let f=36;do{c.font='800 '+f+'px '+FONT;f-=2;}while(c.measureText(n).width>236);c.fillText(n,128,y+i*RH+RH/2+2);});});
+  const P=[],N=[],U=[],I=[];for(const o of L){const w=.28,hh=o.nums.length*.096,y1=o.y+1.95,y0=y1-hh,v1=1-K.get(key(o))/H2,v0=v1-o.nums.length*RH/H2;for(const k of[1,-1]){/* 버스가 오는 쪽과 가는 쪽 두 면 */const nx=o.hx*k,nz=o.hz*k,rx=nz,rz=-nx,b=P.length/3;for(const[a,y,u,v]of[[-w,y0,0,v0],[w,y0,1,v0],[w,y1,1,v1],[-w,y1,0,v1]]){P.push(o.x+rx*a+nx*.042,y,o.z+rz*a+nz*.042);N.push(nx,0,nz);U.push(u,v);}I.push(b,b+1,b+2,b,b+2,b+3);}}
+  const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.Float32BufferAttribute(N,3));G.setAttribute('uv',new T.Float32BufferAttribute(U,2));G.setIndex(I);scene.add(new T.Mesh(G,new T.MeshLambertMaterial({map:nt})));}
 function init(sc,w,api){scene=sc;W=w;A=api;cam=api.cam;try{signs('school');signs('city');ready=true;}catch(e){console.error(e);return;}
   $('busBtn').onclick=openPanel;$('busClose').onclick=closePanel;$('busPanel').onclick=e=>{if(e.target===$('busPanel'))closePanel();};$('rideSkip').onclick=skip;$('rideOff').onclick=off;for(const b of $('rideSpd').children)b.onclick=()=>rate(+b.dataset.v);addEventListener('resize',()=>{if(ST.on){mapInit();hudT=0;}});}
 return{eyeOf,side,standAt,get rate(){return ST.on&&(ST.k==='ride'||ST.k==='call'||ST.k==='dwell')&&!ST.fading?ST.rate:1;},setRate:rate,off,init,update:dt=>ready&&update(dt),button:dt=>{if(ready)button(dt);},start,skip,quit,hide,closePanel,build,ROUTES,nextSeat(){if(ST.k==='ride'||ST.k==='dwell')seat((ST.seat+1)%4,true);},get on(){return ST.on;},get state(){return ST.k;},B,ST,

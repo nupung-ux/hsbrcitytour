@@ -41,6 +41,9 @@ const o={},o2={};
 /* 앞으로 look 미터 안의 건널목을 차례로 본다(지금 길, 그리고 미리 골라 둔 다음 길까지). f(건널목, 건널목 가운데까지 거리) */
 function ahead(c,look,f){const r=c.r;for(const w of r.xw){const d=(w.s-c.s)*c.dir;if(d>-8&&d<look)f(w.c,d);}
   const rest=c.dir>0?r.len-c.s:c.s;if(rest<look&&c.nx){const n=c.nx;for(const w of n.r.xw){const d=rest+(n.dir>0?w.s:n.r.len-w.s);if(d<look)f(w.c,d);}}}
+/* 내 차로를 따라 al 미터 앞으로 갔을 때 그 자리와 q 사이의 옆 거리 */
+function offLane(c,q,al){let r=c.r,d=c.dir,l=c.lane,s=c.s+al*d;if(s<0||s>r.len){const n=c.nx;if(!n)return 99;const m=s<0?-s:s-r.len;r=n.r;d=n.dir;l=laneOf(r,c.lane);if(m>r.len)return 99;s=d>0?m:r.len-m;}
+  at(r,s,o2);const hx=o2.dx*d,hz=o2.dz*d,dx=q.x-(o2.x-hz*l),dz=q.z-(o2.z+hx*l);return Math.abs(dz*hx-dx*hz);}
 /* 이 차가 지금 낼 수 있는 가장 큰 속도를 정한다 */
 function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vmax,6.5):c.vmax,why='';const TR=window.Traffic;
   if(c.r.slow)v=Math.min(v,c.r.slow);else if(c.rest<30&&c.nx&&c.nx.r.slow)v=Math.min(v,Math.sqrt(c.nx.r.slow*c.nx.r.slow+4*c.rest));      /* 43판: 작은 회전교차로 */
@@ -58,12 +61,12 @@ function plan(c,P,hx,hz){let v=(c.r.fl&2)||Math.hypot(c.x,c.z)<260?Math.min(c.vm
     if(al<=0||al>26)continue;const lat=Math.abs(dz*hx-dx*hz),same=q.hx*hx+q.hz*hz;
     /* 37판: 가로로 선 차는 길이(4.2m)만큼 내 길을 막는다. 옆 여유 = 내 차 반 폭 + 그 차가 내 길을 가로지르는 반 길이 */
     const L=1+2.1*Math.sqrt(Math.max(0,1-same*same))+.9*Math.abs(same);
-    if(same>.35){if(lat<2.1)stopAt(al-6.2,'car');}else if(al<Math.max(9.5,6.5+c.v*c.v/5.2)&&lat<(al<9.5?Math.max(1.9,L):L*.85)&&q.v<=.8){stopAt(al-6,'car');      /* 40판: 빠르게 달릴 때는 그만큼 멀리서부터 본다(전에는 9.5m 안에서만 보아 늦게 섰다) */
+    if(same>.35){if(lat<2.1||q.bus&&al>7&&lat<7&&offLane(c,q,al)<1.7)stopAt(al-6.2,'car');}      /* 44판: 굽은 길에서는 앞에 선 버스가 옆으로 비껴 보여 늦게 섰다. 내 차로를 따라가 보고 버스가 그 위에 있으면 미리 선다 */else if(al<Math.max(9.5,6.5+c.v*c.v/5.2)&&lat<(al<9.5?Math.max(1.9,L):L*.85)&&q.v<=.8){stopAt(al-6,'car');      /* 40판: 빠르게 달릴 때는 그만큼 멀리서부터 본다(전에는 9.5m 안에서만 보아 늦게 섰다) */
       if(why==='car')why='carx';}      /* 바로 앞을 가로막고 서 있는 차 */
     else if(al<9.5&&lat<2.6&&!(c.push>0)&&(q.v>.8||q.i<c.i))stopAt(al-6,'cross');
     else if(c.push>0&&al<7&&lat<Math.max(2.2,L)&&!(q.push>0&&q.i>c.i))stopAt(al-5,'car');}      /* 오래 기다리다 밀고 나갈 때도 바로 앞의 차와는 겹치지 않는다 */
   /* 41판: 버스가 끼어드는 자리(claim)에서는 설 수 있는 차가 미리 서서 비켜 준다 */
-  for(const q of window.Cars.guests)if(q.claim&&!(c.push>0)){{const ex=c.x-q.x,ez=c.z-q.z;if(q.hx*hx+q.hz*hz>.6&&ex*q.hx+ez*q.hz>0&&Math.abs(ez*q.hx-ex*q.hz)<2.6)continue;}/* 42판: 버스 바로 앞에서 같은 쪽으로 가던 차는 서지 않고 비켜 나간다 */const dx=q.claim.x-c.x,dz=q.claim.z-c.z,al=dx*hx+dz*hz-8.5;if(al>-1&&al<36&&Math.abs(dz*hx-dx*hz)<6&&al>c.v*c.v/6.5-1)stopAt(al,'bus');}
+  for(const q of window.Cars.guests)if(q.claim&&!(c.push>0)&&!(q.claim.hx!==undefined&&q.claim.hx*hx+q.claim.hz*hz<.5)){{const ex=c.x-q.x,ez=c.z-q.z;if(q.hx*hx+q.hz*hz>.6&&ex*q.hx+ez*q.hz>0&&Math.abs(ez*q.hx-ex*q.hz)<2.6)continue;}/* 42판: 버스 바로 앞에서 같은 쪽으로 가던 차는 서지 않고 비켜 나간다 */const dx=q.claim.x-c.x,dz=q.claim.z-c.z,al=dx*hx+dz*hz-8.5;if(al>-1&&al<36&&Math.abs(dz*hx-dx*hz)<6&&al>c.v*c.v/6.5-1)stopAt(al,'bus');}
   /* 같은 길목으로 모여드는 다른 길의 차: 길목에 더 가까운 차가 먼저 가고, 나는 길목 6m 앞에서 기다린다(같이 들어가 겹치지 않게) */
   if(c.rest<30&&!(c.push>0))for(const q of cars){if(q===c||!q.r||(q.r===c.r&&q.dir===c.dir)||q.rest>30||Math.hypot(q.ex-c.ex,q.ez-c.ez)>3)continue;if(q.rest<c.rest-1||(Math.abs(q.rest-c.rest)<=1&&q.i<c.i)){stopAt(c.rest-7,'cross');break;}}
   /* 내 길이 끝나는 길목(큰길에 붙는 곳)으로 다른 길의 차가 지나가는 중이면 길목 앞에서 기다린다 */

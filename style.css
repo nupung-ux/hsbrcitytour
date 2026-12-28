@@ -78,9 +78,12 @@ body.photo #sigHud{display:none}
 #rideBtns #rideSpd button{flex:1;justify-content:center;min-height:42px;min-width:52px;padding:0 6px;border:0;background:none;border-radius:21px;font-size:14px;font-weight:700;color:rgba(255,255,255,.86)}
 #rideBtns #rideSpd button[aria-pressed=true]{background:var(--key);color:#1a2436}
 #rideBtns #rideOff.on{background:#c8352b;border-color:#ff9d92}#rideOff.on .ic{color:#fff}
-#rideHud.city #rideMap{width:min(330px,36vw);bottom:auto}#rideHud.city #rideCv{flex:none;height:min(190px,30vh)}
+#rideHud.city #rideMap{width:min(330px,36vw);bottom:auto}#rideHud.city #rideCv{flex:none;height:min(190px,30vh)}#rideHud.tall #rideMap{width:min(290px,34vw)}#rideHud.tall #rideCv{height:min(270px,42vh)}
 .busRt.city b,#rideHud.city #rideNo{color:#7fe08f}
 #rideSay{position:fixed;left:50%;top:calc(var(--m) + var(--st) + 54px);transform:translateX(-50%);border-radius:20px;padding:11px 20px;font-size:17px;font-weight:700;line-height:1.4;text-align:center;max-width:min(460px,calc(100vw - 420px));background:var(--navy2);pointer-events:none;z-index:2}
+/* 44판: 시내버스 약도는 넓어서, 안내 글을 약도와 오른쪽 위 단추 사이에 놓는다 */
+#rideHud.city~#rideSay{left:calc(50vw - 73px + min(165px,18vw));max-width:min(460px,calc(100vw - 190px - min(330px,36vw)))}
+@media not all and (max-width:760px) and (orientation:portrait){body.ride #where{max-width:min(330px,36vw)}}
 #fade{position:fixed;inset:0;background:#0b1424;opacity:0;pointer-events:none;transition:opacity .28s;z-index:4}#fade.on{opacity:1}
 body.ride #joy,body.ride #pad,body.ride #miniBtn,body.ride #btnHome,body.ride #sigHud{display:none}
 body.photo #rideHud,body.photo #rideSay,body.photo #busBtn{display:none}
@@ -88,11 +91,13 @@ body.photo #rideHud,body.photo #rideSay,body.photo #busBtn{display:none}
   #rideMap{width:min(140px,34vw);bottom:auto;height:min(36vh,300px)}
   #busBtn{bottom:calc(182px + var(--sb))}
   #rideBar{bottom:calc(150px + var(--sb))}
-  #rideHud.city #rideMap{width:min(300px,calc(100vw - 92px));height:auto}#rideHud.city #rideCv{height:150px}
+  #rideHud.city #rideMap{width:min(300px,calc(100vw - 92px));height:auto}#rideHud.city #rideCv{height:150px}#rideHud.tall #rideCv{height:176px}
   #rideSpd{flex:0 0 min(250px,100%)}
   #rideBtns{left:12px;right:12px;flex-direction:row;flex-wrap:wrap;justify-content:center;bottom:calc(32px + var(--sb))}
   #rideSay{top:auto;bottom:calc(236px + var(--sb));max-width:calc(100vw - 24px);width:max-content;font-size:16px}}
-@media (max-height:470px){#rideMap{width:148px;top:calc(var(--m) + var(--st) + 44px);bottom:calc(26px + var(--sb))}#rideMap header{padding:6px 11px 5px}#rideBar{width:min(270px,calc(100vw - 366px));padding:7px 14px 10px}#rideSay{top:calc(var(--m) + var(--st));font-size:15px;padding:8px 16px;max-width:calc(100vw - 390px)}#rideBtns button{min-height:44px;font-size:14px}}
+@media (max-width:760px) and (orientation:portrait){#rideHud.city~#rideSay{left:50%;max-width:calc(100vw - 24px)}}
+@media (max-width:760px) and (orientation:portrait) and (max-height:600px){#rideHud.city #rideCv,#rideHud.tall #rideCv{height:112px}#rideMap{max-height:172px}#rideSay{bottom:calc(228px + var(--sb));font-size:15px;padding:8px 14px}}
+@media (max-height:470px){#rideHud.tall #rideCv{height:37vh}#rideMap{width:148px;top:calc(var(--m) + var(--st) + 44px);bottom:calc(26px + var(--sb))}#rideMap header{padding:6px 11px 5px}#rideBar{width:min(270px,calc(100vw - 366px));padding:7px 14px 10px}#rideSay{top:calc(var(--m) + var(--st));font-size:15px;padding:8px 16px;max-width:calc(100vw - 390px)}#rideBtns button{min-height:44px;font-size:14px}}
 
 /* 설정 */
 #setPanel{position:fixed;inset:0;background:rgba(6,12,24,.45);display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));z-index:5}
