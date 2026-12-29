@@ -426,7 +426,7 @@ if _wp:
     if _FD>90: _FD-=180
     if _FD<-90: _FD+=180
     _hl,_hw=_e[0][0]/2,_e[1][0]/2;_FP=_rot((_fr.centroid.x,_fr.centroid.y),_FD)
-    _in=_tr.buffer(-7.2);G['rubberR']+=polys(_tr);G['turf']+=polys(_in);G['sand']+=polys(_in.intersection(_rect(_FP,_hl+1.2,_hl+40,-60,60)))
+    _in=_tr.buffer(-7.2);G['rubberR']+=polys(_tr.difference(_in));_ht=_rect(_FP,-_hl-1.2,_hl+1.2,-60,60);G['turf']+=polys(_in.intersection(_ht));G['turfD']+=polys(_in.difference(_ht))      # 45판: 골대 뒤(트랙 안쪽 두 반달)는 잔디. 전에는 동쪽 반달을 하늘 사진대로 모래로 두었는데, 선생님 말씀("뒤에 흙도 잔디로 바꿔줘")으로 바꿈
     for _o in(-1.3,-2.6,-3.9,-5.2,-6.5):
         for _q in polys(_tr.buffer(_o)): GLN.append([0,.09,[round(v,2) for c_ in _q.exterior.coords for v in c_]])
     _bx(_FP,-_hl,_hl,-_hw,_hw,.14);_ln(_FP,[(0,-_hw),(0,_hw)],.14);_arc(_FP,0,0,9.15,0,360,.14,n=28)
@@ -1722,8 +1722,8 @@ for n,t in NT.items():
 SG=[[round(N[n][0]*10),round(N[n][1]*10)] for n,t in NT.items() if t.get('highway')=='traffic_signals' and math.hypot(*N[n])<=RD]
 APT_OV=[dict(match=q['match'],**q['style']) for q in _ov('apartments.json').get('complexes',[]) if q.get('style')]
 GRADE=[[q['half_width_m'],q['blend_m'],[v for pt in q['line'] for v in pt]]+([1] if q.get('over_low') else []) for q in _ov('terrain.json').get('road_grades',[])]
-BRIDGES=[{k:q[k] for k in ('id','a','b','depth_m','bottom_m','top_m','cap_m','tower') if k in q} for q in _ov('apartments.json').get('bridges',[])]
-LOW=[dict(zone=q['zone'],drop=q.get('drop_m',0),shoulder=q['shoulder_m'],slope=q['slope_m'],**({'level':q['level_m'],'both':1 if q.get('both_ways') else 0,**({'over':1} if q.get('over_sites') else {})} if 'level_m' in q else {})) for q in _ov('terrain.json').get('lowlands',[])]      # 39.3판: level_m 이 있으면 그 높이까지 맞춘다
+BRIDGES=[{k:q[k] for k in ('id','a','b','depth_m','bottom_m','top_m','cap_m','tower','roof','plaza') if k in q} for q in _ov('apartments.json').get('bridges',[])]
+LOW=[dict(zone=q['zone'],drop=q.get('drop_m',0),shoulder=q['shoulder_m'],slope=q['slope_m'],**({'level':q['level_m'],'both':1 if q.get('both_ways') else 0,**({'over':1} if q.get('over_sites') else {}),**({'after':1} if q.get('after_sites') else {})} if 'level_m' in q else {})) for q in _ov('terrain.json').get('lowlands',[])]      # 39.3판: level_m 이 있으면 그 높이까지 맞춘다
 # 38판(3차): 골짜기(물길을 따라 바닥 높이를 적은 선)와 다리(위와 밑을 따로 걷는 곳)의 치수
 def _vnode(q,v): return [v[0],v[1],v[2]]+[(v[3+i] if len(v)>3+i else (q['half_m'] if i<2 else q['bank_m'])[i%2]) for i in range(4)]
 VALLEY=[dict(P=[_vnode(q,v) for v in q['line']],sh=q['road_guard_m'][0],sl=q['road_guard_m'][1],eh=q['end_guard_m'][0],el=q['end_guard_m'][1]) for q in _ov('terrain.json').get('valleys',[])]
@@ -1791,7 +1791,7 @@ for q in _bs:
     anc=D['gate'] if q.get('anchor')=='gate' else q.get('anchor')
     o={'id':q['id'],'name':q.get('name',''),'poly':poly}
     if anc: o['anchor']=anc
-    for k in('level','keep_road','margin_m','blend_m','wall'):
+    for k in('level','keep_road','margin_m','blend_m','wall','sunk'):
         if k in q: o[k]=q[k]
     D['sites'].append(o)
 s='window.TOWN='+json.dumps(D,ensure_ascii=False,separators=(',',':'))+';'

@@ -35,3 +35,5 @@ OSM 원본을 다시 받아 `data/town-data.js`를 다시 만들어도 여기 �
 좌표는 게임 좌표(m): 학교 가운데 (0,0), x 동쪽, z 남쪽. 위도·경도로 바꾸려면 lat = 37.18215 - z/110980, lon = 127.13923 + x/88690.
 - `roads.json` 길 항목의 `fence_outer_links`: 바깥 난간을 다른 난간(다리 난간 따위)까지 잇는 선의 목록. 선마다 [x, z] 점을 차례로 적는다. 큰길 모퉁이처럼 '다른 찻길 자리'라서 저절로 틔워진 곳을 메울 때 쓴다. 같은 길의 이웃 구간끼리 난간 끝이 3m 안으로 가까우면 따로 적지 않아도 저절로 이어진다.
 - `commercial.json` 지도 자료에 층수가 없는 상가 건물(building=commercial, retail)의 층수 어림. `floors_when_unknown` 의 줄마다 바닥 넓이(`min_area_m2`) 이상이면 `floors` 가운데 하나를 건물마다 고른다. 층수가 적힌 건물과 building=yes 건물에는 쓰지 않는다. 사진 한 장을 근거로 한 어림이다(`confidence: low`).
+- 45판: `terrain.json` 의 `lowlands` 에 `after_sites: true` 를 적으면 건물 바닥 높이를 다 정한 뒤 땅만 그 높이로 맞춘다. `building-sites.json` 의 `sunk: true` 는 땅이 바닥보다 높은 쪽이 있어도 건물을 들어 올리지 않는다.
+- 45판: `apartments.json` 의 `bridges[].plaza` 는 두 동을 잇는 건물 아래의 마당과 계단(`js/gateplaza.js` 가 읽는다), `bridges[].roof` 는 지붕 색이다.

@@ -52,7 +52,7 @@ areas.forEach(a=>{if(a.k==='water')gW.add(a.b,a);});
 /* 37판: 낮은 땅(data/overrides/terrain.json 의 lowlands). 원본 높이 자료에는 하천과 공원이 찻길과 같은 높이로 들어 있어,
    테두리(zone) 안의 땅을 drop 만큼 내린다. 찻길 가장자리에서 sh 까지는 길 높이 그대로, 그다음 sl 에 걸쳐 비탈.
    lowAt: 그 자리가 낮아지는 정도 f(0~1), 찻길 때문에 덜 낮아지는 정도 fr(1이면 다 낮아짐), 낮추는 깊이 drop */
-const LOW=(D.low||[]).map(q=>{const P=[];for(const v of q.zone)P.push(v[0],v[1]);return{P,z:q.zone,b:box(P),drop:q.drop,sh:q.shoulder,sl:q.slope,lv:q.level===undefined?null:q.level,both:!!q.both,over:!!q.over};});
+const LOW=(D.low||[]).map(q=>{const P=[];for(const v of q.zone)P.push(v[0],v[1]);return{P,z:q.zone,b:box(P),drop:q.drop,sh:q.shoulder,sl:q.slope,lv:q.level===undefined?null:q.level,both:!!q.both,over:!!q.over,after:!!q.after};}),LOWA=LOW.filter(q=>q.after);LOW.splice(0,LOW.length,...LOW.filter(q=>!q.after));      /* 45판: LOWA(after_sites) = 건물 바닥 높이를 다 정한 뒤에 맞추는 구역(건물 한쪽만 한 층 높은 안마당) */
 const sst=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 /* 한 구역에서 그 자리가 낮아지는 정도: [테두리에서 안쪽으로 서서히(0~1), 찻길 때문에 덜 낮아지는 정도(1이면 다 낮아짐)]. 구역 밖이면 null */
 const zoneF=(L,x,z)=>{if(x<L.b[0]||x>L.b[2]||z<L.b[1]||z>L.b[3]||!inRing(L.P,x,z))return null;let e=1;const n=L.z.length;
@@ -64,7 +64,8 @@ const OVER=LOW.filter(L=>L.over),overF=(x,z)=>{let w=0;for(const L of OVER){cons
 /* 39.3판: 구역에 level(정해 둔 높이)이 있으면 깊이(drop) 대신 그 높이까지 내린다(both 면 낮은 곳은 올리기도 한다). 여기서는 내리는 깊이만 어림해 돌려준다 */
 const lowAt=(x,z)=>{let f=0,fr=1,drop=0;for(const L of LOW){const q=zoneF(L,x,z);if(!q)continue;const e=q[0],r2=q[1],dp=L.lv===null?L.drop:Math.max(0,rawHill0(x,z)-L.lv);
     if(!drop||e*r2*dp>f*drop){f=e*r2;fr=r2;drop=dp;}}return{f,fr,drop};};
-const inBuilding=(x,z,m=.55)=>{for(const b of gB.at(x,z)){if(x<b.b[0]-m||x>b.b[2]+m||z<b.b[1]-m||z>b.b[3]+m)continue;if(inPoly(b.g,x,z))return b;
+let GPZ=null;      /* 45판: 정문 앞 파크릭스의 마당과 계단(js/gateplaza.js). 기둥으로 띄운 자리는 건물 안으로 치지 않는다 */
+const inBuilding=(x,z,m=.55)=>{if(GPZ&&GPZ.open(x,z))return null;for(const b of gB.at(x,z)){if(x<b.b[0]-m||x>b.b[2]+m||z<b.b[1]-m||z>b.b[3]+m)continue;if(inPoly(b.g,x,z))return b;
   for(const p of b.g)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if(segD(x,z,p[j],p[j+1],p[i],p[i+1])[0]<m)return b;}return null;};
 const nearRoad=(x,z,r,f)=>{let best=null;for(const s of gR.near(x,z,r)){if(f&&!f(s.r))continue;const q=segD(x,z,s.a,s.b,s.c,s.d);if(q[0]<r&&(!best||q[0]<best.d))best={d:q[0],x:q[1],z:q[2],r:s.r};}return best;};
 const inWater=(x,z)=>{let wet=false;for(const a of gW.at(x,z))if(inPoly(a.g,x,z)){wet=true;break;}if(!wet)for(const s of gL.at(x,z))if(segD(x,z,s.a,s.b,s.c,s.d)[0]<s.w/2-.3){wet=true;break;}if(!wet)return false;const r=nearRoad(x,z,14);return!(r&&r.d<r.r.w/2+2.2);};
@@ -231,7 +232,7 @@ const SITE={margin:7.2,blend:9,tol:.22,gap:2.5,list:[]};
   const samples=g=>{const o=[];for(const p of g)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const l=Math.hypot(p[i]-p[j],p[i+1]-p[j+1]),n=Math.max(1,Math.ceil(l/3));for(let k=0;k<n;k++)o.push(p[j]+(p[i]-p[j])*k/n,p[j+1]+(p[i+1]-p[j+1])*k/n);}return o;};
   /* 1) 따로 정한 터(data/overrides/building-sites.json) */
   const taken=new Set();
-  for(const q of D.sites||[]){const g=[q.poly],s={id:q.id,name:q.name||'',g:[g],b:box(q.poly),bl:[],prot:q.keep_road===false?0:1,fix:q.level,anchor:q.anchor,margin:q.margin_m,blend:q.blend_m,manual:true};
+  for(const q of D.sites||[]){const g=[q.poly],s={id:q.id,name:q.name||'',g:[g],b:box(q.poly),bl:[],prot:q.keep_road===false?0:1,fix:q.level,anchor:q.anchor,margin:q.margin_m,blend:q.blend_m,manual:true,sunk:!!q.sunk};
     for(const b of blds){if(taken.has(b))continue;const cx=(b.b[0]+b.b[2])/2,cz=(b.b[1]+b.b[3])/2;if(inRing(q.poly,cx,cz)){s.bl.push(b);taken.add(b);}}SITE.list.push(s);}
   /* 2) 나머지 건물: 가까이 붙은 것끼리 한 터로 묶는다 */
   const par=new Map(),find=b=>{let r=b;while(par.get(r)!==r)r=par.get(r);while(par.get(b)!==r){const n=par.get(b);par.set(b,r);b=n;}return r;};
@@ -270,7 +271,9 @@ const SITE={margin:7.2,blend:9,tol:.22,gap:2.5,list:[]};
   /* 37판: 길 높이를 보정한 자리도 5m 격자로 촘촘히 그리도록 표시해 둔다 */
   if(GRADE)for(let i=0;i<GRADE.nodes.length;i+=2){const k=Math.round((GRADE.nodes[i+1]-DX)/FS)*FN+Math.round((GRADE.nodes[i]-DX)/FS);if(k>=0&&k<FD.length&&!FD[k])FD[k]=1e-5;}
   /* 5) 그래도 묻히는 건물은 그만큼만 바닥을 올린다(올린 만큼은 기단이 받친다) */
-  for(const s of SITE.list)for(const b of s.bl){const p=samples(b.g);let hi=-1e9,lo=1e9;for(let i=0;i<p.length;i+=2){const y=hillAt(p[i],p[i+1]);if(y>hi)hi=y;if(y<lo)lo=y;}b.gl=lo;b.gh=hi;if(hi-b.y0>SITE.tol)b.y0=hi-SITE.tol;}
+  for(const s of SITE.list)for(const b of s.bl){const p=samples(b.g);let hi=-1e9,lo=1e9;for(let i=0;i<p.length;i+=2){const y=hillAt(p[i],p[i+1]);if(y>hi)hi=y;if(y<lo)lo=y;}b.gl=lo;b.gh=hi;if(s.sunk)b.sunk=true;else if(hi-b.y0>SITE.tol)b.y0=hi-SITE.tol;}
+  /* 6) 45판: 한쪽만 한 층 높은 안마당(terrain.json 의 after_sites). 건물 바닥 높이는 그대로 두고 땅만 적은 높이로 맞춘다 */
+  for(const Z of LOWA)for(let j=Math.ceil((Z.b[1]-DX)/FS);j<=Math.floor((Z.b[3]-DX)/FS);j++)for(let i=Math.ceil((Z.b[0]-DX)/FS);i<=Math.floor((Z.b[2]-DX)/FS);i++){const x=DX+i*FS,z=DX+j*FS,q=zoneF(Z,x,z);if(!q)continue;const k=j*FN+i,w=q[0]*q[1];if(w>.002)FD[k]+=w*(Z.lv-rawHill(x,z)-FD[k]);}
 }
 /* ---------- 36판: 축대 ----------
    조사(로드뷰 2026-09): 학교 터는 남쪽·남동쪽 찻길보다 어른 키의 2~3배 높고, 그 사이는 잔디 비탈이 아니라 돌무늬 블록 축대다.
@@ -567,6 +570,13 @@ function textures(){return{
   /* 바둑판무늬 벽: 창 옆에 회색 판이 한 칸씩 엇갈린다 */
   aptCheck:texH((g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);cells(g,w,h,4,4,(a,b,i,j,r)=>{const k=(i+j)%2,px=k?a*.6:6;g.fillStyle='#a3a6a9';g.fillRect(px,22,a*.4-6,b-48);g.fillStyle='rgba(0,0,0,.1)';g.fillRect(px,22+(b-48)/2,a*.4-6,1.5);g.fillRect(px,22,a*.4-6,2.5);
     g.fillStyle='#e3e6e8';g.fillRect((k?8:a*.42)-3,21,a*.5+6,b-46);glass(g,k?8:a*.42,24,a*.5,b-52,r);g.fillStyle='#f3f4f4';g.fillRect((k?8:a*.42)+a*.25-1.5,24,3,b-52);g.fillStyle='rgba(205,228,240,.45)';g.fillRect(k?8:a*.42,b-56,a*.5,28);g.fillStyle='#eef1f2';g.fillRect((k?8:a*.42)-2,b-58,a*.5+4,2.5);slab(g,a,b);});}),
+  /* 45판: 정문 앞 파크릭스의 돌벽(로드뷰·모형 사진). 구멍처럼 뚫린 창: 좁은 창 둘, 넓은 창 하나가 번갈아 놓이고 창 밑에 짙은 난간 판이 있다 */
+  aptP:texH((g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='rgba(0,0,0,.045)';for(let y=0;y<h;y+=16)g.fillRect(0,y,w,1);for(let x=0;x<w;x+=32)g.fillRect(x,0,1,h);
+    cells(g,w,h,4,4,(a,b,i,j,r)=>{for(const[x,k,lv]of i%2?[[8,102,0]]:[[16,28,1],[72,36,0]]){const y=20,H=b-44;g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x-3,y-4,k+6,H+7);g.fillStyle='#34373b';g.fillRect(x-1,y-1,k+2,H+2);
+      if(lv){g.fillStyle='#565b60';g.fillRect(x+2,y+15,k-4,H-17);g.fillStyle='rgba(0,0,0,.3)';for(let q=y+18;q<y+H-3;q+=4)g.fillRect(x+2,q,k-4,1.4);g.fillStyle='#7c8288';g.fillRect(x+2,y+2,k-4,10);}
+      else{glass(g,x+3,y+4,k-6,H-8,r);g.fillStyle='#34373b';g.fillRect(x+k/2-1.5,y,3,H);g.fillStyle='rgba(38,41,45,.42)';g.fillRect(x+3,y+H*.6,k-6,H*.4-3);g.fillStyle='#26292d';g.fillRect(x+1,y+H*.6-2,k-2,2.6);for(let q=x+6;q<x+k-4;q+=4.6)g.fillRect(q,y+H*.6,1.1,H*.4-3);}
+      g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x-3,y+H+2,k+6,1.6);}});}),
+  stW:tex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let j=0;j<4;j++)for(let i=0;i<4;i++){const v=242+Math.floor(13*(((i*7+j*13)*37)%11)/11);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(i*64,j*64,64,64);}g.fillStyle='rgba(0,0,0,.13)';for(let i=0;i<4;i++){g.fillRect(i*64,0,1.5,h);g.fillRect(0,i*64,w,1.5);}}),
   /* 뒷면: 작은 창과 창턱, 가스 배관 */
   aptB:texH((g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);cells(g,w,h,4,4,(a,b,i,j,r)=>{const s=i%2?.32:.55,x=a*(1-s)/2;g.fillStyle='#dfe2e4';g.fillRect(x-3,31,a*s+6,b-68);glass(g,x,34,a*s,b-74,r);g.fillStyle='#f1f2f2';g.fillRect(a/2-1.5,34,3,b-74);
     g.fillStyle='#e9ebec';g.fillRect(x-6,b-39,a*s+12,4);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(x-6,b-35,a*s+12,2.5);if(i%2){g.fillStyle='#c6cacd';g.fillRect(a-9,0,3,b);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(a-6,0,1.5,b);}g.fillStyle='rgba(0,0,0,.07)';g.fillRect(0,b-2,a,2);});}),
@@ -612,7 +622,7 @@ const GC={indus:'#b4b1a9',comm:'#bdb8ad',resi:'#73905a',farm:'#a59a5c',dirt:'#b0
 function build(scene,ani,onStep){
   maxAni=ani;const X=textures(),mats={},chunks=[];LMAPI.scene=scene;
   const lam=(m,o={})=>new T.MeshLambertMaterial(Object.assign({map:m||null,vertexColors:true},o));
-  for(const k of['glassw','aptF','aptB','aptGrid','aptCheck','comm','shop','office','school','mine','house','shh','indus','solar'])mats[k]=window.Gfx&&k!=='solar'?Gfx.glassy(lam(X[k])):lam(X[k]);mats.plain=lam(null);mats.plainN=mats.plain;
+  for(const k of['glassw','aptF','aptB','aptGrid','aptCheck','aptP','comm','shop','office','school','mine','house','shh','indus','solar'])mats[k]=window.Gfx&&k!=='solar'?Gfx.glassy(lam(X[k])):lam(X[k]);mats.plain=lam(null);mats.plainN=mats.plain;mats.stW=lam(X.stW);
   /* 37판: 벽 바로 앞(3~16cm)에 덧댄 색칠 판은 멀리서 벽과 깊이가 겹쳐 깜빡였다. 덧댄 판만 따로 모아 깊이를 조금 앞으로 당겨 그린다(겹쳐 덧댄 판은 단계별로 더) */
   for(let i=1;i<=4;i++)mats['plainO'+i]=lam(null,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3*i});mats.solar.polygonOffset=true;mats.solar.polygonOffsetFactor=-1;mats.solar.polygonOffsetUnits=-3;mats.shopN=mats.shop;mats.signN=lam(X.sign);
   mats.digit=new T.MeshBasicMaterial({map:X.digit,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
@@ -1137,7 +1147,8 @@ function building0(b,G){
         g(mat).wall(ax2+fx,az2+fz,bx2+fx,bz2+fz,y0,y1,e[5],e[6],k/4,(k+2)/4,y0/fh/4,y1/fh/4,w);
         sw(e,ax2,az2,ax2+fx,az2+fz,-dx,-dz,y0,y1,sd);sw(e,bx2,bz2,bx2+fx,bz2+fz,dx,dz,y0,y1,sd);
         quad([ax2,az2,bx2,bz2,bx2+fx,bz2+fz,ax2+fx,az2+fz],y1,1,w);quad([ax2,az2,bx2,bz2,bx2+fx,bz2+fz,ax2+fx,az2+fz],y0,-1,sd);}};
-    for(const e of edges){const win=isWin(e),mat=sty&&sty.tex?'apt'+sty.tex:e[6]>-.35?'aptF':'aptB';
+    if(b.gp)GPZ.apt({P,g,C,h,edges,o:b.gp});      /* 45판: 정문 앞 세 동(js/gateplaza.js) */
+    else for(const e of edges){const win=isWin(e),mat=sty&&sty.tex?'apt'+sty.tex:e[6]>-.35?'aptF':'aptB';
       if(win&&split){if(foot)W(mat,e,0,foot,4.2,fh,stf);W(mat,e,foot,split,4.2,fh,low);P.wall(e[0],e[1],e[2],e[3],split,split+fh,e[5],e[6],0,1,0,1,st);W(mat,e,split+fh,h,4.2,fh,w);}
       else if(win){const w=faceC(e);W(mat,e,0,base,4.2,fh,stw);W(mat,e,base,tp,4.2,fh,w);if(tp<h)W(mat,e,tp,h,4.2,fh,sty?w:acw);}
       if(win){
@@ -1156,7 +1167,7 @@ function building0(b,G){
       vs.sort((a,b)=>b[0]-a[0]);vs.slice(0,4).forEach((v,ci)=>{const l=v[0]||1,bx=v[1]+v[3]/l*.5,bz=v[2]+v[4]/l*.5;for(let y=fh*3+(ci%2)*fh;y<h-fh*2;y+=fh*2)P.box(bx,y,bz,3.3,fh*.92,3.3,cb,-ax);});}
     /* 1층 공동현관(꾸민 것): 창이 있는 가장 긴 벽 가운데에 차양과 기둥, 유리문을 단다. 자리는 decor.js가 화단을 놓을 때도 쓴다 */
     {let fr=null;for(const e of edges)if(isWin(e)&&e[4]>12&&(!fr||e[4]>fr[4]))fr=e;
-      if(fr&&h>9&&!b.pod){const e=fr,L=e[4],mx2=(e[0]+e[2])/2,mz2=(e[1]+e[3])/2,dx=(e[2]-e[0])/L,dz=(e[3]-e[1])/L,yw=-Math.atan2(dz,dx),gy=C('#e6e3dc');
+      if(fr&&h>9&&!b.pod&&!(b.gp&&b.gp.gap)){const e=fr,L=e[4],mx2=(e[0]+e[2])/2,mz2=(e[1]+e[3])/2,dx=(e[2]-e[0])/L,dz=(e[3]-e[1])/L,yw=-Math.atan2(dz,dx),gy=C('#e6e3dc');
         OUT(e,.5-2.5/L,.5+2.5/L,2.75,3.02,2.3,gy);OUT(e,.5-2.5/L,.5+2.5/L,3.02,3.12,2.36,ac);OUT(e,.5-1.7/L,.5+1.7/L,0,2.55,.14,C('#26323c'));OUT(e,.5-.05/L,.5+.05/L,0,2.55,.17,C('#aeb6bc'));OUT(e,.5-1.8/L,.5+1.8/L,2.55,2.75,.16,gy);
         for(const s2 of[-2.2,2.2])P.box(mx2+dx*s2+e[5]*2,0,mz2+dz*s2+e[6]*2,.3,2.75,.3,gy,yw);b.ent=[mx2,mz2,e[5],e[6],e[7]];}}
     /* 옆면이 없는 탑 모양 아파트는 가장 넓은 면에 동 번호를 붙인다 */
@@ -1170,7 +1181,7 @@ function building0(b,G){
       for(const d of[.9,6.8]){const m=AT((s0+s1)/2,d);P.box(m[0],h+2.9,m[1],s1-s0+.2,.2,.2,fc,yw);}}
     /* 옥상: 둘레 난간 벽, 기계실과 계단실, 물탱크 */
     /* 38판(4차): 바깥 난간 벽은 여기서 한 번만 그린다. 전에는 아래 '옥상과 난간'에서도 같은 자리에 다른 색(강조색)으로 한 장을 더 그려, 두 장이 겹쳐 건물 위쪽이 깜박였다 */
-    par=true;for(const e of edges){P.wall(e[0],e[1],e[2],e[3],h,h+1.15,e[5],e[6],0,1,0,1,ac);P.wall(e[2]-e[5]*.25,e[3]-e[6]*.25,e[0]-e[5]*.25,e[1]-e[6]*.25,h,h+1.15,-e[5],-e[6],0,1,0,1,sd);}
+    par=true;for(const e of edges){P.wall(e[0],e[1],e[2],e[3],h,h+1.15,e[5],e[6],0,1,0,1,b.gp?C('#dfdfdc'):ac);P.wall(e[2]-e[5]*.25,e[3]-e[6]*.25,e[0]-e[5]*.25,e[1]-e[6]*.25,h,h+1.15,-e[5],-e[6],0,1,0,1,sd);}
     const q=inner(b),inP=(x,z)=>{let o=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if((p[i+1]>z)!==(p[j+1]>z)&&x<(p[j]-p[i])*(z-p[i+1])/(p[j+1]-p[i+1])+p[i])o=!o;return o;};
     const hut=(x,z,bw,bd,yaw)=>{P.box(x,h,z,bw,4.2,bd,w,yaw);P.box(x,h+4.2,z,bw+.5,.3,bd+.5,sd,yaw);P.box(x+Math.cos(yaw)*bw*.18,h+4.5,z-Math.sin(yaw)*bw*.18,bw*.4,1.5,bd*.5,C('#9aa1a6'),yaw);};
     if(q)hut(q[0],q[1],Math.min(9,mx*.35),6,q[2]);
@@ -1295,11 +1306,16 @@ function playground(scene,mat){const E=D.extra;if(!E)return;const g=new Geo(),wh
      E.parked: 세워 둔 차 [x, z, 도, 차 종류, 색] (움직이지 않는다) */
   {const wh=C('#f4f4f0'),dk=C('#2c3136'),gn=C('#2f5a45'),po2=C('#7d848b'),og=C('#e06a2a'),st=C('#b9bcc0'),rf=C('#5b6268');
     /* 이 물건들은 자리(260m 칸)마다 따로 묶어, 멀리 있을 때는 그리지 않는다(차는 420m, 그물·골대·관람석은 750m 밖). 한 덩어리로 묶으면 지도 어디에서나 늘 그려진다. 방음벽은 커서 늘 그린다 */
-    const NETS=[],g0=g,SG=new Map(),gs=(x,z,far)=>{const k=far+','+Math.round(x/260)+','+Math.round(z/260);let q=SG.get(k);if(!q){q=new Geo();q.cx=q.cz=q.nn=0;q.far=far;SG.set(k,q);}q.cx+=x;q.cz+=z;q.nn++;return q;};
+    const NETS=[],GOALS=[],g0=g,SG=new Map(),gs=(x,z,far)=>{const k=far+','+Math.round(x/260)+','+Math.round(z/260);let q=SG.get(k);if(!q){q=new Geo();q.cx=q.cz=q.nn=0;q.far=far;SG.set(k,q);}q.cx+=x;q.cz+=z;q.nn++;return q;};
     for(const q of E.sport||[]){const t=q[0],x=q[1],z=q[2],yaw=q[3]*Math.PI/180,c=Math.cos(yaw),s=Math.sin(yaw),yb=-yaw,at=(u,v)=>[x+u*c-v*s,z+u*s+v*c],g=t===7?g0:gs(x,z,750);
       if(t===0||t===3){const w=t===0?12.8:6.1,h0=t===0?.15:.76,h1=t===0?.93:1.5;g.box(x,h0,z,w,h1-h0,.04,dk,yb);g.box(x,h1,z,w,.07,.06,wh,yb);for(const u of[-w/2-.05,w/2+.05]){const p=at(u,0);g.box(p[0],0,p[1],.1,h1+.12,.1,po2,yb);}}
-      else if(t===1){const dir=q[4];for(const v of[-3.66,3.66]){const p=at(0,v);g.box(p[0],0,p[1],.12,2.44,.12,wh,yb);const r=at(dir*1.9,v);g.box(r[0],0,r[1],.08,1.9,.08,wh,yb);const m=at(dir*.95,v);g.box(m[0],2.36,m[1],1.9,.08,.08,wh,yb);}
-        g.box(x,2.38,z,.12,.12,7.44,wh,yb);const r=at(dir*1.9,0);g.box(r[0],1.86,r[1],.08,.08,7.4,wh,yb);g.box(r[0],0,r[1],.08,.08,7.4,wh,yb);}
+      else if(t===1){/* 45판: 축구 골대(7.32 x 2.44m). 둥근 흰 기둥과 가로대, 위에서 뒤로 0.9m 나갔다가 땅으로 비스듬히 내려오는 받침, 땅에 닿은 틀, 그 위에 씌운 흰 그물 */
+        const D2=q[4],W2=3.66,HT=2.44,a1=.9,a2=2,P3=(u,y,v)=>{const p=at(D2*u,v);return[p[0],y,p[1]];},
+          rod=(A,B,r)=>{const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],l=Math.hypot(...d),t3=d.map(v=>v/l),up=Math.abs(t3[1])>.9?[1,0,0]:[0,1,0],cr=(m,n)=>[m[1]*n[2]-m[2]*n[1],m[2]*n[0]-m[0]*n[2],m[0]*n[1]-m[1]*n[0]],e=cr(t3,up),el=Math.hypot(...e),e1=e.map(v=>v/el),e2=cr(t3,e1),N=8,k0=g.p.length/3;
+            for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,n=[0,1,2].map(k=>e1[k]*Math.cos(a)+e2[k]*Math.sin(a));for(const Q of[A,B])g.v(Q[0]+n[0]*r,Q[1]+n[1]*r,Q[2]+n[2]*r,n[0],n[1],n[2],0,0,wh);}
+            for(let i=0;i<N;i++){const k=k0+i*2;g.i.push(k,k+1,k+2,k+1,k+3,k+2);}};
+        for(const v of[-W2,W2]){rod(P3(0,-.05,v),P3(0,HT+.06,v),.06);rod(P3(0,HT,v),P3(a1,HT,v),.03);rod(P3(a1,HT,v),P3(a2,.05,v),.03);rod(P3(0,.05,v),P3(a2,.05,v),.035);}
+        rod(P3(0,HT,-W2),P3(0,HT,W2),.06);rod(P3(a1,HT,-W2),P3(a1,HT,W2),.025);rod(P3(a2,.05,-W2),P3(a2,.05,W2),.035);GOALS.push([P3,W2,HT,a1,a2]);}
       else if(t===2){const dir=q[4],p=at(0,-dir*1.25),a=at(0,-dir*.6),b=at(0,-dir*.02),r=at(0,dir*.3);g.box(p[0],0,p[1],.16,3.3,.16,po2,yb);g.box(a[0],3.16,a[1],.12,.12,1.3,po2,yb);g.box(b[0],2.75,b[1],1.8,1.05,.05,wh,yb);g.box(r[0],3.02,r[1],.5,.04,.5,og,yb);}
       else if(t===4){const dx=q[4]-x,dz=q[5]-z,l=Math.hypot(dx,dz),h=q[6],ys=-Math.atan2(dz,dx),n=Math.max(1,Math.round(l/4));for(let i=0;i<=n;i++)g.box(x+dx*i/n,0,z+dz*i/n,.08,h,.08,gn,ys);for(const y of[.08,h/2,h-.06])g.box(x+dx/2,y,z+dz/2,l,.05,.05,gn,ys);}
       else if(t===7){const dx=q[4]-x,dz=q[5]-z,l=Math.hypot(dx,dz),h=q[6],ys=-Math.atan2(dz,dx),n=Math.max(1,Math.round(l/3)),pn=C('#dfe7ea'),bl=C('#3f7fc4'),tl=C('#49a59b'),cap=C('#6d757c');      /* 방음벽: 밝은 판에 파란 띠와 청록 띠 */
@@ -1338,7 +1354,7 @@ function playground(scene,mat){const E=D.extra;if(!E)return;const g=new Geo(),wh
       else if(t===17){g.box(x,0,z,.2,3.1,.2,C('#33363a'),yb);g.box(x,2.2,z,.21,.5,.21,C('#e6dfc6'),yb);g.box(x,3.1,z,.24,.06,.24,C('#24272a'),yb);}      /* 40판: 신리천 공원 길가의 검은 말뚝등 */
       else if(t===16){const p=at(.9,0);g.box(x,0,z,.16,7.2,.16,C('#4d5258'),yb);g.box(p[0],7.05,p[1],2,.1,.14,C('#4d5258'),yb);const r=at(1.7,0);g.box(r[0],6.98,r[1],.7,.08,.26,C('#e9e7dd'),yb);}
       else if(t===6){const w=q[4];for(let i=0;i<4;i++){const p=at(0,i*.8);g.box(p[0],0,p[1],w,.42*(i+1),.8,st,yb);}for(const u of[-w/2+.2,0,w/2-.2]){const p=at(u,3.4);g.box(p[0],0,p[1],.14,4.2,.14,po2,yb);}const p=at(0,1.5);g.box(p[0],4.2,p[1],w+.8,.14,4.6,rf,yb);}}
-    if(NETS.length)ballNet(scene,NETS);
+    if(NETS.length)ballNet(scene,NETS);if(GOALS.length)goalNet(scene,GOALS);
     const V=window.Vehicles,KD=['sedan','sedan2','suv','van','ev'],PC=['#f2f3f1','#d9dcdf','#2b2e33','#8f969d','#b8242a','#2f4f8a','#e9e4d6'];
     if(V)for(const[x,z,deg,k,ci]of E.parked||[])V.put(gs(x,z,420),KD[k%KD.length],x,0,z,-deg*Math.PI/180,C(PC[ci%PC.length]));
     for(const q of SG.values()){const m=q.mesh(mat);if(!m)continue;const cx=q.cx/q.nn,cz=q.cz/q.nn,cy=hillAt(cx,cz),L=new T.LOD();L.position.set(cx,cy,cz);m.position.set(-cx,-cy,-cz);m.updateMatrix();L.addLevel(m,0);L.addLevel(new T.Object3D(),q.far);scene.add(L);}}
@@ -1442,6 +1458,13 @@ function treeStand(scene,kind,seed,leaf,list,model,mul){if(!list.length)return;c
    찻길의 한 토막을 다리로 바꾸고 그 밑을 판 자리(data/overrides/terrain.json 의 underpasses)에 콘크리트 상자 통로와 양쪽 들머리 벽을 세운다.
    들머리 벽은 둑 흙에 묻히고 파낸 자리에서만 보인다. 통로 안의 모습(벽, 천장, 불)은 보지 못해 어림. 벽은 밑에서만 막는다(위의 찻길은 그대로 지나간다) */
 /* 40판: 높은 공 막이 그물의 그물 부분. 줄무늬 그림 한 장을 이어 붙인 얇은 막이라 멀리서는 옅은 초록 막으로 보인다. [종류, x, z, 도, x1, z1, 높이] */
+/* 45판: 축구 골대의 흰 그물(윗면, 비스듬한 뒷면, 양옆). 코 0.15m */
+function goalNet(scene,L){const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.clearRect(0,0,128,128);c.strokeStyle='rgba(250,250,246,.95)';c.lineWidth=4;for(let i=0;i<4;i++){const v=i*32+16;c.beginPath();c.moveTo(v,0);c.lineTo(v,128);c.moveTo(0,v);c.lineTo(128,v);c.stroke();}
+  const tx=new T.CanvasTexture(cv);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;const g=new Geo(),w=C('#ffffff'),S=.6;
+  for(const[P,W2,H,a,b]of L){const F=(pts,uv)=>{const k=g.p.length/3;pts.forEach((p,i)=>g.v(p[0],p[1],p[2],0,1,0,uv[i][0]/S,uv[i][1]/S,w));for(let i=2;i<pts.length;i++)g.i.push(k,k+i-1,k+i);},sl=Math.hypot(b-a,H);
+    F([P(0,H,-W2),P(0,H,W2),P(a,H,W2),P(a,H,-W2)],[[-W2,0],[W2,0],[W2,a],[-W2,a]]);F([P(a,H,-W2),P(a,H,W2),P(b,.05,W2),P(b,.05,-W2)],[[-W2,a],[W2,a],[W2,a+sl],[-W2,a+sl]]);
+    for(const v of[-W2,W2])F([P(0,.05,v),P(0,H,v),P(a,H,v),P(b,.05,v)],[[0,0],[0,H],[a,H],[b,0]]);}
+  const m=g.mesh(new T.MeshLambertMaterial({map:tx,transparent:true,depthWrite:false,side:T.DoubleSide}));if(m){m.renderOrder=3;scene.add(m);}}
 function ballNet(scene,L){const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');c.clearRect(0,0,64,64);c.strokeStyle='rgba(44,96,72,.85)';c.lineWidth=2.4;for(let i=0;i<4;i++){const v=i*16+8;c.beginPath();c.moveTo(v,0);c.lineTo(v,64);c.moveTo(0,v);c.lineTo(64,v);c.stroke();}
   const tx=new T.CanvasTexture(cv);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;const g=new Geo();g.base=0;const w=C('#ffffff');
   for(const q of L){const[,x,z,,x1,z1,h]=q,l=Math.hypot(x1-x,z1-z),n=Math.max(1,Math.round(l/9)),nx=-(z1-z)/l,nz=(x1-x)/l;for(let i=0;i<n;i++){const a=[x+(x1-x)*i/n,z+(z1-z)*i/n],b=[x+(x1-x)*(i+1)/n,z+(z1-z)*(i+1)/n],ya=hillAt(a[0],a[1]),yb=hillAt(b[0],b[1]),u0=l*i/n/1.2,u1=l*(i+1)/n/1.2,k=g.v(a[0],ya+1.2,a[1],nx,0,nz,u0,1,w);g.v(b[0],yb+1.2,b[1],nx,0,nz,u1,1,w);g.v(b[0],yb+h,b[1],nx,0,nz,u1,h/1.2,w);g.v(a[0],ya+h,a[1],nx,0,nz,u0,h/1.2,w);g.i.push(k,k+1,k+2,k,k+2,k+3);}}
@@ -1583,7 +1606,7 @@ function hwBlock(F){const q=F.q,H=q.hw+.1,s0=q.ab>=0?q.ab:0;
   if(q.ab>=0)for(let o=-H;o<H-.1;o+=2){const a=F.P(q.ab+.3,o),b=F.P(q.ab+.3,Math.min(H,o+2));addWall(a[0],a[1],b[0],b[1]);}
   for(const[x,z]of q.bents||[])for(const[a,b,c,d]of[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])addWall(x+a*.55,z+b*.55,x+c*.55,z+d*.55);}
 /* 땅 위 구간의 방음터널 안이면 그 지붕 높이(카메라가 터널 벽을 뚫고 들어가지 않게) */
-const hwTop=(x,z)=>{for(const F of FLYS){if(F.q.st!=='hw'||x<F.b[0]||x>F.b[2]||z<F.b[1]||z>F.b[3])continue;const L=F.q.line;let acc=0;for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,t=(x-a[0])*ux+(z-a[1])*uz;if(t>=0&&t<=l&&Math.abs((z-a[1])*ux-(x-a[0])*uz)<F.q.hw+.4&&acc+t>=F.q.ab)return F.at(acc+t).y+7;acc+=l;}}return undefined;};
+const hwTop=(x,z)=>{if(GPZ){const v=GPZ.top(x,z);if(v!==undefined)return v;}for(const F of FLYS){if(F.q.st!=='hw'||x<F.b[0]||x>F.b[2]||z<F.b[1]||z>F.b[3])continue;const L=F.q.line;let acc=0;for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,t=(x-a[0])*ux+(z-a[1])*uz;if(t>=0&&t<=l&&Math.abs((z-a[1])*ux-(x-a[0])*uz)<F.q.hw+.4&&acc+t>=F.q.ab)return F.at(acc+t).y+7;acc+=l;}}return undefined;};
 /* ---------- 40판: 고가도로(roads.json 의 flyovers → D.fly) ----------
    땅의 길과 따로, 땅 위로 높이 지나가는 찻길. 밑의 찻길과 산책길은 그대로 이어지고, 사람은 다릿발만 피해 밑으로 지나다닌다(고가 위로는 올라갈 수 없다).
    s 는 가운데 선을 따라 잰 거리, o 는 옆으로 잰 거리(+가 선 방향의 오른쪽) */
@@ -1602,7 +1625,7 @@ const flyAt=(x,z,m=0)=>{for(const F of FLYS){if(x<F.b[0]||x>F.b[2]||z<F.b[1]||z>
 const mkPlaza=q=>{const[a,b]=q.line,l=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,hw=q.w/2,g=hillG((a[0]+b[0])/2,(a[1]+b[1])/2),h=q.plaza,bx=box([a[0],a[1],b[0],b[1]]);
   return{plaza:true,nocap:true,steps:true,P:[a,b],cum:[0,l],len:l,hw,ST:.3,n:Math.ceil(l/.3),Y:[g],at:s=>[a[0]+ux*s,a[1]+uz*s,ux,uz],b:[bx[0]-hw-1,bx[1]-hw-1,bx[2]+hw+1,bx[3]+hw+1],yAt:s=>{const e=Math.min(s,l-s);return e>=1.2?g+h:g+h*Math.min(1,(Math.floor(Math.max(0,e)/.3)+1)/5);}};};
 /* 39.4판: 방음벽(D.extra.sport 의 종류 7)은 지나갈 수 없다. 벽 선을 '막는 선분'에 넣는다 */
-const SPW=[];for(const q of(D.extra&&D.extra.sport)||[]){if(q[0]!==7&&q[0]!==19&&q[0]!==20&&q[0]!==23)continue;SPW.push(q);if(q[0]===23){const l=Math.hypot(q[4]-q[1],q[5]-q[2]),o=q[6]*.8+.1,nx=-(q[5]-q[2])/l*o,nz=(q[4]-q[1])/l*o;SPW.push([23,q[1]+nx,q[2]+nz,0,q[4]+nx,q[5]+nz]);SPW.push([23,q[1],q[2],0,q[1]+nx,q[2]+nz],[23,q[4],q[5],0,q[4]+nx,q[5]+nz]);}}/* 23 돌 계단 자리는 네 변을 모두 막아 발이 돌 속에 묻히지 않게 한다 */
+const SPW=[];for(const q of(D.extra&&D.extra.sport)||[]){if(q[0]===1){/* 45판: 골대 그물은 뚫고 지나갈 수 없다(앞으로는 드나든다) */const a=q[3]*Math.PI/180,c=Math.cos(a),s=Math.sin(a),P=(u,v)=>[q[1]+u*q[4]*c-v*s,q[2]+u*q[4]*s+v*c];for(const[A,B]of[[P(.3,-3.66),P(1.9,-3.66)],[P(.3,3.66),P(1.9,3.66)],[P(1.9,-3.66),P(1.9,3.66)]])SPW.push([1,...A,0,...B]);continue;}if(q[0]!==7&&q[0]!==19&&q[0]!==20&&q[0]!==23)continue;SPW.push(q);if(q[0]===23){const l=Math.hypot(q[4]-q[1],q[5]-q[2]),o=q[6]*.8+.1,nx=-(q[5]-q[2])/l*o,nz=(q[4]-q[1])/l*o;SPW.push([23,q[1]+nx,q[2]+nz,0,q[4]+nx,q[5]+nz]);SPW.push([23,q[1],q[2],0,q[1]+nx,q[2]+nz],[23,q[4],q[5],0,q[4]+nx,q[5]+nz]);}}/* 23 돌 계단 자리는 네 변을 모두 막아 발이 돌 속에 묻히지 않게 한다 */
 for(const q of SPW){const x0=q[1],z0=q[2],x1=q[4],z1=q[5],l=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.ceil(l/2));let pv=[x0,z0];for(let i=1;i<=n;i++){const c=[x0+(x1-x0)*i/n,z0+(z1-z0)*i/n];for(const key of new Set([wk(pv[0],pv[1]),wk(c[0],c[1]),wk(pv[0]-.6,pv[1]-.6),wk(c[0]+.6,c[1]+.6),wk(pv[0]+.6,pv[1]-.6),wk(c[0]-.6,c[1]+.6)]))(wallG.get(key)||wallG.set(key,[]).get(key)).push([pv[0],pv[1],c[0],c[1]]);pv=c;}}
 const DKID={},DECKS=(D.decks||[]).map(q=>{const d=q.plaza?mkPlaza(q):mkDeck(q.line,q.w,!!q.fall,q.level?{level:1,hi:1}:q.fall?{fall:1,hi:1,top:DKID[q.after]?DKID[q.after].Y[0]:0}:null);if(q.id)DKID[q.id]=d;
   /* 같은 자리의 지도 보행로는 데크가 대신한다(바닥 띠를 따로 그리지 않는다) */
@@ -1653,6 +1676,8 @@ const BRIDGES=(D.bridges||[]).map(q=>{const[ax,az]=q.a,[bx,bz]=q.b,l=Math.hypot(
     /* 유리 탑은 지나갈 수 없다 */
     for(let i=0;i<4;i++){const a=o.tw[i],b=o.tw[(i+1)%4];for(const key of new Set([wk(a[0],a[1]),wk(b[0],b[1]),wk(a[0]-.6,a[1]-.6),wk(b[0]+.6,b[1]+.6)]))(wallG.get(key)||wallG.set(key,[]).get(key)).push([a[0],a[1],b[0],b[1]]);}}
   return o;});
+{const o=BRIDGES.find(o=>o.q.plaza);if(o&&window.GatePlaza){GPZ=GatePlaza.init(o.q.plaza,addWall);const d0=deckAt;deckAt=(x,z,y)=>{const v=GPZ.at(x,z);return v!==undefined?v:d0(x,z,y);};
+  for(const f of o.q.plaza.blds){const b=gB.at(f.at[0],f.at[1]).find(b=>b.t==='apt'&&inPoly(b.g,f.at[0],f.at[1]));if(b)b.gp=f;}}}
 /* 38판(3차): 아파트 단지 문주(apartments.json 의 gates). 들머리 길 양옆의 기둥과 작은 건물, 그 위에 길 너비만큼 긴 납작 지붕.
    로드뷰에서 본 것: 남쪽에 세로 줄무늬 밝은 회색 돌기둥과 갈색 나무살 기둥, 북쪽에 갈색 기둥과 검은 상자 모양 작은 건물, 지붕 아랫면 나뭇결, 테두리에 단지 이름 글자.
    자리, 치수, 테두리 색, 글자 모양은 어림(글자는 읽지 못해 지도 자료의 단지 이름을 적었다). 기둥과 작은 건물은 지나갈 수 없다 */
@@ -1708,17 +1733,21 @@ function skyBridges(scene,lam,mat){if(!BRIDGES.length)return;
   for(const o of BRIDGES){const{q,ax,az,bx,bz,l,tx,tz,nx,nz}=o,g0=((o.ba?o.ba.y0:hillAt(ax,az))+(o.bb?o.bb.y0:hillAt(bx,bz)))/2,y0=g0+q.bottom_m,y2=g0+q.top_m,y1=y2-(q.cap_m||0),d=q.depth_m/2;
     for(const s of[1,-1]){const A=[ax+nx*d*s,az+nz*d*s],B=[bx+nx*d*s,bz+nz*d*s];
       /* 파란 유리(창 한 칸 1.6m x 1.4m)와 그 위 짙은 판 */
-      quad(gl,[A[0],y0,A[1]],[B[0],y0,B[1]],[B[0],y1,B[1]],[A[0],y1,A[1]],nx*s,0,nz*s,W,[0,0,l/1.6,0,l/1.6,(y1-y0)/1.4,0,(y1-y0)/1.4]);
+      quad(gl,[A[0],y0,A[1]],[B[0],y0,B[1]],[B[0],y1,B[1]],[A[0],y1,A[1]],nx*s,0,nz*s,q.plaza?[186,214,218]:W,[0,0,l/1.6,0,l/1.6,(y1-y0)/1.4,0,(y1-y0)/1.4]);
       quad(pl,[A[0],y1,A[1]],[B[0],y1,B[1]],[B[0],y2,B[1]],[A[0],y2,A[1]],nx*s,0,nz*s,DK);
       /* 판 이음 줄과 아래 테두리 */
       for(let t=2.5;t<l-1;t+=2.5){const x=A[0]+tx*t+nx*.03*s,z=A[1]+tz*t+nz*.03*s;quad(pl,[x-tx*.04,y1,z-tz*.04],[x+tx*.04,y1,z+tz*.04],[x+tx*.04,y2,z+tz*.04],[x-tx*.04,y2,z-tz*.04],nx*s,0,nz*s,DK2);}
       quad(pl,[A[0]+nx*.04*s,y0-.35,A[1]+nz*.04*s],[B[0]+nx*.04*s,y0-.35,B[1]+nz*.04*s],[B[0]+nx*.04*s,y0+.05,B[1]+nz*.04*s],[A[0]+nx*.04*s,y0+.05,A[1]+nz*.04*s],nx*s,0,nz*s,DK2);}
     const c4=[[ax-nx*d,az-nz*d],[bx-nx*d,bz-nz*d],[bx+nx*d,bz+nz*d],[ax+nx*d,az+nz*d]];
     quad(pl,...c4.map(c=>[c[0],y2,c[1]]),0,1,0,DK);quad(pl,...c4.map(c=>[c[0],y0-.35,c[1]]),0,-1,0,DK2);
+    /* 45판(모형 사진): 지붕은 초록 인조잔디(짙고 옅은 판), 둘레에 얇은 유리 난간 틀 */
+    if(q.roof==='green'){const N=5,P2=(u,v)=>[ax+tx*l*u+nx*d*v,y2+.05,az+tz*l*u+nz*d*v];for(let i=0;i<N;i++)quad(pl,P2(i/N,-.94),P2((i+1)/N,-.94),P2((i+1)/N,.94),P2(i/N,.94),0,1,0,C(i%2?'#4f9a3c':'#5fae45'));
+      for(const s of[1,-1]){for(let k=0;k<=12;k++){const p=P2(k/12,.97*s);pl.box(p[0],y2,p[2],.06,1.15,.06,DK2,0);}const p=P2(.5,.97*s);pl.box(p[0],y2+1.1,p[2],l,.06,.07,DK2,-Math.atan2(tz,tx));quad(gl,[...P2(0,.97*s)],[...P2(1,.97*s)],P2(1,.97*s).map((v,i)=>i===1?y2+1.08:v),P2(0,.97*s).map((v,i)=>i===1?y2+1.08:v),nx*s,0,nz*s,[170,190,205],[0,.2,l/1.6,.2,l/1.6,.5,0,.5]);}}
     if(o.tw){const t=o.tw,gy=p=>hillAt(p[0],p[1]);for(let i=0;i<4;i++){const a=t[i],b=t[(i+1)%4],w=Math.hypot(b[0]-a[0],b[1]-a[1]),mx=(b[1]-a[1])/w,mz=-(b[0]-a[0])/w,ya=Math.min(gy(a),gy(b))-.3,h=y0-.35-ya;
         quad(gl,[a[0],ya,a[1]],[b[0],ya,b[1]],[b[0],y0-.35,b[1]],[a[0],y0-.35,a[1]],mx,0,mz,TWc,[0,0,w/1.6,0,w/1.6,h/1.4,0,h/1.4]);}}}
   let m=gl.mesh(window.Gfx?Gfx.glassy(lam(gt)):lam(gt),true);if(m){m.castShadow=m.receiveShadow=true;scene.add(m);}
-  pour(pl,mat,true,true,false);}
+  pour(pl,mat,true,true,false);
+  if(GPZ)GPZ.draw({Geo,pour,C,lam,T,tex,plain:mat,glassTex:gt,ground:hillG,Gfx:window.Gfx,scene});}
 /* 학교 담장과 교문 */
 function schoolGate(scene,mat){const g=new Geo(),wl=C('#d9d7d0'),rail=C('#86cc66'),pl=C('#d6d4cd'),pj=C('#b9b7b0');let dir=0;
   for(let i=0;i+3<fence.length;i+=2){const a=fence[i],b=fence[i+1],c=fence[i+2],d=fence[i+3],l=Math.hypot(c-a,d-b);if(segD(gate.x,gate.z,a,b,c,d)[0]<.5)dir=-Math.atan2(d-b,c-a);
@@ -2156,5 +2185,5 @@ function stopEdge(s){const x=s[0]/10,z=s[1]/10;let b=null;for(const r of roads){
 function onRoad(x,z){return rawRoad(x,z)&&!crossing(x,z);}
 
 const LMAPI={T,C,rand,hillAt,segD,roads,tex,scene:null,clear:CLEAR,wall:addWall};
-window.World={SOLID,solidAt,FLYS,flyAt,hwTop,SPANS,SRAIL,PIERS,SPC,spanAt,preAt,groundAt,inSpan,APR,aprW,spanRail,pierAt,wetLow,WALLS,wallSplit,CW,cwById,cwAt,pairAt,inClear,lowAt,deckAt:(x,z,y)=>deckAt(x,z,y),deckClear,DECKS,CULV,hillG,LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,carRoad,crossing,onRoad,nearCross,stopEdge,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt:SMB.length?(x,z,y)=>hillAt(x,z,y)+moundAt(x,z):hillAt,moundAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
+window.World={pilAt:(x,z)=>GPZ?GPZ.ceil(x,z):undefined,onPlaza:(x,z,m)=>!!GPZ&&GPZ.on(x,z,m),SOLID,solidAt,FLYS,flyAt,hwTop,SPANS,SRAIL,PIERS,SPC,spanAt,preAt,groundAt,inSpan,APR,aprW,spanRail,pierAt,wetLow,WALLS,wallSplit,CW,cwById,cwAt,pairAt,inClear,lowAt,deckAt:(x,z,y)=>deckAt(x,z,y),deckClear,DECKS,CULV,hillG,LMAPI,rails,atRail:(x,z)=>atRail(x,z),rawRoad,carRoad,crossing,onRoad,nearCross,stopEdge,D,wl,roads,blds,areas,gate,fence,GC,build,blocked,inBuilding,nearRoad,inWater,hillAt:SMB.length?(x,z,y)=>hillAt(x,z,y)+moundAt(x,z):hillAt,moundAt,rawHill,fineAt,SITE,FD,flatOver,gB,rand};
 })();

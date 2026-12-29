@@ -20,12 +20,12 @@ function terrain(o){o=o||{};const deep=o.deep!==false&&!!window.Explore,W=window
   const add=(kind,name,type,x,z,v,sev,cls,why)=>{let id=kind+':'+name+'@'+Math.round(x)+','+Math.round(z),k=2;while(ids.has(id+type))id=id.replace(/(#\d+)?$/,'#'+k++);ids.add(id+type);if(SEEN[id]){cls=CLS[SEEN[id][0]];why=SEEN[id][1];}const q={id,type,name,x:Math.round(x),z:Math.round(z),v:+v.toFixed(2),sev,cls:cls||CLS.ask,why:why||'',status:cls===CLS.bury||cls===CLS.float?'고칠 것':cls&&cls!==CLS.ask?'검토함':'미검토'};out.push(q);return q;};
   const R=W.D.r;
   /* 1) 건물: 바닥과 땅의 차이 */
-  for(const b of W.blds){if(b.y0===undefined)continue;const x=(b.b[0]+b.b[2])/2,z=(b.b[1]+b.b[3])/2;if(x*x+z*z>R*R)continue;const nm=b.lm||b.n||b.cn||b.t,bury=b.gh-b.y0,fl=b.y0-b.gl;
+  for(const b of W.blds){if(b.y0===undefined||b.sunk)continue;const x=(b.b[0]+b.b[2])/2,z=(b.b[1]+b.b[3])/2;if(x*x+z*z>R*R)continue;const nm=b.lm||b.n||b.cn||b.t,bury=b.gh-b.y0,fl=b.y0-b.gl;
     if(bury>.3)add('bld',nm,'건물이 땅에 묻힘',x,z,bury,bury>.8?3:2,CLS.bury);
     if(fl>1.2){const m=deep?gap(b):0,q=add('bld',nm,'건물 바닥이 땅보다 높음(기단)',x,z,fl,fl>3.5?3:fl>2?2:1,m>.34?CLS.ask:CLS.slope,m>.34?'벽 밑이 빈 자리 '+Math.round(m*100)+'%(필로티인지 눈으로 볼 것)':'비탈에 선 건물: 벽이나 기단이 낮은 쪽 땅까지 내려와 있다');q.miss=+m.toFixed(2);}}
   /* 2) 따로 지은 건물의 정문 앞: 문 앞 2m와 6m 자리의 땅이 바닥과 맞는가(건물마다 자기 앞면과 짝짓는다) */
   for(const b of W.blds){const f=b.front||(window.Landmarks&&(b.lm==='civic'||b.lm==='emart')&&Landmarks.fronts[b.lm]);if(!f||b.y0===undefined||Math.hypot(f.x,f.z)>R)continue;let w=null;const y2=W.hillAt(f.x+f.nx*2,f.z+f.nz*2)-b.y0;for(const d of[2,6]){const y=W.hillAt(f.x+f.nx*d,f.z+f.nz*d)-b.y0;if(Math.abs(y)>.25&&(!w||Math.abs(y)>Math.abs(w.y)))w={y,d};}
-    if(w)add('front',b.lm,w.y>0?'출입구 앞 땅이 바닥보다 높음':'출입구가 땅에서 뜸',f.x,f.z,w.y,Math.abs(w.y)>.6?3:2,...(Math.abs(y2)<=.25?[CLS.slope,'문 바로 앞은 바닥과 맞고, 6m 앞부터 비탈']
+    if(w&&!b.sunk)/* 45판: 땅에 일부 묻힌 건물(잔디 지붕 건물)은 문을 그리지 않는다 */add('front',b.lm,w.y>0?'출입구 앞 땅이 바닥보다 높음':'출입구가 땅에서 뜸',f.x,f.z,w.y,Math.abs(w.y)>.6?3:2,...(Math.abs(y2)<=.25?[CLS.slope,'문 바로 앞은 바닥과 맞고, 6m 앞부터 비탈']
       :b.lm==='rampcover'?[CLS.slope,'지하주차장 들머리 지붕의 옆면(문 없음)']:(b.lm==='terrace'||b.lm==='annex')&&y2<0?(y2<-1.3?[CLS.slope,'비탈 쪽 면(문을 두지 않음). 벽 밑단이 땅까지 닿는다']:[CLS.slope,'문 앞에 디딤 계단을 놓음(40판에서 고침)']):b.lm==='terrace'&&y2<.5?[CLS.slope,'앞마당이 문턱보다 조금 높은 비탈']:[CLS.ask,'문 앞 '+w.d+'m']));}
   /* 3) 찻길: 가파른 곳, 경사가 갑자기 바뀌는 곳, 건물·물과 겹치는 곳. 이어진 자리는 한 건으로 묶는다 */
   W.roads.forEach((r,ri)=>{if(r.k>4)return;const p=r.p;let last=null,lu=null,run=null;const nm=r.name||(r.k<=3?'찻길':'작은 길')+ri;

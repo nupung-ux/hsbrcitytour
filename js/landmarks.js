@@ -199,14 +199,20 @@ function brick3(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[-1,0]);if(!F
   F.rows('S',g1+.8,L-.8,0,[[4.7,6.1],[7.5,8.9]],2.3,1.15,gy);
   {const m=(g1+L)/2;F.glass('S',m-3.6,m+3.6,0,.25,3.2,1.2,2.95,[200,220,235]);for(const a of[m-4.2,m+3.7])F.box(a,a+.5,-.9,0,0,3.5,gy);F.box(m-4.4,m+4.4,-1.3,0,3.5,3.78,gy);}
   return true;}
-/* 만의천5교 건너 왼쪽 개울가의 낮고 긴 짙은 회색 2층 건물. 쓰임새를 몰라 이름표는 없다 */
-function lowgrey(b,G,A){const o=b.o||{},F=frontFrame(b,G,A,o.front||[-1,0]);if(!F)return false;const C=A.C,L=F.L,Dp=F.Dp,H=b.h,dg=C('#54575c'),d2=C('#3e4145');
-  F.box(0,L-4,0,Dp,0,H,dg);F.box(-.5,L-3.6,-.7,Dp+.4,H,H+.28,d2);F.box(-.3,L-3.8,-.5,Dp+.2,H/2-.12,H/2+.12,d2);
-  for(const[y0,y1]of[[1.0,H/2-.5],[H/2+.9,H-.6]])for(const sd of['S','N'])F.glass(sd,1.5,L-6,sd==='S'?0:Dp,y0,y1,1.8,y1-y0,[130,158,176]);
-  /* 다리 쪽 끝의 비스듬한 벽: 계단처럼 낮아지는 덩어리로 어림 */
-  for(let i=0;i<4;i++)F.box(L-4+i,L-3+i,0,Dp,0,H*(1-(i+1)/5),dg);
-  /* 39.5판(선생님이 주신 조감도): 지붕은 초록 띠와 태양광 판 */
-  if(o.green){const g1=C('#8fae4a'),g2=C('#7d9c3f'),q=Math.round((L-5)/4),v=(L-5)/q;for(let i=0;i<q;i++){if(i>q-5&&i<q-1){F.box(.4+i*v,.4+(i+1)*v-.15,1.2,Dp*.55,H+.28,H+.5,C('#1d2c46'));F.box(.4+i*v,.4+(i+1)*v,Dp*.6,Dp-.3,H+.28,H+.42,i%2?g1:g2);}else F.box(.4+i*v,.4+(i+1)*v,-.2,Dp-.1,H+.28,H+.42+(i%2)*.03,i%2?g1:g2);}}
+/* 45판(선생님이 주신 하늘 사진): 만의천5교 앞의 낮고 긴 짙은 회색 건물들. 쓰임새를 몰라 이름표는 없다.
+   윤곽을 따라 벽과 층마다 긴 띠 창을 세우고, 지붕은 잔디(둘레에 밝은 돌 난간벽). deck 이 있으면 북쪽 덩어리: 지붕의 서쪽은 가로 살, 동쪽은 두 가지 초록 바닥, 작은 상자 하나 */
+function lawnroof(b,G,A){const o=b.o||{},F=frame(b,G,A,0,0,1,0),C=A.C,P=F.P,GW=F.g('glassw'),p=b.g[0],n=p.length/2,H=b.h,dg=C('#54575c'),d2=C('#3e4145'),st=C('#cfccc3'),FL=o.floors||[[1.0,H/2-.5],[H/2+.7,H-.9]];
+  for(let i=0;i<n;i++){const j=(i+1)%n,a=p[i*2],d=p[i*2+1],e=p[j*2],f=p[j*2+1],l=Math.hypot(e-a,f-d);if(l<.2)continue;const nx=(f-d)/l,nz=-(e-a)/l,yaw=-Math.atan2(f-d,e-a),mx=(a+e)/2,mz=(d+f)/2;
+    P.wall(e,f,a,d,-1.6,H,nx,nz,0,1,0,1,dg);
+    if(l>4.5)for(const[y0,y1]of FL){if(A.hillAt(mx+nx*1.6,mz+nz*1.6)-F.base>y0+.3)continue;/* 땅에 묻힌 층에는 창을 내지 않는다 */const m=.18/l,ax=a+(e-a)*m+nx*.04,az=d+(f-d)*m+nz*.04,ex=e-(e-a)*m+nx*.04,ez=f-(f-d)*m+nz*.04;GW.wall(ex,ez,ax,az,y0,y1,nx,nz,0,Math.max(1,Math.round(l/1.8)),0,1,[130,158,176]);P.box(mx+nx*.06,y1,mz+nz*.06,l,.12,.14,d2,yaw);P.box(mx+nx*.06,y0-.12,mz+nz*.06,l,.12,.14,d2,yaw);}
+    P.box(mx-nx*.12,H,mz-nz*.12,l+.3,.45,.36,st,yaw);}
+  if(!o.deck){P.flat([p],H+.2,C('#86994f'));return true;}
+  P.flat([p],H+.06,C('#8d9290'));
+  {const D=frontFrame(b,G,A,o.front||[-1,0]);if(!D)return true;const L=D.L,W=D.Dp,x1=W*.4,bar=C('#b9bdbb'),g1=C('#3f9a5a'),g2=C('#1f6b45');
+    for(let y=.7;y<L-1;y+=.5)D.box(y,y+.16,.6,x1,H+.3,H+.5,bar);for(const a of[.5,L*.28,L*.64,L-1])D.box(a,a+.3,.5,x1+.1,H+.06,H+.56,st);D.box(.5,L-.7,x1,x1+.3,H+.06,H+.56,st);
+    const N=14,w=t=>x1+.3+(W-.4-x1-.3)*(.5+.22*Math.sin(t*Math.PI*2.3+.6)),A2=[];for(let i=0;i<=N;i++){const t=i/N,c=D.W(.4+(L-.8)*t,w(t));A2.push(c[0],c[1]);}
+    const q=(a,d)=>D.W(a,d),R=(...L2)=>L2.flatMap(v=>q(...v));P.flat([R([.4,x1+.3],[L-.4,x1+.3],[L-.4,W-.4],[.4,W-.4])],H+.1,g1);P.flat([[...A2,...R([L-.4,W-.4],[.4,W-.4])]],H+.13,g2);
+    D.box(L*.68,L*.68+3.2,W-3.6,W-.5,H+.06,H+1.5,C('#d6d2c4'));}
   return true;}
 function ground(K){
   /* 39.1판: 5길 가게 줄 앞마당(밝은 블록). 39.2판: 이마트 앞마당은 새 자리(북동 모퉁이의 가게 앞면 앞)로 옮겼다. 넓이는 어림 */
@@ -1144,5 +1150,5 @@ function schoolgate(g,x,z,yaw,k,T,C,solid){const c=Math.cos(yaw),s=Math.sin(yaw)
     const gs='#cbc7c1';B(-5.3,-4.85,-.25,.25,-1,1.5,gs);B(-5.42,-4.75,-.32,.32,1.5,1.6,'#b9b4ac');solid(-5.08,0,.5,.5,1.6);for(let i=0;i<7;i++)B(-4.6+i*.14,-4.54+i*.14,-.05,.05,.05,1.15,i%2?'#e6e8e9':'#a9afb4');fold(-.4,3.2,1.25);
     B(3.3,5.3,-.3,.3,-1,1.5,gs);for(const u of[3.95,4.45])B(u,u+.22,-.34,-.3,.45,1.25,'#4b4f55');solid(4.3,0,2.1,.6,1.6);
     for(const[u,v]of[[4.6,-1.6],[5.4,-2.4],[6.6,-3.4],[8.4,-4.2]]){cyl(u,v,0,.085,.8,'#2f3338');cyl(u,v,.28,.09,.12,'#e2c02c');cyl(u,v,.56,.09,.12,'#e2c02c');}for(const[u,v]of[[-7.4,-3.6],[-9.4,-4.2]])cyl(u,v,0,.075,.85,'#e2b21f');}}
-return{parktower,schoolgate,mokdongE,mokdongM,hanyul,hyeonmin,sindongE,sindongM,brickramp,rampbox,mall,ieumteo,greenroof,annex,rampcover,lettersign,terrace,ugpark,civic,fire,post,police,podium,emart,slatbox,brick3,lowgrey,signtower,whitebox,roundfin,toilet,hall,hut,ground,fronts};
+return{parktower,schoolgate,mokdongE,mokdongM,hanyul,hyeonmin,sindongE,sindongM,brickramp,rampbox,mall,ieumteo,greenroof,annex,rampcover,lettersign,terrace,ugpark,civic,fire,post,police,podium,emart,slatbox,brick3,lawnroof,signtower,whitebox,roundfin,toilet,hall,hut,ground,fronts};
 })();

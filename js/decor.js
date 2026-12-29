@@ -11,7 +11,7 @@ const bx=(w,h,d,x,y,z)=>{const g=new T.BoxGeometry(w,h,d);g.translate(x,y,z);ret
 function inst(name,g,m,n,shadow){const im=new T.InstancedMesh(g,m,n);im.frustumCulled=false;im.count=0;im.castShadow=!!shadow;im.receiveShadow=true;scene.add(im);M[name]={im,n:0,max:n};return im;}
 function put(name,x,z,yaw,sx,sy,sz,c){const o=M[name];if(!o||o.n>=o.max)return;ps.set(x,W.hillAt(x,z),z);q.setFromAxisAngle(up,yaw);sc.set(sx,sy===undefined?sx:sy,sz===undefined?sx:sz);mt.compose(ps,q,sc);o.im.setMatrixAt(o.n,mt);if(c)o.im.setColorAt(o.n,c);o.n++;}
 /* 놓아도 되는 자리인가: 건물, 물, 찻길, 산책로 위는 피한다 */
-function clear(x,z,m){if(W.blocked(x,z))return false;const r=W.nearRoad(x,z,10);return!(r&&r.d<r.r.w/2+(r.r.k<=4?3.4:m));}
+function clear(x,z,m){if(W.blocked(x,z)||(W.onPlaza&&W.onPlaza(x,z)))return false;const r=W.nearRoad(x,z,10);return!(r&&r.d<r.r.w/2+(r.r.k<=4?3.4:m));}
 window.Decor={fake:true,
   init(s,w){scene=s;W=w;const GX=window.Gfx,lam=o=>new T.MeshLambertMaterial(Object.assign({vertexColors:true},o));
     /* 산울타리: 낮고 네모난 덩어리에 잎 무늬를 입힌다 */

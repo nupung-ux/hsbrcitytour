@@ -268,6 +268,7 @@ function camera(dt){const s=Math.sin(C.yaw),c=Math.cos(C.yaw);
   /* 38판(3차): 캐릭터가 다리 밑에 있으면 카메라도 다리 판 밑에 둔다(판을 뚫고 올라가지 않게) */
   if(W.spanAt){const sp=W.spanAt(P.x,P.z),sc=W.spanAt(X,Z),T0=W.SPC.T+.35;let cap=1e9;if(sp!==undefined&&P.y<sp-1.2)cap=sp-T0;if(sc!==undefined&&P.y<sc-1.2){cap=Math.min(cap,sc-T0);cy=Math.max(W.groundAt(X,Z)+1,P.y+h+sq*C.d);}if(cy>cap)cy=cap;}
   if(W.FLYS&&W.FLYS.length){const a=W.flyAt(P.x,P.z,1),b=W.flyAt(X,Z,1),y=b!==undefined?b:a;if(y!==undefined&&P.y<y-3&&cy>y-3.4)cy=y-3.4;}      /* 40판: 고가 밑에서는 카메라가 거더를 뚫고 올라가지 않는다 */
+  if(W.pilAt){const a=W.pilAt(P.x,P.z),b=W.pilAt(X,Z),y=Math.min(a===undefined||P.y>a?1e9:a,b===undefined||P.y>b?1e9:b)-.4;if(cy>y)cy=y;}      /* 45판: 건물 밑 기둥 사이(정문 앞 파크릭스)에서는 천장 밑에 둔다 */
   C.y=snap?cy:C.y+(cy-C.y)*Math.min(1,dt*12);cam.position.set(X,C.y,Z);cam.lookAt(P.x,P.y+h,P.z);snap=false;}
 
 /* 지도 그리기: 미니맵과 전체 지도가 함께 쓴다 */
