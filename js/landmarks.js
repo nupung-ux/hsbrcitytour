@@ -1150,5 +1150,5 @@ function schoolgate(g,x,z,yaw,k,T,C,solid){const c=Math.cos(yaw),s=Math.sin(yaw)
     const gs='#cbc7c1';B(-5.3,-4.85,-.25,.25,-1,1.5,gs);B(-5.42,-4.75,-.32,.32,1.5,1.6,'#b9b4ac');solid(-5.08,0,.5,.5,1.6);for(let i=0;i<7;i++)B(-4.6+i*.14,-4.54+i*.14,-.05,.05,.05,1.15,i%2?'#e6e8e9':'#a9afb4');fold(-.4,3.2,1.25);
     B(3.3,5.3,-.3,.3,-1,1.5,gs);for(const u of[3.95,4.45])B(u,u+.22,-.34,-.3,.45,1.25,'#4b4f55');solid(4.3,0,2.1,.6,1.6);
     for(const[u,v]of[[4.6,-1.6],[5.4,-2.4],[6.6,-3.4],[8.4,-4.2]]){cyl(u,v,0,.085,.8,'#2f3338');cyl(u,v,.28,.09,.12,'#e2c02c');cyl(u,v,.56,.09,.12,'#e2c02c');}for(const[u,v]of[[-7.4,-3.6],[-9.4,-4.2]])cyl(u,v,0,.075,.85,'#e2b21f');}}
-return{parktower,schoolgate,mokdongE,mokdongM,hanyul,hyeonmin,sindongE,sindongM,brickramp,rampbox,mall,ieumteo,greenroof,annex,rampcover,lettersign,terrace,ugpark,civic,fire,post,police,podium,emart,slatbox,brick3,lawnroof,signtower,whitebox,roundfin,toilet,hall,hut,ground,fronts};
+return{parktower,schoolgate,mokdongE,mokdongM,hanyul,hyeonmin,sindongE,sindongM,brickramp,rampbox,mall,ieumteo,greenroof,annex,rampcover,lettersign,terrace,ugpark,civic,fire,post,police,podium,emart,slatbox,brick3,lawnroof,signtower,whitebox,roundfin,toilet,hall,hut,ground,fronts,frontFrame};
 })();

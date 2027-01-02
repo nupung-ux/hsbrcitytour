@@ -7,6 +7,7 @@
 - `js/main.js`: 걷기, 카메라, 지도 / `js/world.js`: 건물, 길, 나무 만들기 / `js/avatars.js`: 캐릭터 모형 / `js/studio.js`: 캐릭터 고르기와 꾸미기(40.2판) / `js/bus.js`: 스쿨버스(41판)와 205번(42판) 타기 / `js/trees.js`: 나무(학교 탐방과 같은 모형)
 - `data/dem.js`: 땅 높이(Mapzen/AWS Terrain Tiles 자료를 80m 격자로 줄인 것, `tools/build_dem.py`)
 - `js/gateplaza.js`: 정문 앞 파크릭스의 마당과 계단(45판)
+- `js/aptlooks.js`: 아파트 동마다 벽 무늬, 색 띠, 동 번호, 옥상 난간과 태양광 판 그리기(46판). 무늬 값은 `data/overrides/buildings.json` 의 `opts.al` 에 있다
 - `js/cars.js`: 찻길을 오가는 차 / `js/vehicles.js`: 자동차 모형(38판)
 - `js/life.js`: 풀 포기와 꽃, 길을 걷는 사람들의 길 고르기·신호·비켜 가기 / `js/walkers.js`: 걷는 사람의 몸과 걸음(40판)
 - `js/styles.js`: 단지 꾸미기 표(단지별 벽 색, 포인트 색)

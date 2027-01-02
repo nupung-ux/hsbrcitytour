@@ -37,3 +37,10 @@ OSM 원본을 다시 받아 `data/town-data.js`를 다시 만들어도 여기 �
 - `commercial.json` 지도 자료에 층수가 없는 상가 건물(building=commercial, retail)의 층수 어림. `floors_when_unknown` 의 줄마다 바닥 넓이(`min_area_m2`) 이상이면 `floors` 가운데 하나를 건물마다 고른다. 층수가 적힌 건물과 building=yes 건물에는 쓰지 않는다. 사진 한 장을 근거로 한 어림이다(`confidence: low`).
 - 45판: `terrain.json` 의 `lowlands` 에 `after_sites: true` 를 적으면 건물 바닥 높이를 다 정한 뒤 땅만 그 높이로 맞춘다. `building-sites.json` 의 `sunk: true` 는 땅이 바닥보다 높은 쪽이 있어도 건물을 들어 올리지 않는다.
 - 45판: `apartments.json` 의 `bridges[].plaza` 는 두 동을 잇는 건물 아래의 마당과 계단(`js/gateplaza.js` 가 읽는다), `bridges[].roof` 는 지붕 색이다.
+
+## 46판에서 더한 것(학군 밖 아파트 열여섯 단지)
+- `buildings.json` 의 `set` → `opts.al`: 동마다 벽 무늬. 그리는 곳은 `js/aptlooks.js` 이고 맨 위 설명에 값의 뜻이 있다. `w`(벽 색) `sd`(옆면) `r`(지붕) `pc`(난간) `b`(아래층 띠) 와, 벽마다 덧붙이는 `p`(색 판) `f`(세로 기둥) `h`(가로 줄) `n`(동 번호), 지붕의 `sol`(태양광 판 줄) `slat`(살 지붕).
+- `buildings.json` 의 `add` → `look`: `aptcore`(동 뒤에 튀어나온 승강기·계단 탑), `hskinder`(흰 벽과 색 상자 어린이집), `hsshops`(1층 가게 줄, 글자 없는 간판), `hsdeck`(넓은 지붕의 낮은 건물, `open` 으로 지하주차장 입구), `annex`(낮은 부속 건물), `rampcover`(지하주차장으로 내려가는 길의 지붕).
+- `yards.json` 바닥 종류: `tar`(블록 무늬 없는 아스팔트), `rubberV`(보라 고무 바닥). `toys` 의 다섯째 값은 파라솔(13번) 색이다.
+- `roads.json` 의 `look: "yard"`: 찻길에도 쓸 수 있다. 길의 이음만 쓰고 바닥은 단지 마당이 그린다.
+- 마당의 걷는 길은 건물을 뚫고 지나가지 않게 벽을 따라 돌려 적었다. 손으로 고칠 때도 건물 벽에서 길 너비의 반 + 0.7m 떨어지게 적는다.

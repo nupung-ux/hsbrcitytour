@@ -153,7 +153,7 @@ def ground(t):
     if u in('industrial',): return 'indus'
     if u in('commercial','retail'): return 'comm'
     if u=='residential': return 'resi'
-ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','pave','paveD','rubber','rubberD','rubber2','rubberR','rubberG','turf','turfD','teal','rubberK','sandD','courtB','rubberY','rubberO','clay','chip','sand','rubberM','play','deck','asph','cream','tan','stepA','stepB','lawn','pitch','water','marsh','isle']
+ORDER=['indus','comm','resi','farm','dirt','grass','school','park','wood','parking','plaza','pave','paveD','rubber','rubberD','rubber2','rubberR','rubberG','turf','turfD','teal','rubberK','sandD','courtB','rubberY','rubberO','rubberV','clay','chip','sand','rubberM','play','deck','asph','tar','cream','tan','stepA','stepB','lawn','pitch','water','marsh','isle']
 G=defaultdict(list)
 for i,t,p in SH:
     k=None if 'building' in t or t.get('tunnel') in('yes','culvert') or t.get('location')=='underground' else ground(t)
@@ -1173,10 +1173,10 @@ def _yard(q):
     for t_ in q.get('toys',[]): EXTRA['toys'].append(t_)
     for k_,x_,z_ in q.get('trees_at',[]): _YTREE[k_].append((x_,z_))
     for h in q.get('areas',[]):
-        put(h['k'],_shape(h),h['k']=='asph')
+        put(h['k'],_shape(h),h['k'] in('asph','tar'))      # tar: 블록 무늬 없는 아스팔트(46판)
         if h.get('rim'): put(h['rim'][0],_shape(h).buffer(h['rim'][1]))      # 둘레의 테두리 [바닥 종류, 폭]
         if h.get('curb_gap'): _DGAPS.append(LineString(h['line']).buffer(h['w']/2+.8,cap_style=3))
-        if h['k']=='asph' and 'line' in h: _YGAPS.append(LineString(h['line']).buffer(h['w']/2+.6))      # 들머리가 인도를 만나는 자리는 바깥 난간을 틔운다
+        if h['k'] in('asph','tar') and 'line' in h: _YGAPS.append(LineString(h['line']).buffer(h['w']/2+.6))      # 들머리가 인도를 만나는 자리는 바깥 난간을 틔운다
     for h in q.get('exits',[]): _YGAPS.append(LineString(h['line']).buffer(h['w']/2+.3))
     strips=[]
     for h in q.get('stripes',[]):
@@ -1234,7 +1234,7 @@ def _yard(q):
         z+=st
     GS=shapely.prepared.prep(green.buffer(-.45));sh=[s for s in sh if GS.contains(Point(s[0],s[1]))]
     # 벚나무 줄(길 위나 건물에 너무 가까운 자리는 뺀다)
-    BR=BU.buffer(2.6);nc=0;asp=unary_union([p for p in G['asph'] if p.intersects(Z)]+[Point(9e5,0).buffer(1)])
+    BR=BU.buffer(2.6);nc=0;asp=unary_union([p for k_ in('asph','tar') for p in G[k_] if p.intersects(Z)]+[Point(9e5,0).buffer(1)])
     for l in chv:
         for x,z,dx,dz in _along(l,6.2,1.5):
             p=Point(x,z)
