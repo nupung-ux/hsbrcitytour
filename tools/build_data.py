@@ -953,6 +953,11 @@ for i in range(len(XW)):
 print('마주 보는 횡단보도 짝',_np)
 
 # ---------- 건물 ----------
+# 46.2판: 단지 이름을 선생님이 부르시는 이름으로(같은 지도 이름의 단지가 둘일 수 있어 자리까지 맞아야 바꾼다)
+for q in _ov('apartments.json').get('display_names',[]):
+    hit=[t for i,t,p in SH if t.get('landuse')=='residential' and t.get('name')==q['osm_name'] and p.covers(Point(*q['at']))]
+    if len(hit)!=1: print('  [주의] 단지 이름 바꾸기: 맞는 단지가',len(hit),'곳',q['osm_name'])
+    for t in hit: t['name']=q['name']
 resi=[(p,t.get('name'),i) for i,t,p in SH if t.get('landuse')=='residential']
 RT=STRtree([p for p,_,_ in resi])
 sch=[p for i,t,p in SH if i==SCHOOL][0]
