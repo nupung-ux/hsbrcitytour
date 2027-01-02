@@ -1370,13 +1370,22 @@ function playground(scene,mat){const E=D.extra;if(!E)return;const g=new Geo(),wh
     for(let i=0;i<=nr;i+=1)for(const s of[-1,1]){const u=(i/nr-.5)*(L-.5),v=s*(hw-.35),px=(a+c)/2+ux*u-uz*v,pz=(b+d)/2+uz*u+ux*v;g.shape(CY,px,1.45,pz,.07,2.9,.07,wh);}
     g.base=null;}
   const rain=['#e2574c','#f08a3c','#f2c230','#57b36a','#3f9bd8'].map(C);
+  /* 47판: 미끄럼틀. 예전에는 납작한 판 여러 장을 계단처럼 띄워 놓아 끊어져 보였다. 이어진 미끄럼면 하나와 양옆 난간, 받침 기둥으로 그린다.
+     (x0,z0) 위쪽 끝, (ux,uz) 내려가는 방향, L 바닥 길이, h 위쪽 높이, w 너비 */
+  const slide=(x0,z0,ux,uz,L,h,w,col)=>{const dk2=col.map((v,i)=>i<3?v*.8:v),vx=-uz,vz=ux,P=[[0,h],[.3,h-.04],[L-.95,.34],[L-.5,.2],[L,.17]],pt=(i,v,up)=>[x0+ux*P[i][0]+vx*v,P[i][1]+up,z0+uz*P[i][0]+vz*v];
+    const quad=(a,b,c,d,n,cl)=>{const k=g.p.length/3,p=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],q=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],s=(p[1]*q[2]-p[2]*q[1])*n[0]+(p[2]*q[0]-p[0]*q[2])*n[1]+(p[0]*q[1]-p[1]*q[0])*n[2];for(const t of[a,b,c,d])g.v(t[0],t[1],t[2],n[0],n[1],n[2],0,0,cl);if(s>0)g.i.push(k,k+1,k+2,k,k+2,k+3);else g.i.push(k,k+2,k+1,k,k+3,k+2);};
+    const H=w/2,T=.07,R=.24;for(let i=0;i<P.length-1;i++){const dl=P[i+1][0]-P[i][0],dy=P[i+1][1]-P[i][1],l=Math.hypot(dl,dy),n=[-ux*dy/l,dl/l,-uz*dy/l],m=n.map(t=>-t);
+      quad(pt(i,-H+T,0),pt(i+1,-H+T,0),pt(i+1,H-T,0),pt(i,H-T,0),n,col);quad(pt(i,-H,-.08),pt(i+1,-H,-.08),pt(i+1,H,-.08),pt(i,H,-.08),m,dk2);
+      for(const s of[-1,1]){quad(pt(i,s*H,-.08),pt(i+1,s*H,-.08),pt(i+1,s*H,R),pt(i,s*H,R),[vx*s,0,vz*s],dk2);quad(pt(i,s*(H-T),0),pt(i+1,s*(H-T),0),pt(i+1,s*(H-T),R),pt(i,s*(H-T),R),[-vx*s,0,-vz*s],dk2);quad(pt(i,s*H,R),pt(i+1,s*H,R),pt(i+1,s*(H-T),R),pt(i,s*(H-T),R),n,col);}}
+    quad(pt(4,-H,-.08),pt(4,H,-.08),pt(4,H,0),pt(4,-H,0),[ux,0,uz],dk2);
+    for(const[a,y]of[[L*.45,h*.52],[L-.35,.1]])for(const s of[-1,1]){const q=[x0+ux*a+vx*s*(H-.12),z0+uz*a+vz*s*(H-.12)];g.box(q[0],-.05,q[1],.07,y+.05,.07,dk);}};
   const PS=window.PlaySets,BIG=new Map(),bigG=(x,z)=>{const k=Math.round(x/120)+','+Math.round(z/120);let q=BIG.get(k);if(!q){q=new Geo();q.cx=q.cz=q.nn=0;BIG.set(k,q);}q.cx+=x;q.cz+=z;q.nn++;return q;};
   for(const[t,x,z,deg,c5]of E.toys){const yaw=(deg||0)*Math.PI/180,c=Math.cos(yaw),s=Math.sin(yaw),at=(u,v)=>[x+u*c+v*s,z-u*s+v*c];
     const g1=t>=83?bigG(x,z):g;      /* 40.1판: 83번부터(새 놀이터 세 곳)는 자리마다 따로 묶어 520m 밖에서는 그리지 않는다 */
     if(PS&&PS.draw(t,{g:g1,x,z,yaw,at,C,CY,SP,CO,HX,hillAt,groundAt,moundAt,rain,rand,solid:(u,v,w,d,y0,h)=>{const q=at(u,v);SOLID.push([q[0],q[1],w/2+.25,d/2+.25,Math.cos(yaw),Math.sin(yaw),y0,y0+h]);}}))continue;      /* 38판(5차): 선생님 사진을 보고 만든 놀이기구는 js/playsets.js 에 있다 */
     if(t===0){/* 놀이대: 여섯 모 지붕, 마루, 미끄럼틀 */for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]])g.shape(CY,x+u,1.7,z+v,.09,3.4,.09,dk);g.box(x,1.5,z,2.4,.14,2.4,wood);for(const[u,v,w,d]of[[0,-1.15,2.4,.08],[0,1.15,2.4,.08],[-1.15,0,.08,2.4]])g.box(x+u,1.64,z+v,w,.8,d,C('#3d8f8a'));
-      g.shape(HX,x,3.9,z,2,1.1,2,C('#7a4a52'));g.shape(SP,x,4.5,z,.16,.16,.16,rain[2]);for(let i=0;i<8;i++)g.box(x+1.4+i*.42,1.42-i*.19,z,.46,.1,.8,rain[0]);g.box(x+1.4+3.3/2,1.1,z-.42,3.5,.5,.06,rain[0],.42);g.box(x-1.6,0,z,.7,1.5,.9,C('#4a8f58'));}
-    else if(t===10){/* 작은 놀이대와 빨간 미끄럼틀 */for(const[u,v]of[[-.7,-.7],[.7,-.7],[.7,.7],[-.7,.7]])g.shape(CY,x+u,1.3,z+v,.08,2.6,.08,dk);g.box(x,1.1,z,1.6,.12,1.6,wood);g.shape(HX,x,3,z,1.4,.8,1.4,C('#7a4a52'));for(let i=0;i<6;i++)g.box(x,1.02-i*.18,z+1+i*.4,.7,.1,.44,rain[0]);}
+      g.shape(HX,x,3.9,z,2,1.1,2,C('#7a4a52'));g.shape(SP,x,4.5,z,.16,.16,.16,rain[2]);slide(x+1.18,z,1,0,3.9,1.62,.82,rain[0]);g.box(x-1.6,0,z,.7,1.5,.9,C('#4a8f58'));}
+    else if(t===10){/* 작은 놀이대와 빨간 미끄럼틀 */for(const[u,v]of[[-.7,-.7],[.7,-.7],[.7,.7],[-.7,.7]])g.shape(CY,x+u,1.3,z+v,.08,2.6,.08,dk);g.box(x,1.1,z,1.6,.12,1.6,wood);g.shape(HX,x,3,z,1.4,.8,1.4,C('#7a4a52'));slide(x,z+.78,0,1,2.7,1.2,.72,rain[0]);}
     else if(t===4){/* 물 쏟아지는 바가지: 기둥 위 무지개 깔때기 */g.shape(CY,x,1.5,z,.07,3,.07,rain[0]);for(let i=0;i<5;i++)g.shape(CY,x,3.5-i*.2,z,.62-i*.11,.2,.62-i*.11,rain[i]);}
     else if(t===5){/* 나무 구름다리 */for(let i=-4;i<=4;i++){const h=.75*(1-(i/4.4)**2),[px,pz]=at(i*.62,0);g.box(px,h,pz,.64,.1,1.5,wood,yaw);for(const v of[-.75,.75]){const[qx,qz]=at(i*.62,v);g.box(qx,h,qz,.1,.85,.1,dk,yaw);}}
       for(const v of[-.75,.75]){const[qx,qz]=at(0,v);g.box(qx,1.42,qz,5.2,.1,.1,dk,yaw);}}
