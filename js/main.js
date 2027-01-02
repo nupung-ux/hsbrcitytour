@@ -87,8 +87,10 @@ function takeShot(){if(!on||!$('shotPanel').hidden||performance.now()-shotT<700)
   try{Gfx.render();const cv=R.domElement,w=cv.width,h=cv.height,band=Math.round(Math.max(40,Math.min(w,h)*.085)),o=document.createElement('canvas');o.width=w;o.height=h+band;const g=o.getContext('2d');g.drawImage(cv,0,0);
     g.fillStyle='#fffaf0';g.fillRect(0,h,w,band);g.fillStyle='#ffd34d';g.fillRect(0,h,w,Math.max(3,band*.07));
     const d=new Date(),p2=n=>String(n).padStart(2,'0'),day=d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.',name=placeName()||'우리 동네',F='"Town Sans","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
-    g.textBaseline='middle';g.fillStyle='#1b2540';g.font='800 '+Math.round(band*.42)+'px '+F;g.textAlign='left';g.fillText(name,band*.4,h+band*.56,w*.55);
+    g.textBaseline='middle';g.fillStyle='#1b2540';g.font='800 '+Math.round(band*.42)+'px '+F;g.textAlign='left';
     g.font='600 '+Math.round(band*.27)+'px '+F;g.textAlign='right';g.fillStyle='#55607a';g.fillText(day+'  화성바른초 우리 동네 3D 탐험',w-band*.4,h+band*.4,w*.42);g.fillText('지도 자료 © OpenStreetMap',w-band*.4,h+band*.74,w*.42);
+    /* 45.1판: 장소 이름은 오른쪽 글을 뺀 나머지 폭에만 쓴다(세로 화면에서 긴 이름이 날짜와 겹치지 않게) */
+    const rw=Math.min(w*.42,Math.max(g.measureText(day+'  화성바른초 우리 동네 3D 탐험').width,g.measureText('지도 자료 © OpenStreetMap').width));g.font='800 '+Math.round(band*.42)+'px '+F;g.textAlign='left';g.fillStyle='#1b2540';g.fillText(name,band*.4,h+band*.56,w-rw-band*1.3);
     const url=o.toDataURL('image/jpeg',.9),file='우리동네탐험_'+name.replace(/[^0-9A-Za-z가-힣]+/g,'')+'_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())+'.jpg';
     shots.unshift({url,file,name});if(shots.length>8)shots.pop();
     const f=$('flash');f.hidden=true;void f.offsetWidth;f.hidden=false;setTimeout(()=>f.hidden=true,500);setTimeout(()=>showShot(0),260);}
